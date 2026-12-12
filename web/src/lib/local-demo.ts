@@ -41,7 +41,11 @@ export function buildGuideStep(producto: string, stepNumber: number): GuideStepP
 export interface LocalDemoReply {
   reply: string
   step?: GuideStepPayload | null
+  closePanel?: boolean
 }
+
+const FAREWELL_PATTERN =
+  /\b(no gracias|nada mas|ya termine|eso es todo|no necesito|no quiero hacer|listo gracias|adios|chao|hasta luego|cerrar)\b/
 
 function normalize(text: string): string {
   return text
@@ -86,6 +90,14 @@ export function respondInLocalDemo(
   }
 
   const product = detectProduct(norm)
+  if (!product && !currentStep && FAREWELL_PATTERN.test(norm)) {
+    return {
+      reply: '¡Con mucho gusto! Cierro el asistente ahora. Si necesitas algo más, toca "¿Te ayudo?".',
+      step: null,
+      closePanel: true,
+    }
+  }
+
   if (product) {
     const guide = getGuideByProduct(product)!
     if (norm.includes('requisit') || norm.includes('documento') || norm.includes('necesit')) {

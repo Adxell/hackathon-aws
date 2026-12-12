@@ -147,7 +147,10 @@ async def entrypoint(ctx: JobContext) -> None:
             if next_step and next_step["paso"] < next_step["total_pasos"]
             else f"(Estado en pantalla: proceso={proceso} en paso final.)"
             if next_step
-            else f"(Estado en pantalla: proceso={proceso} finalizado.)"
+            else (
+                f"(Estado en pantalla: proceso={proceso} finalizado. "
+                "Si la persona dice que ya no necesita nada más o se despide, llama a cerrar_asistente().)"
+            )
         )
         _speak_text(
             session,

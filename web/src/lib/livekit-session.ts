@@ -42,6 +42,7 @@ export interface LiveKitSessionCallbacks {
   }) => void
   onGuideStep: (step: GuideStepPayload) => 'ok' | 'otra_pagina' | 'no_encontrado'
   onNavigate: (ruta: string) => void
+  onCloseAssistant?: () => void
 }
 
 export async function fetchLiveKitToken(
@@ -198,6 +199,12 @@ export class LiveKitAssistantSession {
         return 'invalid_payload'
       }
       return 'ruta_no_permitida'
+    })
+
+    room.registerRpcMethod('cerrar_asistente', async (data: RpcInvocationData) => {
+      this.agentIdentity = data.callerIdentity
+      this.callbacks.onCloseAssistant?.()
+      return 'ok'
     })
   }
 

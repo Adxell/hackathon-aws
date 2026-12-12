@@ -150,6 +150,7 @@ class RpcLogicAndPrivacyTests(unittest.TestCase):
         self.assertIn("ficticio", lowered)
         self.assertIn("consultar_requisitos", lowered)
         self.assertIn("guiar_paso", lowered)
+        self.assertIn("cerrar_asistente", lowered)
         self.assertIn("nunca lo diga en voz alta", lowered)
 
     def test_local_token_server_validates_env_and_mints_room_payload(self) -> None:

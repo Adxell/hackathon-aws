@@ -85,6 +85,34 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
 
   const sessionRef = useRef<LiveKitAssistantSession | null>(null)
   const chatEndRef = useRef<HTMLDivElement>(null)
+  const onOpenChangeRef = useRef(onOpenChange)
+  onOpenChangeRef.current = onOpenChange
+  const statusRef = useRef<AssistantConnectionStatus>(status)
+  const pendingCloseRef = useRef(false)
+  const closeTimerRef = useRef<number | null>(null)
+
+  const clearCloseTimer = useCallback(() => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current)
+      closeTimerRef.current = null
+    }
+    pendingCloseRef.current = false
+  }, [])
+
+  const schedulePanelClose = useCallback(
+    (delayMs: number) => {
+      if (closeTimerRef.current !== null) {
+        window.clearTimeout(closeTimerRef.current)
+      }
+      closeTimerRef.current = window.setTimeout(() => {
+        closeTimerRef.current = null
+        pendingCloseRef.current = false
+        setActiveStep(null)
+        onOpenChangeRef.current(false)
+      }, delayMs)
+    },
+    [],
+  )
 
   const pushAssistantMessage = useCallback(
     (text: string) => {
@@ -115,6 +143,7 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
 
   // Connect to LiveKit when panel opens in live mode; disconnect cleanly on close to avoid idle rooms.
   useEffect(() => {
+    clearCloseTimer()
     if (!isLiveMode || !open) {
       if (sessionRef.current) {
         void sessionRef.current.disconnect()
@@ -122,6 +151,7 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
       }
       setMicEnabled(false)
       if (isLiveMode) {
+        statusRef.current = 'idle'
         setStatus('idle')
         setStatusDetail(null)
       }
@@ -132,10 +162,16 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
     const session = new LiveKitAssistantSession(resolvedTokenUrl, {
       onStatusChange: (nextStatus, detail) => {
         if (cancelled) return
+        const prevStatus = statusRef.current
+        statusRef.current = nextStatus
         setStatus(nextStatus)
         if (detail !== undefined) setStatusDetail(detail)
         if (nextStatus === 'listening' || nextStatus === 'speaking') {
           setMicEnabled(session.isMicEnabled())
+        }
+        // Close right after the farewell finishes speaking so audio is never cut mid-sentence.
+        if (pendingCloseRef.current && prevStatus === 'speaking' && nextStatus === 'listening') {
+          schedulePanelClose(600)
         }
       },
       onTranscript: (entry) => {
@@ -152,6 +188,13 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
       onNavigate: (ruta) => {
         if (!cancelled) void navigate({ to: ruta })
       },
+      onCloseAssistant: () => {
+        if (cancelled) return
+        setActiveStep(null)
+        pendingCloseRef.current = true
+        setAnnouncement('Cerrando el asistente. Gracias por usar Banco Puente.')
+        schedulePanelClose(4500)
+      },
     })
 
     sessionRef.current = session
@@ -160,16 +203,27 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
     session.connect().catch((err: unknown) => {
       if (cancelled) return
       const msg = err instanceof Error ? err.message : 'Error al conectar con el asistente de voz.'
+      statusRef.current = 'error'
       setStatus('error')
       setStatusDetail(msg)
     })
 
     return () => {
       cancelled = true
+      clearCloseTimer()
       sessionRef.current = null
       void session.disconnect()
     }
-  }, [isLiveMode, open, resolvedTokenUrl, connectAttempt, navigate, upsertTranscriptMessage])
+  }, [
+    isLiveMode,
+    open,
+    resolvedTokenUrl,
+    connectAttempt,
+    navigate,
+    upsertTranscriptMessage,
+    clearCloseTimer,
+    schedulePanelClose,
+  ])
 
   useEffect(() => {
     if (typeof chatEndRef.current?.scrollIntoView === 'function') {
@@ -263,6 +317,9 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
       setActiveStep(result.step)
     }
     pushAssistantMessage(result.reply)
+    if (result.closePanel) {
+      schedulePanelClose(900)
+    }
   }
 
   function handleRepeatStep() {

@@ -206,4 +206,25 @@ describe('AssistantPanel and Spotlight guided flow', () => {
       rectSpy.mockRestore()
     }
   })
+
+  it('closes the assistant panel when the user says they do not need anything else', async () => {
+    const user = userEvent.setup()
+    renderApp('/')
+
+    await user.click(await screen.findByRole('button', { name: /abrir asistente puente/i }))
+    const aside = screen.getByRole('complementary', { name: /asistente puente/i })
+
+    await user.type(
+      within(aside).getByLabelText(/escribir mensaje/i),
+      'No gracias, ya terminé{Enter}',
+    )
+
+    await waitFor(
+      () => {
+        expect(screen.queryByRole('complementary', { name: /asistente puente/i })).not.toBeInTheDocument()
+      },
+      { timeout: 2500 },
+    )
+    expect(screen.getByRole('button', { name: /abrir asistente puente/i })).toBeInTheDocument()
+  })
 })
