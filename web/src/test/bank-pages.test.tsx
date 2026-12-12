@@ -89,11 +89,19 @@ describe('Banco Puente flows and data-guia contract', () => {
     expect(router.state.location.href).not.toContain('miClaveSecreta')
   })
 
-  it('supports simulated document upload on credit card request', async () => {
+  it('supports simulated document upload and custom keyboard Select on credit card request', async () => {
     const user = userEvent.setup()
     renderAt('/tarjetas/solicitar')
 
-    await user.selectOptions(await screen.findByLabelText(/ocupación/i), 'empleado')
+    const selectTrigger = await screen.findByRole('combobox', { name: /ocupación/i })
+    const onChange = vi.fn()
+    selectTrigger.addEventListener('change', onChange)
+
+    selectTrigger.focus()
+    await user.keyboard('{ArrowDown}{Enter}')
+    expect(selectTrigger).toHaveTextContent(/empleado o empleada/i)
+    expect(onChange).toHaveBeenCalledTimes(1)
+
     await user.type(screen.getByLabelText(/ingresos mensuales/i), '2000000')
     await user.click(screen.getByRole('button', { name: /usar cédula de ejemplo/i }))
     expect(screen.getByText(/cedula-ejemplo-demo\.pdf/i)).toBeInTheDocument()
@@ -126,7 +134,8 @@ describe('Banco Puente flows and data-guia contract', () => {
       await user.click(downloadBtn)
       expect(screen.getAllByRole('alert')).toHaveLength(2)
 
-      await user.selectOptions(screen.getByLabelText(/tipo de certificado/i), 'paz_y_salvo')
+      await user.click(screen.getByRole('combobox', { name: /tipo de certificado/i }))
+      await user.click(screen.getByRole('option', { name: /paz y salvo de crédito/i }))
       await user.type(screen.getByLabelText(/número de cédula/i), '52987654')
       await user.click(downloadBtn)
 
