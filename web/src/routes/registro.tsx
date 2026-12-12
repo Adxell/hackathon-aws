@@ -38,7 +38,7 @@ function RegistroPage() {
   const [codigo, setCodigo] = useState('')
   const [errors, setErrors] = useState<RegistroErrors>({})
 
-  function handleContinuar(event: React.FormEvent<HTMLFormElement>) {
+  function handleContinuar(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const nextErrors: RegistroErrors = {}
 
@@ -61,7 +61,7 @@ function RegistroPage() {
     setEtapa('verificacion')
   }
 
-  function handleConfirmar(event: React.FormEvent<HTMLFormElement>) {
+  function handleConfirmar(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     if (codigo.trim() !== DEMO_VERIFICATION_CODE) {
       setErrors({

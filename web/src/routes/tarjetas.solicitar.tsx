@@ -37,7 +37,7 @@ function SolicitarTarjetaPage() {
     }
   }
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const nextErrors: TarjetaErrors = {}
 
@@ -64,6 +64,15 @@ function SolicitarTarjetaPage() {
   return (
     <div className="mx-auto max-w-xl">
       <Card>
+        <div className="overflow-hidden rounded-t-xl border-b border-border bg-card">
+          <img
+            src="/images/card-credit.jpg"
+            alt="Ilustración moderna de la Tarjeta de crédito Puente"
+            width={1600}
+            height={900}
+            className="h-48 w-full object-cover"
+          />
+        </div>
         <CardHeader>
           <h1 className="text-3xl font-bold tracking-tight text-foreground">
             Solicitar tarjeta de crédito

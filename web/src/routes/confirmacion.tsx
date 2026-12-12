@@ -47,10 +47,10 @@ function ConfirmacionPage() {
     <div className="mx-auto max-w-xl">
       <Card>
         <CardHeader className="items-center text-center">
-          <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-secondary/15 text-secondary">
-            <CheckCircle2 className="h-10 w-10" aria-hidden="true" />
+          <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-cyan-accent/25 text-secondary">
+            <CheckCircle2 className="h-10 w-10 text-primary" aria-hidden="true" />
           </div>
-          <Badge variant="secondary">Trámite completado</Badge>
+          <Badge variant="cyan">Trámite completado</Badge>
           <h1 className="mt-2 text-3xl font-bold tracking-tight text-foreground">{copy.titulo}</h1>
         </CardHeader>
 

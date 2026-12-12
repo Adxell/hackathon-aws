@@ -14,7 +14,7 @@
         "pagina": "/",
         "elemento": "inicio-ingresar",
         "accion": "clic",
-        "texto": "Toca el botón azul Ingresar, arriba a la derecha."
+        "texto": "Toca el botón índigo Ingresar, arriba a la derecha."
       },
       {
         "n": 2,
@@ -35,7 +35,7 @@
         "pagina": "/login",
         "elemento": "login-ingresar",
         "accion": "clic",
-        "texto": "Toca el botón azul Ingresar, debajo de tu contraseña."
+        "texto": "Toca el botón índigo Ingresar, debajo de tu contraseña."
       }
     ]
   },
@@ -56,7 +56,7 @@
         "pagina": "/",
         "elemento": "inicio-abrir-cuenta",
         "accion": "clic",
-        "texto": "Toca el botón verde Abrir cuenta, en la parte superior."
+        "texto": "Toca el botón oscuro Abrir cuenta, en la parte superior."
       },
       {
         "n": 2,

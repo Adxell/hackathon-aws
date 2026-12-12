@@ -32,7 +32,7 @@ function SolicitarCreditoPage() {
       ? estimateMonthlyPayment(montoNum, plazoNum)
       : 0
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const nextErrors: CreditoErrors = {}
 

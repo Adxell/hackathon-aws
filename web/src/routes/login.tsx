@@ -31,7 +31,7 @@ function LoginPage() {
   const [mostrarClave, setMostrarClave] = useState(false)
   const [errors, setErrors] = useState<LoginErrors>({})
 
-  function handleSubmit(event: React.FormEvent<HTMLFormElement>) {
+  function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const nextErrors: LoginErrors = {}
 
