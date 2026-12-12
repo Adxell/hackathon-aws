@@ -4,31 +4,49 @@ import { useEffect, useState } from 'react'
 import type * as React from 'react'
 import { cn } from '@/lib/utils'
 
-function BridgeMark({ inverted }: { inverted: boolean }) {
+const DARK_HERO_ROUTES = new Set(['/', '/tarjetas/solicitar', '/creditos/solicitar', '/certificados'])
+
+/** Clean geometric double-arc bridge monogram with electric cyan highlight. */
+function PuenteLogo({ inverted }: { inverted: boolean }) {
+  const primaryInk = inverted ? '#FFFFFF' : '#0F172A'
+  const secondaryStroke = inverted ? '#06B6D4' : '#4F46E5'
+
   return (
-    <svg
-      width="24"
-      height="24"
-      viewBox="0 0 38 38"
-      fill="none"
-      aria-hidden="true"
-      className="shrink-0"
-    >
-      <rect width="38" height="38" rx="10" fill={inverted ? '#FFFFFF' : '#0F172A'} />
-      <path
-        d="M6 25C9.5 16 14 13 19 13C24 13 28.5 16 32 25"
-        stroke="#06B6D4"
-        strokeWidth="3.2"
-        strokeLinecap="round"
-      />
-      <path
-        d="M6 25H32"
-        stroke={inverted ? '#0F172A' : '#FFFFFF'}
-        strokeWidth="2.5"
-        strokeLinecap="round"
-      />
-      <path d="M13 25V16.5M19 25V13.5M25 25V16.5" stroke="#4F46E5" strokeWidth="2.5" />
-    </svg>
+    <span className="inline-flex items-center gap-2.5">
+      <svg
+        width="30"
+        height="24"
+        viewBox="0 0 36 28"
+        fill="none"
+        aria-hidden="true"
+        className="shrink-0"
+      >
+        {/* Main sweeping bridge arch */}
+        <path
+          d="M3 22C7.5 8.5 13.5 4.5 18 4.5C22.5 4.5 28.5 8.5 33 22"
+          stroke={primaryInk}
+          strokeWidth="3.2"
+          strokeLinecap="round"
+        />
+        {/* Secondary inner flow arc */}
+        <path
+          d="M9.5 22C12.2 14.2 15.2 11.5 18 11.5C20.8 11.5 23.8 14.2 26.5 22"
+          stroke={secondaryStroke}
+          strokeWidth="2.8"
+          strokeLinecap="round"
+        />
+        {/* Horizon deck line + electric cyan origin dot */}
+        <path
+          d="M3 22H33"
+          stroke={primaryInk}
+          strokeWidth="2.2"
+          strokeLinecap="round"
+          strokeOpacity="0.85"
+        />
+        <circle cx="18" cy="4.5" r="2.6" fill="#06B6D4" />
+      </svg>
+      <span className="text-[1.45rem] font-extrabold tracking-[-0.04em]">puente</span>
+    </span>
   )
 }
 
@@ -41,7 +59,7 @@ const NAV_ITEMS = [
 
 export function BankShell({ children }: { children: React.ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
-  const isHome = pathname === '/'
+  const hasDarkHero = DARK_HERO_ROUTES.has(pathname)
   const [scrolled, setScrolled] = useState(false)
 
   useEffect(() => {
@@ -51,8 +69,7 @@ export function BankShell({ children }: { children: React.ReactNode }) {
     return () => window.removeEventListener('scroll', onScroll)
   }, [])
 
-  // Over the full-bleed hero at top of `/`, render transparent white-ink nav like the reference video.
-  const overHero = isHome && !scrolled
+  const overHero = hasDarkHero && !scrolled
 
   return (
     <div id="banco-zona" className="flex min-h-screen flex-col bg-background text-foreground">
@@ -67,7 +84,7 @@ export function BankShell({ children }: { children: React.ReactNode }) {
         className={cn(
           'fixed top-0 right-0 left-0 z-30 transition-colors duration-200',
           overHero
-            ? 'bg-gradient-to-b from-[#0F172A]/45 to-transparent text-white'
+            ? 'bg-gradient-to-b from-[#0F172A]/50 to-transparent text-white'
             : 'border-b border-border/70 bg-background/92 text-secondary backdrop-blur-md',
         )}
       >
@@ -80,7 +97,7 @@ export function BankShell({ children }: { children: React.ReactNode }) {
                   key={item.to}
                   to={item.to}
                   className={cn(
-                    'rounded-full px-3 py-1.5 text-sm font-medium transition-colors',
+                    'rounded-full px-3.5 py-1.5 text-sm font-medium transition-colors',
                     overHero
                       ? active
                         ? 'bg-white/20 font-semibold text-white'
@@ -101,12 +118,11 @@ export function BankShell({ children }: { children: React.ReactNode }) {
             to="/"
             aria-label="Banco Puente — Inicio"
             className={cn(
-              'inline-flex items-center gap-2 rounded-full py-1 text-2xl font-extrabold tracking-tight no-underline lg:justify-center',
+              'inline-flex items-center rounded-full py-1 no-underline lg:justify-center',
               overHero ? 'text-white' : 'text-secondary',
             )}
           >
-            <BridgeMark inverted={overHero} />
-            <span>puente</span>
+            <PuenteLogo inverted={overHero} />
           </Link>
 
           <div className="flex items-center justify-end gap-2.5">
@@ -173,12 +189,12 @@ export function BankShell({ children }: { children: React.ReactNode }) {
         id="contenido-principal"
         tabIndex={-1}
         className={
-          isHome
+          hasDarkHero
             ? 'w-full flex-1'
             : 'mx-auto w-full max-w-6xl flex-1 px-4 pt-28 pb-10 sm:px-6 lg:pt-24'
         }
       >
-        {!isHome ? (
+        {!hasDarkHero ? (
           <div
             role="note"
             aria-label="Aviso de demostración"
