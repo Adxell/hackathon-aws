@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowDown, ArrowRight, CheckCircle2, FileDown, Lock, ShieldCheck, Star } from 'lucide-react'
+import { ArrowRight, CheckCircle2, FileDown, Lock, ShieldCheck, Star } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button'
 
 export const Route = createFileRoute('/')({
@@ -9,10 +9,10 @@ export const Route = createFileRoute('/')({
 function HomePage() {
   return (
     <div className="bg-background">
-      {/* Full-bleed editorial hero inspired by contemporary digital bank campaigns */}
+      {/* Full-viewport editorial hero mirroring the reference video's airy composition */}
       <section
         aria-labelledby="hero-titulo"
-        className="relative isolate min-h-[600px] overflow-hidden bg-secondary text-white lg:min-h-[660px]"
+        className="relative isolate flex min-h-[100svh] flex-col justify-between overflow-hidden bg-secondary text-white"
       >
         <img
           src="/images/hero-editorial.jpg"
@@ -20,117 +20,112 @@ function HomePage() {
           width={1600}
           height={900}
           fetchPriority="high"
-          className="absolute inset-0 -z-20 h-full w-full object-cover object-center"
+          className="absolute inset-0 -z-20 h-full w-full object-cover object-[50%_18%]"
         />
-        {/* Dual edge scrim guarantees >= 4.5:1 WCAG AA contrast for all overlaid white copy */}
+        {/* Light targeted scrims preserve the bright blue sky while ensuring WCAG AA text contrast */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-gradient-to-r from-[#0F172A]/85 via-[#0F172A]/25 to-[#0F172A]/80"
+          className="absolute inset-0 -z-10 bg-gradient-to-r from-[#0F172A]/65 via-transparent to-[#0F172A]/55"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-gradient-to-t from-[#0F172A]/85 via-transparent to-[#0F172A]/30"
+          className="absolute inset-0 -z-10 bg-gradient-to-t from-[#0F172A]/70 via-transparent to-[#0F172A]/25"
         />
 
-        <div className="mx-auto grid min-h-[600px] max-w-7xl items-center gap-8 px-4 py-12 sm:px-6 lg:min-h-[660px] lg:grid-cols-[1.05fr_0.9fr_0.95fr] lg:py-14">
-          {/* Left column: headline, primary pill CTA, accessibility ratings */}
+        <div className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 items-center gap-8 px-5 pt-28 pb-10 sm:px-8 lg:grid-cols-[1.05fr_auto_0.95fr] lg:px-12 lg:pt-24 lg:pb-12">
+          {/* Left column: bold editorial headline, single clean pill CTA, bottom proof */}
           <div className="animate-hero-reveal flex h-full flex-col justify-between gap-10">
-            <div className="space-y-4 lg:pt-8">
+            <div className="my-auto max-w-md space-y-4">
               <h1
                 id="hero-titulo"
-                className="text-4xl font-extrabold leading-[1.08] tracking-tight text-white sm:text-5xl"
+                className="text-4xl font-bold leading-[1.04] tracking-[-0.03em] text-white drop-shadow-sm sm:text-5xl lg:text-[3.5rem]"
               >
                 Un banco que sí se entiende.
               </h1>
-              <p className="max-w-md text-lg font-medium text-slate-100">
-                Sin filas, sin letra pequeña y con ayuda paso a paso cuando la necesites.
+              <p className="text-base font-medium text-white/95 drop-shadow-sm sm:text-lg">
+                Sin filas, sin letra pequeña y guiado paso a paso.
               </p>
-              <div className="flex flex-wrap items-center gap-3 pt-2">
+              <div className="flex flex-wrap items-center gap-4 pt-2">
                 <Link
                   to="/registro"
-                  className={buttonVariants({
-                    variant: 'default',
-                    size: 'lg',
-                    className: 'rounded-full px-7',
-                  })}
+                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-white px-6 py-3 text-base font-semibold text-secondary shadow-md transition-colors hover:bg-slate-100"
                 >
                   Abrir cuenta gratis
-                  <ArrowRight className="h-5 w-5" aria-hidden="true" />
+                  <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
                 <Link
                   to="/login"
-                  className="inline-flex min-h-14 items-center justify-center rounded-full border-2 border-white/80 bg-white px-6 py-3 text-base font-semibold text-secondary transition-colors hover:bg-slate-100"
+                  className="text-sm font-semibold text-white underline decoration-white/70 underline-offset-4 hover:text-cyan-accent"
                 >
                   Entrar a mi cuenta
                 </Link>
               </div>
             </div>
 
-            <div className="flex flex-wrap items-center gap-6 text-sm text-slate-100">
+            <div className="flex flex-wrap items-center gap-6 text-sm text-white/95">
               <div>
-                <p className="flex items-center gap-1.5 text-lg font-bold text-white">
+                <p className="flex items-center gap-1.5 text-base font-bold text-white">
                   <Star className="h-4 w-4 fill-cyan-accent text-cyan-accent" aria-hidden="true" />
                   WCAG 2.2 AA
                 </p>
-                <p className="text-slate-200">Lectura clara y teclado</p>
+                <p className="text-xs text-white/85">Lectura clara y teclado</p>
               </div>
-              <div className="h-9 w-px bg-white/30" aria-hidden="true" />
               <div>
-                <p className="flex items-center gap-1.5 text-lg font-bold text-white">
+                <p className="flex items-center gap-1.5 text-base font-bold text-white">
                   <ShieldCheck className="h-4 w-4 text-cyan-accent" aria-hidden="true" />
                   100 % privado
                 </p>
-                <p className="text-slate-200">Sin compartir contraseñas</p>
+                <p className="text-xs text-white/85">Banco ficticio (demo)</p>
               </div>
             </div>
           </div>
 
-          {/* Center column: translucent phone/ID frame overlay with balance preview */}
+          {/* Center column: sleek vertical translucent phone frame */}
           <div
             aria-label="Vista previa de cuenta de demostración"
-            className="animate-hero-reveal-delay mx-auto hidden h-[470px] w-full max-w-[290px] flex-col justify-end rounded-[2.2rem] border-2 border-white/75 p-5 shadow-2xl lg:flex"
+            className="animate-hero-reveal-delay mx-auto hidden h-[64vh] max-h-[540px] min-h-[430px] w-[300px] flex-col justify-end rounded-[2.4rem] border-[1.5px] border-white/80 p-5 shadow-2xl xl:w-[325px] lg:flex"
           >
             <div className="space-y-3 text-center">
               <p className="text-base font-semibold tracking-wide text-white drop-shadow">
                 Cuenta Puente
               </p>
-              <div className="rounded-2xl border border-white/25 bg-[#0F172A]/70 px-5 py-4 backdrop-blur-md">
-                <p className="text-xs font-semibold uppercase tracking-wider text-cyan-accent">
-                  Disponible (demo)
-                </p>
-                <p className="mt-1 text-3xl font-extrabold tracking-tight tabular-nums text-white">
+              <div className="rounded-2xl border border-white/35 bg-[#0F172A]/45 px-5 py-4 backdrop-blur-md">
+                <p className="text-xs font-medium text-white/90">Disponible</p>
+                <p className="mt-0.5 text-3xl font-bold tracking-tight tabular-nums text-white">
                   $ 2.450.000
                 </p>
               </div>
-              <p className="text-xs font-medium text-slate-100">Sin cuota • Paso a paso</p>
+              <p className="text-[11px] font-medium text-white/90">
+                Sin cuota • Banco ficticio de demostración
+              </p>
             </div>
           </div>
 
-          {/* Right column: editorial thumbnail, quick intro, metric */}
-          <div className="animate-hero-reveal-delay flex h-full flex-col justify-between gap-8 lg:items-end lg:text-right">
-            <div className="max-w-xs space-y-3 lg:pt-16">
+          {/* Right column: left-aligned editorial thumbnail, short copy, link, bottom stat */}
+          <div className="animate-hero-reveal-delay flex h-full flex-col justify-between gap-8 lg:pl-10">
+            <div className="my-auto max-w-[260px] space-y-3 lg:ml-auto">
               <img
                 src="/images/bento-certificates.jpg"
                 alt="Familia revisando sus trámites bancarios en el celular"
                 width={400}
                 height={300}
-                className="h-24 w-32 rounded-2xl border-2 border-white/40 object-cover shadow-lg lg:ml-auto"
+                className="h-24 w-28 rounded-xl border border-white/40 object-cover shadow-lg"
               />
-              <p className="text-base font-medium leading-snug text-white">
-                Abre tu cuenta o descarga tus certificados en PDF en menos de 3 minutos.
+              <p className="text-sm font-medium leading-relaxed text-white drop-shadow-sm">
+                Abre tu cuenta o descarga tus certificados en PDF en menos de 3 minutos, acompañado
+                paso a paso.
               </p>
               <a
                 href="#bento-tramites"
-                className="inline-flex items-center gap-1.5 text-base font-bold text-cyan-accent underline decoration-cyan-accent/70 underline-offset-4 hover:text-white"
+                className="inline-block text-sm font-bold text-white underline decoration-white/75 underline-offset-4 hover:text-cyan-accent"
               >
                 Ver trámites rápidos
-                <ArrowDown className="h-4 w-4" aria-hidden="true" />
               </a>
             </div>
 
-            <div className="text-slate-100">
-              <p className="text-2xl font-extrabold tracking-tight text-white">5 trámites</p>
-              <p className="text-sm text-slate-200">guiados en lenguaje sencillo</p>
+            <div className="text-white lg:ml-auto lg:w-[260px]">
+              <p className="text-xl font-bold tracking-tight text-white">5 trámites guiados</p>
+              <p className="text-xs text-white/85">En lenguaje claro y sencillo</p>
             </div>
           </div>
         </div>
@@ -140,26 +135,28 @@ function HomePage() {
       <section
         id="bento-tramites"
         aria-labelledby="bento-titulo"
-        className="mx-auto max-w-7xl px-4 pt-16 pb-8 sm:px-6 lg:pt-20"
+        className="mx-auto max-w-[1280px] px-5 pt-20 pb-8 sm:px-8"
       >
-        <div className="mx-auto max-w-3xl text-center">
+        <div className="mx-auto max-w-2xl text-center">
           <h2
             id="bento-titulo"
-            className="text-3xl font-extrabold tracking-tight text-secondary sm:text-5xl"
+            className="text-3xl font-extrabold leading-[1.1] tracking-[-0.03em] text-secondary sm:text-5xl"
           >
-            Tu banca diaria, hecha para{' '}
+            Tu banca diaria,
+            <br />
+            hecha para{' '}
             <span className="bg-gradient-to-r from-[#4F46E5] to-[#06B6D4] bg-clip-text text-transparent">
               personas reales
             </span>
           </h2>
-          <p className="mt-4 text-lg text-text-secondary">
+          <p className="mt-4 text-base text-text-secondary sm:text-lg">
             Sin enredos ni letra pequeña. Todos los trámites son ficticios para esta demostración.
           </p>
         </div>
 
-        <div className="mt-12 grid grid-cols-1 gap-6 lg:grid-cols-12">
+        <div className="mt-12 grid grid-cols-1 gap-5 lg:grid-cols-12">
           {/* Card 1: Tall left vertical editorial photo card */}
-          <article className="relative isolate flex min-h-[520px] flex-col justify-between overflow-hidden rounded-3xl bg-secondary text-white shadow-sm lg:col-span-5 lg:row-span-2 lg:min-h-[600px]">
+          <article className="relative isolate flex min-h-[500px] flex-col justify-between overflow-hidden rounded-[2rem] bg-secondary text-white shadow-sm lg:col-span-5 lg:row-span-2 lg:min-h-[580px]">
             <img
               src="/images/bento-account.jpg"
               alt="Mujer sonriendo en una cafetería mientras revisa su cuenta de ahorros en su celular"
@@ -170,18 +167,18 @@ function HomePage() {
             />
             <div
               aria-hidden="true"
-              className="absolute inset-0 -z-10 bg-gradient-to-t from-[#0F172A] via-[#0F172A]/45 to-transparent"
+              className="absolute inset-0 -z-10 bg-gradient-to-t from-[#0F172A]/95 via-[#0F172A]/35 to-transparent"
             />
 
             <div className="flex justify-end p-6">
-              <div className="rounded-2xl border border-white/20 bg-[#0F172A]/75 px-4 py-3 text-right backdrop-blur-md">
-                <p className="text-xs font-semibold text-cyan-accent">Cuenta de ahorros</p>
-                <p className="text-lg font-extrabold tabular-nums text-white">$ 2.450.000</p>
+              <div className="rounded-2xl border border-white/25 bg-[#0F172A]/70 px-4 py-2.5 text-right backdrop-blur-md">
+                <p className="text-xs font-medium text-cyan-accent">Cuenta de ahorros</p>
+                <p className="text-base font-bold tabular-nums text-white">$ 2.450.000</p>
               </div>
             </div>
 
-            <div className="space-y-4 p-7 sm:p-8">
-              <h3 className="text-3xl font-extrabold leading-tight tracking-tight text-white">
+            <div className="space-y-3.5 p-7 sm:p-8">
+              <h3 className="text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-3xl">
                 Tu cuenta, sin cuota ni filas
               </h3>
               <p className="text-base text-slate-200">
@@ -192,8 +189,8 @@ function HomePage() {
                 to="/registro"
                 className={buttonVariants({
                   variant: 'accent',
-                  size: 'default',
-                  className: 'rounded-full px-6',
+                  size: 'sm',
+                  className: 'rounded-full px-5',
                 })}
               >
                 Abrir cuenta
@@ -203,17 +200,17 @@ function HomePage() {
           </article>
 
           {/* Card 2: Top-right horizontal split card (midnight navy + photo) for Certificates */}
-          <article className="grid overflow-hidden rounded-3xl bg-secondary text-white shadow-sm sm:grid-cols-2 lg:col-span-7">
-            <div className="flex flex-col justify-between gap-6 p-7 sm:p-8">
-              <div className="space-y-3">
+          <article className="grid overflow-hidden rounded-[2rem] bg-secondary text-white shadow-sm sm:grid-cols-2 lg:col-span-7">
+            <div className="flex flex-col justify-between gap-5 p-7 sm:p-8">
+              <div className="space-y-2.5">
                 <span className="inline-flex items-center gap-1.5 rounded-full bg-cyan-accent/15 px-3 py-1 text-xs font-bold uppercase tracking-wider text-cyan-accent">
                   <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
                   Descarga inmediata
                 </span>
-                <h3 className="text-2xl font-extrabold leading-tight tracking-tight text-white sm:text-3xl">
+                <h3 className="text-2xl font-extrabold leading-tight tracking-tight text-white">
                   Certificados en segundos
                 </h3>
-                <p className="text-base text-slate-200">
+                <p className="text-sm leading-relaxed text-slate-200 sm:text-base">
                   Descarga tu certificado de cuenta, paz y salvo, ingresos o extracto en PDF sin
                   salir de casa.
                 </p>
@@ -224,8 +221,8 @@ function HomePage() {
                   data-guia="inicio-certificados"
                   className={buttonVariants({
                     variant: 'accent',
-                    size: 'default',
-                    className: 'rounded-full px-6',
+                    size: 'sm',
+                    className: 'rounded-full px-5',
                   })}
                 >
                   Descargar certificados
@@ -243,12 +240,12 @@ function HomePage() {
                 loading="lazy"
                 className="h-full w-full object-cover"
               />
-              <div className="absolute right-4 bottom-4 left-4 flex items-center justify-between gap-2 rounded-2xl border border-white/25 bg-[#0F172A]/85 px-4 py-3 text-white shadow-lg backdrop-blur-md">
-                <span className="flex items-center gap-2 text-sm font-semibold">
+              <div className="absolute right-4 bottom-4 left-4 flex items-center justify-between gap-2 rounded-2xl border border-white/25 bg-[#0F172A]/80 px-4 py-2.5 text-white shadow-lg backdrop-blur-md">
+                <span className="flex items-center gap-2 text-xs font-semibold sm:text-sm">
                   <CheckCircle2 className="h-4 w-4 shrink-0 text-cyan-accent" aria-hidden="true" />
                   Certificado PDF listo
                 </span>
-                <span className="rounded-full bg-white px-3 py-1 text-xs font-bold text-secondary">
+                <span className="rounded-full bg-white px-2.5 py-0.5 text-xs font-bold text-secondary">
                   Gratis
                 </span>
               </div>
@@ -256,9 +253,9 @@ function HomePage() {
           </article>
 
           {/* Card 3: Bottom-right horizontal split card (#F1F5F9 surface) for Card & Credit */}
-          <article className="grid overflow-hidden rounded-3xl border border-border bg-card shadow-sm sm:grid-cols-[0.95fr_1.15fr] lg:col-span-7">
+          <article className="grid overflow-hidden rounded-[2rem] border border-border bg-card shadow-sm sm:grid-cols-[0.95fr_1.15fr] lg:col-span-7">
             <div className="flex items-center justify-center bg-[#e2e8f0]/60 p-6">
-              <div className="w-full max-w-[260px] overflow-hidden rounded-2xl border border-border bg-background shadow-md">
+              <div className="w-full max-w-[240px] overflow-hidden rounded-2xl border border-border bg-background shadow-md">
                 <img
                   src="/images/card-credit.jpg"
                   alt="Tarjeta digital de crédito Banco Puente"
@@ -272,7 +269,7 @@ function HomePage() {
                     <p className="text-xs font-semibold text-text-secondary">Tarjeta Puente</p>
                     <p className="text-sm font-bold text-secondary">Sin cuota 6 meses</p>
                   </div>
-                  <span className="rounded-full bg-primary/10 px-2.5 py-1 text-xs font-bold text-primary">
+                  <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-bold text-primary">
                     Digital
                   </span>
                 </div>
@@ -280,23 +277,23 @@ function HomePage() {
             </div>
 
             <div className="flex flex-col justify-between gap-5 p-7 sm:p-8">
-              <div className="space-y-2.5">
-                <h3 className="text-2xl font-extrabold leading-tight tracking-tight text-secondary sm:text-3xl">
+              <div className="space-y-2">
+                <h3 className="text-2xl font-extrabold leading-tight tracking-tight text-secondary">
                   Tarjeta y crédito a tu ritmo
                 </h3>
-                <p className="text-base text-muted-foreground">
+                <p className="text-sm leading-relaxed text-muted-foreground sm:text-base">
                   Conoce los requisitos claros antes de empezar y simula tu cuota mensual en
                   segundos.
                 </p>
               </div>
-              <div className="flex flex-wrap gap-3">
+              <div className="flex flex-wrap gap-2.5">
                 <Link
                   to="/tarjetas/solicitar"
                   data-guia="inicio-tarjetas"
                   className={buttonVariants({
                     variant: 'default',
-                    size: 'default',
-                    className: 'rounded-full px-5',
+                    size: 'sm',
+                    className: 'rounded-full px-4',
                   })}
                 >
                   Solicitar tarjeta de crédito
@@ -306,8 +303,8 @@ function HomePage() {
                   data-guia="inicio-creditos"
                   className={buttonVariants({
                     variant: 'outline',
-                    size: 'default',
-                    className: 'rounded-full px-5',
+                    size: 'sm',
+                    className: 'rounded-full px-4',
                   })}
                 >
                   Solicitar crédito
@@ -318,18 +315,18 @@ function HomePage() {
         </div>
 
         {/* Minimal privacy reassurance bar */}
-        <div className="mt-10 flex flex-col items-start justify-between gap-4 rounded-2xl border border-border bg-card px-6 py-5 sm:flex-row sm:items-center">
+        <div className="mt-10 flex flex-col items-start justify-between gap-4 rounded-2xl border border-border bg-card px-6 py-4 sm:flex-row sm:items-center">
           <div className="flex items-center gap-3">
-            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary text-white">
-              <Lock className="h-5 w-5" aria-hidden="true" />
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-primary text-white">
+              <Lock className="h-4 w-4" aria-hidden="true" />
             </span>
-            <p className="text-base font-semibold text-secondary">
+            <p className="text-sm font-semibold text-secondary sm:text-base">
               Tu contraseña y tus códigos siempre son privados: nunca los digas en voz alta.
             </p>
           </div>
           <Link
             to="/login"
-            className="shrink-0 text-base font-bold text-primary underline underline-offset-4 hover:text-[#4338ca]"
+            className="shrink-0 text-sm font-bold text-primary underline underline-offset-4 hover:text-[#4338ca] sm:text-base"
           >
             Ir a Sucursal Virtual
           </Link>
