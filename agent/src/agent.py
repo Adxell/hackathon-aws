@@ -83,8 +83,8 @@ class AsistenteBanco(Agent):
                 "Pide en una frase completar el paso anterior."
             )
         return (
-            f"Listo, paso {payload['paso']} de {payload['total_pasos']} resaltado. "
-            f"Di una sola frase clara basada en: {payload['texto']}"
+            f"OK. Resaltado paso {payload['paso']} de {payload['total_pasos']} ({proceso}): "
+            f"{payload['texto']}. Di solo esa instrucción en una frase corta."
         )
 
     @function_tool()

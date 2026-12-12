@@ -100,11 +100,21 @@ def _build_session(vad: Any) -> tuple[AgentSession, bool]:
     )
 
 
-def _speak_text(session: AgentSession, text: str, *, is_realtime: bool) -> None:
+def _speak_text(
+    session: AgentSession,
+    text: str,
+    *,
+    is_realtime: bool,
+    state_note: str = "",
+) -> None:
     """Speaks deterministically via TTS in pipeline mode, or via direct Realtime prompt in audio-to-audio mode."""
     if is_realtime:
+        prefix = f"{state_note} " if state_note else ""
         session.generate_reply(
-            instructions=f"Di en español latinoamericano exactamente esta frase breve, con tono cálido y sin agregar nada más: {text}"
+            instructions=(
+                f"{prefix}Di en español latinoamericano exactamente esta frase breve, "
+                f"con tono cálido y sin agregar ni repetir nada más: {text}"
+            )
         )
     else:
         session.say(text, add_to_chat_ctx=True)
@@ -131,10 +141,19 @@ async def entrypoint(ctx: JobContext) -> None:
 
         next_step = repo.get_step_payload(proceso, paso + 1)
         rpc_result = await send_guide_step_rpc(ctx.room, next_step) if next_step else "ok"
+        state_note = (
+            f"(Estado en pantalla: proceso={proceso}, paso={next_step['paso']} de {next_step['total_pasos']}. "
+            f"Si el usuario dice listo o siguiente, llama a guiar_paso('{proceso}', {next_step['paso'] + 1}).)"
+            if next_step and next_step["paso"] < next_step["total_pasos"]
+            else f"(Estado en pantalla: proceso={proceso} en paso final.)"
+            if next_step
+            else f"(Estado en pantalla: proceso={proceso} finalizado.)"
+        )
         _speak_text(
             session,
             build_step_completed_speech(repo, proceso, paso, rpc_result=rpc_result),
             is_realtime=is_realtime,
+            state_note=state_note,
         )
         return "ok"
 
