@@ -203,6 +203,11 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
     (payload: StepCompletedPayload) => {
       // Strictly transmits { proceso, paso } — never inspects or forwards typed input values.
       if (isLiveMode) {
+        setActiveStep((current) =>
+          current && current.proceso === payload.proceso && payload.paso >= current.total_pasos
+            ? null
+            : current,
+        )
         void sessionRef.current?.notifyStepCompleted(payload)
         return
       }

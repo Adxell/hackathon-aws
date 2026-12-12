@@ -13,7 +13,7 @@ export interface StepWatcherCallbacks {
 
 const OUTSIDE_DEBOUNCE_MS = 1200
 
-function isValidTextInput(el: HTMLElement): boolean {
+export function isValidTextInput(el: HTMLElement): boolean {
   if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement) {
     return el.value.trim().length > 0 && el.checkValidity()
   }
@@ -70,7 +70,11 @@ export function attachStepWatchers(
       if (isValidTextInput(el)) complete()
     }
     const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === 'Enter') checkAndComplete()
+      if (event.key === 'Enter') {
+        // Prevent premature form submission so Enter smoothly advances to the next guided field.
+        event.preventDefault()
+        checkAndComplete()
+      }
     }
     el.addEventListener('blur', checkAndComplete)
     el.addEventListener('keydown', onKeyDown)
@@ -98,6 +102,7 @@ export function attachStepWatchers(
       const target = event.target as Node | null
       if (!target) return
       if (safeScope.contains(target)) return
+      if (target instanceof Element && target.closest('[data-testid="spotlight-callout"]')) return
       if (el.id && target instanceof HTMLLabelElement && target.htmlFor === el.id) return
 
       const now = Date.now()

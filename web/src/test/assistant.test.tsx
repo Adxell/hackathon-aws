@@ -146,4 +146,64 @@ describe('AssistantPanel and Spotlight guided flow', () => {
       expect(screen.getByRole('heading', { name: /un banco que sí se entiende/i })).toBeInTheDocument()
     })
   })
+
+  it('advances typing steps with Enter without premature submit and via the callout continue button', async () => {
+    const user = userEvent.setup()
+    const rectSpy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      x: 20,
+      y: 20,
+      left: 20,
+      top: 20,
+      right: 320,
+      bottom: 64,
+      width: 300,
+      height: 44,
+      toJSON: () => ({}),
+    })
+
+    try {
+      renderApp('/creditos/solicitar')
+      await user.click(await screen.findByRole('button', { name: /abrir asistente puente/i }))
+      const aside = screen.getByRole('complementary', { name: /asistente puente/i })
+      const stepCard = within(aside).getByRole('region', { name: /paso actual/i })
+
+      // Jump directly to credit guide and simulate entering amount on Step 2
+      await user.click(within(aside).getByRole('button', { name: /crédito de libre inversión/i }))
+      // Step 1 is on '/', navigate back via step card or trigger Step 2 directly via clicking home CTA
+      await user.click(within(stepCard).getByRole('button', { name: /ir a esta página/i }))
+      const creditBtn = await waitFor(() => {
+        const el = document.querySelector<HTMLElement>('[data-guia="inicio-creditos"]')
+        if (!el) throw new Error('missing inicio-creditos')
+        return el
+      })
+      await user.click(creditBtn)
+
+      await waitFor(() => expect(within(stepCard).getByText(/paso 2 de 5/i)).toBeInTheDocument())
+      const montoInput = await screen.findByLabelText(/¿cuánto dinero necesitas\?/i)
+
+      // Clicking "Listo, siguiente" while empty shows an inline warning instead of advancing
+      const continueBtn = await screen.findByRole('button', { name: /listo, siguiente/i })
+      await user.click(continueBtn)
+      expect(await screen.findByText(/primero escribe un dato/i)).toBeInTheDocument()
+      expect(within(stepCard).getByText(/paso 2 de 5/i)).toBeInTheDocument()
+
+      // Typing an amount and clicking "Listo, siguiente" advances to Step 3 cleanly
+      await user.type(montoInput, '4000000')
+      await user.click(continueBtn)
+      await waitFor(() => expect(within(stepCard).getByText(/paso 3 de 5/i)).toBeInTheDocument())
+      expect(screen.queryByText(/elige en cuántos meses quieres pagarlo/i)).not.toBeInTheDocument()
+
+      // Selecting a term on Step 3 advances to Step 4, and pressing Enter advances without premature submit
+      await user.click(screen.getByRole('combobox', { name: /plazo para pagar/i }))
+      await user.click(screen.getByRole('option', { name: /24 meses/i }))
+      await waitFor(() => expect(within(stepCard).getByText(/paso 4 de 5/i)).toBeInTheDocument())
+
+      const ingresosInput = screen.getByLabelText(/ingresos mensuales aproximados/i)
+      await user.type(ingresosInput, '2500000{Enter}')
+      await waitFor(() => expect(within(stepCard).getByText(/paso 5 de 5/i)).toBeInTheDocument())
+      expect(screen.getByRole('button', { name: /enviar solicitud de crédito/i })).toBeInTheDocument()
+    } finally {
+      rectSpy.mockRestore()
+    }
+  })
 })
