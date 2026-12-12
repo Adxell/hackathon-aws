@@ -1,0 +1,104 @@
+"""LiveKit voice agent definition and function tools for Asistente Puente."""
+
+from __future__ import annotations
+
+import json
+import logging
+from typing import Any
+
+from livekit.agents import Agent, RunContext, function_tool
+
+from .guides_repo import GuidesRepository
+from .prompts import SYSTEM_INSTRUCTIONS
+from .rpc_logic import build_requirements_result, validate_route
+
+logger = logging.getLogger(__name__)
+
+
+def _find_user_identity(room: Any) -> str | None:
+    participants = getattr(room, "remote_participants", None)
+    if not participants:
+        return None
+    return next(iter(participants), None)
+
+
+class AsistenteBanco(Agent):
+    """Guides Banco Puente users step-by-step via voice, chat, and LiveKit RPC."""
+
+    def __init__(self, room: Any, repo: GuidesRepository) -> None:
+        super().__init__(instructions=SYSTEM_INSTRUCTIONS)
+        self.room = room
+        self.repo = repo
+
+    @function_tool()
+    async def listar_procesos(self, ctx: RunContext) -> list[dict[str, str]]:
+        """Devuelve la lista de procesos y productos disponibles en Banco Puente."""
+        return self.repo.list_processes()
+
+    @function_tool()
+    async def consultar_requisitos(self, ctx: RunContext, producto: str) -> dict[str, Any] | str:
+        """Devuelve los requisitos oficiales, costo y descripción de un producto desde DynamoDB."""
+        return build_requirements_result(self.repo, producto)
+
+    @function_tool()
+    async def guiar_paso(self, ctx: RunContext, proceso: str, numero_paso: int) -> str:
+        """Resalta en la página del banco el elemento correspondiente al paso indicado."""
+        payload = self.repo.get_step_payload(proceso, numero_paso)
+        if not payload:
+            return (
+                f"No existe el paso {numero_paso} para '{proceso}'. "
+                "Usa listar_procesos o consultar_requisitos para verificar."
+            )
+
+        usuario = _find_user_identity(self.room)
+        if not usuario:
+            return "No hay ningún usuario conectado en la sala todavía."
+
+        try:
+            result = await self.room.local_participant.perform_rpc(
+                destination_identity=usuario,
+                method="guiar_paso",
+                payload=json.dumps(payload, ensure_ascii=False),
+                response_timeout=8.0,
+            )
+        except Exception:
+            logger.exception("RPC guiar_paso failed for %s step %s", proceso, numero_paso)
+            return (
+                f"No pude resaltar el elemento en pantalla, pero indica en voz alta: {payload['texto']}"
+            )
+
+        if result == "otra_pagina":
+            return (
+                f"La persona está en otra página; se mostró un botón para ir a {payload['pagina']}. "
+                f"Invítala a tocar 'Ir a esta página' o pregúntale si desea que la lleves tú."
+            )
+        if result == "no_encontrado":
+            return (
+                f"El elemento '{payload['elemento']}' aún no aparece en pantalla. "
+                f"Pide a la persona completar el paso previo o revisar la pantalla actual."
+            )
+        return f"Resaltado en pantalla (paso {payload['paso']} de {payload['total_pasos']}): {payload['texto']}. Espera a que la persona lo complete."
+
+    @function_tool()
+    async def ir_a_pagina(self, ctx: RunContext, ruta: str) -> str:
+        """Navega a una página interna de Banco Puente únicamente cuando la persona lo solicita."""
+        valid = validate_route(ruta)
+        if not valid:
+            return f"La ruta '{ruta}' no es una página válida de Banco Puente."
+
+        usuario = _find_user_identity(self.room)
+        if not usuario:
+            return "No hay ningún usuario conectado en la sala todavía."
+
+        try:
+            await self.room.local_participant.perform_rpc(
+                destination_identity=usuario,
+                method="ir_a_pagina",
+                payload=json.dumps({"ruta": valid}),
+                response_timeout=8.0,
+            )
+        except Exception:
+            logger.exception("RPC ir_a_pagina failed for route %s", valid)
+            return f"No pude cambiar de página automáticamente. Pide a la persona ir a {valid}."
+
+        return f"Navegación enviada a {valid}."
