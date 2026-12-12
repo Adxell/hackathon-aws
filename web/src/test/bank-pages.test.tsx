@@ -3,6 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
 import guias from '../../../data/guias.json'
+import { formatCurrencyDisplay, parseCurrencyDigits } from '@/components/ui/currency-input'
 import { buildDemoCertificatePdf, CERTIFICATE_OPTIONS } from '@/lib/certificate-pdf'
 import { estimateMonthlyPayment } from '@/lib/format'
 import { routeTree } from '@/routeTree.gen'
@@ -23,6 +24,14 @@ describe('format helpers', () => {
     const monthly = estimateMonthlyPayment(5_000_000, 24)
     expect(monthly).toBeGreaterThan(200_000)
     expect(monthly).toBeLessThan(300_000)
+  })
+
+  it('parses and formats currency input digits cleanly', () => {
+    expect(parseCurrencyDigits('$001.800.000 COP')).toBe('1800000')
+    expect(parseCurrencyDigits('')).toBe('')
+    expect(formatCurrencyDisplay('')).toBe('')
+    expect(formatCurrencyDisplay('15000')).toBe('$15.000')
+    expect(formatCurrencyDisplay('5000000')).toBe('$5.000.000')
   })
 })
 
@@ -102,7 +111,9 @@ describe('Banco Puente flows and data-guia contract', () => {
     expect(selectTrigger).toHaveTextContent(/empleado o empleada/i)
     expect(onChange).toHaveBeenCalledTimes(1)
 
-    await user.type(screen.getByLabelText(/ingresos mensuales/i), '2000000')
+    const ingresosInput = screen.getByLabelText(/ingresos mensuales/i)
+    await user.type(ingresosInput, '2000000')
+    expect(ingresosInput).toHaveValue('$2.000.000')
     await user.click(screen.getByRole('button', { name: /usar cédula de ejemplo/i }))
     expect(screen.getByText(/cedula-ejemplo-demo\.pdf/i)).toBeInTheDocument()
 
