@@ -97,9 +97,13 @@ export class LiveKitAssistantSession {
       this.rememberAgent(participant)
     }
 
-    // Start with microphone enabled when permitted; if blocked, keep text chat active without failing.
+    // Start with microphone enabled + AEC/noise suppression to avoid speaker echo interrupting the agent.
     try {
-      await room.localParticipant.setMicrophoneEnabled(true)
+      await room.localParticipant.setMicrophoneEnabled(true, {
+        echoCancellation: true,
+        noiseSuppression: true,
+        autoGainControl: true,
+      })
       this.callbacks.onStatusChange('listening')
     } catch {
       this.callbacks.onStatusChange(
@@ -200,7 +204,12 @@ export class LiveKitAssistantSession {
   async setMicEnabled(enabled: boolean): Promise<boolean> {
     if (!this.room) return false
     try {
-      await this.room.localParticipant.setMicrophoneEnabled(enabled)
+      await this.room.localParticipant.setMicrophoneEnabled(
+        enabled,
+        enabled
+          ? { echoCancellation: true, noiseSuppression: true, autoGainControl: true }
+          : undefined,
+      )
       return this.room.localParticipant.isMicrophoneEnabled
     } catch {
       this.callbacks.onStatusChange(
@@ -217,7 +226,14 @@ export class LiveKitAssistantSession {
 
   async sendChat(text: string): Promise<void> {
     if (!this.room) return
-    await this.room.localParticipant.sendText(text, { topic: 'lk.chat' })
+    try {
+      await this.room.localParticipant.sendText(text, { topic: 'lk.chat' })
+    } catch {
+      this.callbacks.onStatusChange(
+        'error',
+        'No se pudo enviar el mensaje porque la sala no está conectada.',
+      )
+    }
   }
 
   async notifyStepCompleted(payload: StepCompletedPayload): Promise<void> {
