@@ -1,0 +1,272 @@
+import {
+  type RemoteParticipant,
+  type RemoteTrack,
+  Room,
+  RoomEvent,
+  type RpcInvocationData,
+  type TextStreamReader,
+  Track,
+} from 'livekit-client'
+import {
+  type AssistantConnectionStatus,
+  type GuideStepPayload,
+  type OutsideActionPayload,
+  parseGuideStepPayload,
+  type StepCompletedPayload,
+  type StepHelpPayload,
+  toOutsideActionPayload,
+  toStepCompletedPayload,
+} from '@/lib/guide-protocol'
+
+const ALLOWED_INTERNAL_ROUTES = new Set([
+  '/',
+  '/login',
+  '/registro',
+  '/tarjetas/solicitar',
+  '/creditos/solicitar',
+  '/certificados',
+])
+
+export interface TokenResponse {
+  token: string
+  sala: string
+  url: string
+}
+
+export interface LiveKitSessionCallbacks {
+  onStatusChange: (status: AssistantConnectionStatus, detail?: string) => void
+  onTranscript: (entry: {
+    segmentId: string
+    role: 'assistant' | 'user'
+    text: string
+  }) => void
+  onGuideStep: (step: GuideStepPayload) => 'ok' | 'otra_pagina' | 'no_encontrado'
+  onNavigate: (ruta: string) => void
+}
+
+export async function fetchLiveKitToken(
+  tokenUrl: string,
+  fetchFn: typeof fetch = fetch,
+): Promise<TokenResponse> {
+  const response = await fetchFn(tokenUrl, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+  })
+  if (!response.ok) {
+    throw new Error(`No se pudo obtener acceso a la sala de voz (HTTP ${response.status}).`)
+  }
+  const data = (await response.json()) as Partial<TokenResponse>
+  if (
+    typeof data.token !== 'string' ||
+    !data.token ||
+    typeof data.url !== 'string' ||
+    !data.url.startsWith('ws')
+  ) {
+    throw new Error('Respuesta de token de voz inválida.')
+  }
+  return {
+    token: data.token,
+    sala: typeof data.sala === 'string' ? data.sala : '',
+    url: data.url,
+  }
+}
+
+/** Manages the live WebRTC room, audio playback, live transcriptions, and bidirectional RPCs. */
+export class LiveKitAssistantSession {
+  private room: Room | null = null
+  private agentIdentity: string | null = null
+  private audioElements = new Set<HTMLMediaElement>()
+
+  constructor(
+    private readonly tokenUrl: string,
+    private readonly callbacks: LiveKitSessionCallbacks,
+  ) {}
+
+  async connect(): Promise<void> {
+    this.callbacks.onStatusChange('connecting')
+
+    const { token, url } = await fetchLiveKitToken(this.tokenUrl)
+    const room = new Room({ adaptiveStream: true, dynacast: true })
+    this.room = room
+
+    this.registerHandlers(room)
+
+    await room.connect(url, token)
+
+    for (const participant of room.remoteParticipants.values()) {
+      this.rememberAgent(participant)
+    }
+
+    // Start with microphone enabled when permitted; if blocked, keep text chat active without failing.
+    try {
+      await room.localParticipant.setMicrophoneEnabled(true)
+      this.callbacks.onStatusChange('listening')
+    } catch {
+      this.callbacks.onStatusChange(
+        'listening',
+        'Micrófono sin permiso. Puedes escribir tus preguntas en el chat.',
+      )
+    }
+  }
+
+  private rememberAgent(participant: RemoteParticipant) {
+    if (!this.agentIdentity || participant.identity.toLowerCase().includes('agent')) {
+      this.agentIdentity = participant.identity
+    }
+  }
+
+  private registerHandlers(room: Room) {
+    room.on(RoomEvent.ParticipantConnected, (participant) => {
+      this.rememberAgent(participant)
+    })
+
+    room.on(RoomEvent.TrackSubscribed, (track: RemoteTrack) => {
+      if (track.kind !== Track.Kind.Audio) return
+      const el = track.attach()
+      el.autoplay = true
+      el.style.display = 'none'
+      document.body.appendChild(el)
+      this.audioElements.add(el)
+    })
+
+    room.on(RoomEvent.TrackUnsubscribed, (track: RemoteTrack) => {
+      for (const el of track.detach()) {
+        el.remove()
+        this.audioElements.delete(el)
+      }
+    })
+
+    room.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
+      const agentSpeaking = speakers.some(
+        (p) => p.identity !== room.localParticipant.identity,
+      )
+      this.callbacks.onStatusChange(agentSpeaking ? 'speaking' : 'listening')
+    })
+
+    room.on(RoomEvent.Disconnected, () => {
+      this.cleanupAudio()
+      this.callbacks.onStatusChange('idle')
+    })
+
+    room.registerTextStreamHandler(
+      'lk.transcription',
+      async (reader: TextStreamReader, participantInfo: { identity: string }) => {
+        const text = (await reader.readAll()).trim()
+        if (!text) return
+        const segmentId =
+          reader.info.attributes?.['lk.segment_id'] ??
+          reader.info.id ??
+          `${participantInfo.identity}-${Date.now()}`
+        const isLocal = participantInfo.identity === room.localParticipant.identity
+        if (!isLocal && !this.agentIdentity) {
+          this.agentIdentity = participantInfo.identity
+        }
+        this.callbacks.onTranscript({
+          segmentId,
+          role: isLocal ? 'user' : 'assistant',
+          text,
+        })
+      },
+    )
+
+    room.registerRpcMethod('guiar_paso', async (data: RpcInvocationData) => {
+      this.agentIdentity = data.callerIdentity
+      let parsed: unknown
+      try {
+        parsed = JSON.parse(data.payload)
+      } catch {
+        return 'invalid_payload'
+      }
+      const step = parseGuideStepPayload(parsed)
+      if (!step) return 'invalid_payload'
+      return this.callbacks.onGuideStep(step)
+    })
+
+    room.registerRpcMethod('ir_a_pagina', async (data: RpcInvocationData) => {
+      this.agentIdentity = data.callerIdentity
+      try {
+        const parsed = JSON.parse(data.payload) as { ruta?: unknown }
+        if (typeof parsed.ruta === 'string' && ALLOWED_INTERNAL_ROUTES.has(parsed.ruta)) {
+          this.callbacks.onNavigate(parsed.ruta)
+          return 'ok'
+        }
+      } catch {
+        return 'invalid_payload'
+      }
+      return 'ruta_no_permitida'
+    })
+  }
+
+  async setMicEnabled(enabled: boolean): Promise<boolean> {
+    if (!this.room) return false
+    try {
+      await this.room.localParticipant.setMicrophoneEnabled(enabled)
+      return this.room.localParticipant.isMicrophoneEnabled
+    } catch {
+      this.callbacks.onStatusChange(
+        'listening',
+        'No se pudo activar el micrófono. Revisa el permiso del navegador o escribe abajo.',
+      )
+      return false
+    }
+  }
+
+  isMicEnabled(): boolean {
+    return Boolean(this.room?.localParticipant.isMicrophoneEnabled)
+  }
+
+  async sendChat(text: string): Promise<void> {
+    if (!this.room) return
+    await this.room.localParticipant.sendText(text, { topic: 'lk.chat' })
+  }
+
+  async notifyStepCompleted(payload: StepCompletedPayload): Promise<void> {
+    await this.performAgentRpc('paso_completado', toStepCompletedPayload(payload))
+  }
+
+  async notifyOutsideAction(payload: OutsideActionPayload): Promise<void> {
+    await this.performAgentRpc('accion_fuera', toOutsideActionPayload(payload))
+  }
+
+  async notifyStepHelp(payload: StepHelpPayload): Promise<void> {
+    await this.performAgentRpc('solicitar_ayuda_paso', {
+      tipo: payload.tipo,
+      proceso: payload.proceso,
+      paso: payload.paso,
+    })
+  }
+
+  private async performAgentRpc(method: string, payload: object): Promise<void> {
+    if (!this.room) return
+    const destination =
+      this.agentIdentity ?? this.room.remoteParticipants.values().next().value?.identity
+    if (!destination) return
+    try {
+      await this.room.localParticipant.performRpc({
+        destinationIdentity: destination,
+        method,
+        payload: JSON.stringify(payload),
+        responseTimeout: 8000,
+      })
+    } catch {
+      // Non-fatal: the user remains on screen and can continue via voice or chat.
+    }
+  }
+
+  private cleanupAudio() {
+    for (const el of this.audioElements) {
+      el.remove()
+    }
+    this.audioElements.clear()
+  }
+
+  async disconnect(): Promise<void> {
+    this.cleanupAudio()
+    const current = this.room
+    this.room = null
+    this.agentIdentity = null
+    if (current) {
+      await current.disconnect()
+    }
+  }
+}

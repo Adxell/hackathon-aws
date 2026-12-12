@@ -1,7 +1,9 @@
 import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router'
 import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { vi } from 'vitest'
 import { parseGuideStepPayload, toStepCompletedPayload } from '@/lib/guide-protocol'
+import { fetchLiveKitToken } from '@/lib/livekit-session'
 import { respondInLocalDemo } from '@/lib/local-demo'
 import { routeTree } from '@/routeTree.gen'
 
@@ -56,6 +58,36 @@ describe('guide protocol and local demo simulator', () => {
     const certFlow = respondInLocalDemo('Quiero descargar un certificado', null)
     expect(certFlow.step?.proceso).toBe('descargar_certificados')
     expect(certFlow.step?.paso).toBe(1)
+  })
+
+  it('validates LiveKit token endpoint responses and handles errors cleanly', async () => {
+    const okFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        token: 'jwt-demo',
+        sala: 'sala-1234',
+        url: 'wss://demo.livekit.cloud',
+      }),
+    })
+    const result = await fetchLiveKitToken('http://localhost:8787/token', okFetch as typeof fetch)
+    expect(result).toEqual({
+      token: 'jwt-demo',
+      sala: 'sala-1234',
+      url: 'wss://demo.livekit.cloud',
+    })
+
+    const badUrlFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ token: 'jwt-demo', url: 'https://not-ws.example.com' }),
+    })
+    await expect(
+      fetchLiveKitToken('http://localhost:8787/token', badUrlFetch as typeof fetch),
+    ).rejects.toThrow(/inválida/i)
+
+    const errorFetch = vi.fn().mockResolvedValue({ ok: false, status: 500 })
+    await expect(
+      fetchLiveKitToken('http://localhost:8787/token', errorFetch as typeof fetch),
+    ).rejects.toThrow(/500/)
   })
 })
 
