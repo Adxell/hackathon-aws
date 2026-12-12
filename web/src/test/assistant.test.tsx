@@ -302,4 +302,67 @@ describe('AssistantPanel and Spotlight guided flow', () => {
       disconnectSpy.mockRestore()
     }
   })
+
+  it('auto-closes in live mode after user says "No, eso sería todo." once goodbye finishes speaking', async () => {
+    let capturedCallbacks: LiveKitSessionCallbacks | null = null
+    const onOpenChange = vi.fn()
+    const connectSpy = vi
+      .spyOn(LiveKitAssistantSession.prototype, 'connect')
+      .mockImplementation(async function (this: LiveKitAssistantSession) {
+        capturedCallbacks = (this as unknown as { callbacks: LiveKitSessionCallbacks }).callbacks
+        capturedCallbacks.onStatusChange('listening')
+      })
+    const micSpy = vi.spyOn(LiveKitAssistantSession.prototype, 'isMicEnabled').mockReturnValue(true)
+    const disconnectSpy = vi
+      .spyOn(LiveKitAssistantSession.prototype, 'disconnect')
+      .mockResolvedValue()
+
+    try {
+      const router = createRouter({
+        routeTree,
+        history: createMemoryHistory({
+          initialEntries: ['/confirmacion?tramite=credito_libre_inversion&ref=CRD-9477'],
+        }),
+      })
+      render(
+        <RouterProvider
+          router={router}
+          InnerWrap={({ children }) => (
+            <>
+              {children}
+              <AssistantPanel
+                open
+                onOpenChange={onOpenChange}
+                tokenUrl="http://localhost:8787/token"
+              />
+            </>
+          )}
+        />,
+      )
+
+      await waitFor(() => expect(capturedCallbacks).not.toBeNull())
+
+      // User says "No, eso sería todo." without the LLM calling cerrar_asistente()
+      act(() => {
+        capturedCallbacks!.onTranscript({
+          segmentId: 'seg-farewell',
+          role: 'user',
+          text: 'No, eso sería todo.',
+          isFinal: true,
+        })
+        capturedCallbacks!.onStatusChange('speaking')
+      })
+      expect(onOpenChange).not.toHaveBeenCalled()
+
+      // Assistant finishes speaking its goodbye -> panel closes cleanly
+      act(() => {
+        capturedCallbacks!.onStatusChange('listening')
+      })
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false), { timeout: 2000 })
+    } finally {
+      connectSpy.mockRestore()
+      micSpy.mockRestore()
+      disconnectSpy.mockRestore()
+    }
+  })
 })
