@@ -6,50 +6,6 @@ import { cn } from '@/lib/utils'
 
 const DARK_HERO_ROUTES = new Set(['/', '/tarjetas/solicitar', '/creditos/solicitar', '/certificados'])
 
-/** Clean geometric double-arc bridge monogram with electric cyan highlight. */
-function PuenteLogo({ inverted }: { inverted: boolean }) {
-  const primaryInk = inverted ? '#FFFFFF' : '#0F172A'
-  const secondaryStroke = inverted ? '#06B6D4' : '#4F46E5'
-
-  return (
-    <span className="inline-flex items-center gap-2.5">
-      <svg
-        width="30"
-        height="24"
-        viewBox="0 0 36 28"
-        fill="none"
-        aria-hidden="true"
-        className="shrink-0"
-      >
-        {/* Main sweeping bridge arch */}
-        <path
-          d="M3 22C7.5 8.5 13.5 4.5 18 4.5C22.5 4.5 28.5 8.5 33 22"
-          stroke={primaryInk}
-          strokeWidth="3.2"
-          strokeLinecap="round"
-        />
-        {/* Secondary inner flow arc */}
-        <path
-          d="M9.5 22C12.2 14.2 15.2 11.5 18 11.5C20.8 11.5 23.8 14.2 26.5 22"
-          stroke={secondaryStroke}
-          strokeWidth="2.8"
-          strokeLinecap="round"
-        />
-        {/* Horizon deck line + electric cyan origin dot */}
-        <path
-          d="M3 22H33"
-          stroke={primaryInk}
-          strokeWidth="2.2"
-          strokeLinecap="round"
-          strokeOpacity="0.85"
-        />
-        <circle cx="18" cy="4.5" r="2.6" fill="#06B6D4" />
-      </svg>
-      <span className="text-[1.45rem] font-extrabold tracking-[-0.04em]">puente</span>
-    </span>
-  )
-}
-
 const NAV_ITEMS = [
   { to: '/', label: 'Inicio' },
   { to: '/tarjetas/solicitar', label: 'Tarjetas' },
@@ -118,11 +74,11 @@ export function BankShell({ children }: { children: React.ReactNode }) {
             to="/"
             aria-label="Banco Puente — Inicio"
             className={cn(
-              'inline-flex items-center rounded-full py-1 no-underline lg:justify-center',
+              'inline-flex items-center rounded-full py-1 text-2xl font-extrabold tracking-[-0.04em] no-underline lg:justify-center',
               overHero ? 'text-white' : 'text-secondary',
             )}
           >
-            <PuenteLogo inverted={overHero} />
+            Puente
           </Link>
 
           <div className="flex items-center justify-end gap-2.5">
