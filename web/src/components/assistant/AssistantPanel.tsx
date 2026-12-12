@@ -58,8 +58,31 @@ const STATUS_LABELS: Record<AssistantConnectionStatus, string> = {
   demo: 'Modo demo local · Guías activas',
   connecting: 'Conectando sala de voz...',
   listening: 'En vivo · Escuchando',
+  user_speaking: 'En vivo · Te escucho',
+  thinking: 'En vivo · Pensando...',
   speaking: 'En vivo · Hablando',
   error: 'Sin conexión de voz',
+}
+
+interface BrowserSpeechRecognition {
+  lang: string
+  continuous: boolean
+  interimResults: boolean
+  onresult: ((event: { results: ArrayLike<{ isFinal: boolean; 0: { transcript: string } }> }) => void) | null
+  onerror: (() => void) | null
+  onend: (() => void) | null
+  start: () => void
+  stop: () => void
+}
+
+function createBrowserSpeechRecognition(): BrowserSpeechRecognition | null {
+  if (typeof window === 'undefined') return null
+  const win = window as unknown as {
+    SpeechRecognition?: new () => BrowserSpeechRecognition
+    webkitSpeechRecognition?: new () => BrowserSpeechRecognition
+  }
+  const Ctor = win.SpeechRecognition ?? win.webkitSpeechRecognition
+  return Ctor ? new Ctor() : null
 }
 
 export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelProps) {
@@ -81,6 +104,7 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
   const [status, setStatus] = useState<AssistantConnectionStatus>(isLiveMode ? 'idle' : 'demo')
   const [statusDetail, setStatusDetail] = useState<string | null>(null)
   const [micEnabled, setMicEnabled] = useState(false)
+  const [liveUserSpeech, setLiveUserSpeech] = useState('')
   const [connectAttempt, setConnectAttempt] = useState(0)
 
   const sessionRef = useRef<LiveKitAssistantSession | null>(null)
@@ -124,7 +148,17 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
   )
 
   const upsertTranscriptMessage = useCallback(
-    (entry: { segmentId: string; role: 'assistant' | 'user'; text: string }) => {
+    (entry: { segmentId: string; role: 'assistant' | 'user'; text: string; isFinal: boolean }) => {
+      if (entry.role === 'user') {
+        if (!entry.isFinal) {
+          setLiveUserSpeech(entry.text)
+          return
+        }
+        setLiveUserSpeech('')
+      } else {
+        setLiveUserSpeech('')
+      }
+
       setMessages((prev) => {
         const idx = prev.findIndex((m) => m.id === entry.segmentId)
         if (idx >= 0) {
@@ -134,7 +168,7 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
         }
         return [...prev, makeMessage(entry.role, entry.text, entry.segmentId)]
       })
-      if (entry.role === 'assistant') {
+      if (entry.role === 'assistant' && entry.isFinal) {
         setAnnouncement(entry.text)
       }
     },
@@ -150,6 +184,7 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
         sessionRef.current = null
       }
       setMicEnabled(false)
+      setLiveUserSpeech('')
       if (isLiveMode) {
         statusRef.current = 'idle'
         setStatus('idle')
@@ -166,11 +201,19 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
         statusRef.current = nextStatus
         setStatus(nextStatus)
         if (detail !== undefined) setStatusDetail(detail)
-        if (nextStatus === 'listening' || nextStatus === 'speaking') {
+        if (
+          nextStatus === 'listening' ||
+          nextStatus === 'user_speaking' ||
+          nextStatus === 'thinking' ||
+          nextStatus === 'speaking'
+        ) {
           setMicEnabled(session.isMicEnabled())
         }
+        if (nextStatus === 'speaking' || nextStatus === 'thinking') {
+          setLiveUserSpeech('')
+        }
         // Close right after the farewell finishes speaking so audio is never cut mid-sentence.
-        if (pendingCloseRef.current && prevStatus === 'speaking' && nextStatus === 'listening') {
+        if (pendingCloseRef.current && prevStatus === 'speaking' && nextStatus !== 'speaking') {
           schedulePanelClose(600)
         }
       },
@@ -230,6 +273,75 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
       chatEndRef.current.scrollIntoView({ behavior: 'auto', block: 'end' })
     }
   }, [messages])
+
+  // Show live word-by-word user speech preview in supported browsers while LiveKit mic is open.
+  // Never sends audio or text anywhere; stops automatically whenever the assistant is speaking.
+  const canPreviewUserSpeech =
+    isLiveMode &&
+    open &&
+    micEnabled &&
+    status !== 'speaking' &&
+    status !== 'connecting' &&
+    status !== 'error' &&
+    status !== 'idle'
+
+  useEffect(() => {
+    if (!canPreviewUserSpeech) {
+      if (!micEnabled || status === 'speaking') setLiveUserSpeech('')
+      return
+    }
+
+    const recognition = createBrowserSpeechRecognition()
+    if (!recognition) return
+
+    let stopped = false
+    recognition.lang = 'es-CO'
+    recognition.continuous = true
+    recognition.interimResults = true
+
+    recognition.onresult = (event) => {
+      if (stopped) return
+      let latest = ''
+      for (let i = event.results.length - 1; i >= 0; i -= 1) {
+        const res = event.results[i]
+        const transcript = res?.[0]?.transcript?.trim() ?? ''
+        if (transcript) {
+          latest = transcript
+          break
+        }
+      }
+      if (latest) setLiveUserSpeech(latest)
+    }
+
+    recognition.onerror = () => {
+      // Silently rely on LiveKit transcription if browser preview is unavailable.
+    }
+
+    recognition.onend = () => {
+      if (!stopped) {
+        try {
+          recognition.start()
+        } catch {
+          // Ignore restart race if mic state changed simultaneously.
+        }
+      }
+    }
+
+    try {
+      recognition.start()
+    } catch {
+      return
+    }
+
+    return () => {
+      stopped = true
+      try {
+        recognition.stop()
+      } catch {
+        // Ignore stop errors on unmount.
+      }
+    }
+  }, [canPreviewUserSpeech, micEnabled, status])
 
   const startGuideProcess = useCallback(
     (producto: string) => {
@@ -376,6 +488,22 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
     ? Math.round((activeStep.paso / activeStep.total_pasos) * 100)
     : 0
 
+  const isAgentSpeaking = status === 'speaking'
+  const isUserSpeaking =
+    isLiveMode && micEnabled && !isAgentSpeaking && (status === 'user_speaking' || Boolean(liveUserSpeech))
+  const isBlueAmbient =
+    isLiveMode &&
+    micEnabled &&
+    !isAgentSpeaking &&
+    (status === 'listening' || status === 'thinking' || isUserSpeaking)
+  const voiceGlowState = isAgentSpeaking
+    ? 'speaking'
+    : isUserSpeaking
+      ? 'user_speaking'
+      : isBlueAmbient
+        ? status
+        : 'idle'
+
   return (
     <>
       <SpotlightOverlay
@@ -420,7 +548,18 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
               </span>
               <div>
                 <h2 className="text-base font-bold leading-tight text-white">Asistente Puente</h2>
-                <p className="text-xs text-cyan-accent" role="status" aria-live="polite">
+                <p
+                  className={cn(
+                    'text-xs font-medium transition-colors duration-300',
+                    isAgentSpeaking
+                      ? 'text-orange-300'
+                      : isUserSpeaking
+                        ? 'text-sky-300'
+                        : 'text-cyan-accent',
+                  )}
+                  role="status"
+                  aria-live="polite"
+                >
                   {STATUS_LABELS[status]}
                 </p>
               </div>
@@ -594,31 +733,147 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
             <div ref={chatEndRef} />
           </div>
 
-          {/* Voice + text input dock */}
-          <div className="space-y-2.5 border-t border-border bg-background px-4 py-3 lg:px-5 lg:py-4">
-            <Button
-              type="button"
-              size="lg"
-              variant={isLiveMode && micEnabled ? 'secondary' : 'default'}
-              disabled={status === 'connecting'}
-              onClick={() => void handleSpeakButton()}
-              aria-pressed={micEnabled}
-              className="w-full rounded-full"
-            >
-              {isLiveMode && micEnabled ? (
-                <>
-                  <MicOff className="h-5 w-5 text-cyan-accent" aria-hidden="true" />
-                  Silenciar micrófono
-                </>
-              ) : (
-                <>
-                  <Mic className="h-5 w-5" aria-hidden="true" />
-                  {status === 'connecting' ? 'Conectando...' : 'Hablar por voz'}
-                </>
+          {/* Voice + text input dock with ambient blue (user) / orange (assistant) glow */}
+          <div
+            data-testid="voice-dock"
+            data-voice-state={voiceGlowState}
+            className="relative isolate overflow-hidden border-t border-border bg-secondary px-4 pt-3.5 pb-4 text-white lg:px-5"
+          >
+            {/* Ambient bottom glow: blue while user listens/speaks, warm orange while assistant speaks */}
+            <div
+              aria-hidden="true"
+              data-testid="voice-ambient-glow"
+              className={cn(
+                'pointer-events-none absolute -inset-x-6 -bottom-10 -z-10 h-32 rounded-full blur-2xl transition-all duration-500',
+                isAgentSpeaking
+                  ? 'bg-[radial-gradient(ellipse_at_bottom,rgba(249,115,22,0.72),rgba(251,146,60,0.28)_52%,transparent_76%)] opacity-100'
+                  : isUserSpeaking
+                    ? 'bg-[radial-gradient(ellipse_at_bottom,rgba(59,130,246,0.78),rgba(56,189,248,0.32)_52%,transparent_76%)] opacity-100'
+                    : isBlueAmbient
+                      ? 'bg-[radial-gradient(ellipse_at_bottom,rgba(59,130,246,0.42),rgba(6,182,212,0.16)_55%,transparent_78%)] opacity-90'
+                      : 'opacity-0',
               )}
-            </Button>
+            />
 
-            <form onSubmit={handleSendMessage} className="flex items-center gap-2">
+            {/* Live voice status & interim user transcription strip */}
+            {isLiveMode ? (
+              <div
+                aria-live="polite"
+                className={cn(
+                  'mb-2.5 flex min-h-9 items-center gap-2.5 rounded-2xl border px-3.5 py-2 text-sm transition-all duration-300',
+                  isAgentSpeaking
+                    ? 'border-orange-400/75 bg-orange-950/45 text-orange-100 shadow-[0_0_24px_-6px_rgba(249,115,22,0.65)]'
+                    : isUserSpeaking
+                      ? 'border-sky-400/80 bg-blue-950/55 text-sky-50 shadow-[0_0_24px_-6px_rgba(59,130,246,0.7)]'
+                      : isBlueAmbient
+                        ? 'border-sky-400/35 bg-white/5 text-sky-200'
+                        : 'border-white/15 bg-white/5 text-slate-300',
+                )}
+              >
+                {isAgentSpeaking || isUserSpeaking ? (
+                  <span className="flex h-4 items-center gap-0.5 shrink-0" aria-hidden="true">
+                    <span
+                      className={cn(
+                        'animate-voice-wave h-3 w-1 rounded-full',
+                        isAgentSpeaking ? 'bg-orange-400' : 'bg-sky-400',
+                      )}
+                      style={{ animationDelay: '0ms' }}
+                    />
+                    <span
+                      className={cn(
+                        'animate-voice-wave h-4 w-1 rounded-full',
+                        isAgentSpeaking ? 'bg-orange-300' : 'bg-sky-300',
+                      )}
+                      style={{ animationDelay: '160ms' }}
+                    />
+                    <span
+                      className={cn(
+                        'animate-voice-wave h-2.5 w-1 rounded-full',
+                        isAgentSpeaking ? 'bg-orange-400' : 'bg-sky-400',
+                      )}
+                      style={{ animationDelay: '320ms' }}
+                    />
+                  </span>
+                ) : (
+                  <span
+                    aria-hidden="true"
+                    className={cn(
+                      'h-2 w-2 shrink-0 rounded-full',
+                      status === 'thinking'
+                        ? 'bg-sky-400'
+                        : isBlueAmbient
+                          ? 'bg-sky-400/80'
+                          : 'bg-slate-400',
+                    )}
+                  />
+                )}
+
+                <p data-testid="voice-live-text" className="min-w-0 flex-1 truncate font-medium">
+                  {isAgentSpeaking
+                    ? 'Asistente Puente está hablando...'
+                    : liveUserSpeech
+                      ? liveUserSpeech
+                      : status === 'user_speaking'
+                        ? 'Escuchando tu voz...'
+                        : status === 'thinking'
+                          ? 'Pensando...'
+                          : micEnabled
+                            ? 'Escuchando... habla o escribe abajo'
+                            : 'Micrófono en silencio'}
+                </p>
+              </div>
+            ) : null}
+
+            <form
+              onSubmit={handleSendMessage}
+              className={cn(
+                'flex items-center gap-2 rounded-2xl border bg-[#162033] p-1.5 transition-all duration-300',
+                isAgentSpeaking
+                  ? 'border-orange-400/70 shadow-[0_0_22px_-6px_rgba(249,115,22,0.55)]'
+                  : isUserSpeaking
+                    ? 'border-sky-400/80 shadow-[0_0_22px_-6px_rgba(59,130,246,0.65)]'
+                    : isBlueAmbient
+                      ? 'border-sky-400/40'
+                      : 'border-white/15',
+              )}
+            >
+              <button
+                type="button"
+                disabled={status === 'connecting'}
+                onClick={() => void handleSpeakButton()}
+                aria-pressed={micEnabled}
+                aria-label={
+                  isLiveMode && micEnabled
+                    ? 'Silenciar micrófono'
+                    : status === 'connecting'
+                      ? 'Conectando...'
+                      : 'Hablar por voz'
+                }
+                title={isLiveMode && micEnabled ? 'Silenciar micrófono' : 'Hablar por voz'}
+                className={cn(
+                  'inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-colors disabled:opacity-50',
+                  isLiveMode && micEnabled
+                    ? isAgentSpeaking
+                      ? 'bg-orange-500/20 text-orange-200 hover:bg-orange-500/30'
+                      : 'bg-sky-500/20 text-sky-200 hover:bg-sky-500/30'
+                    : 'bg-primary text-white hover:bg-[#4338ca]',
+                )}
+              >
+                {isLiveMode && micEnabled ? (
+                  <>
+                    <MicOff className="h-4 w-4" aria-hidden="true" />
+                    <span className="hidden sm:inline">Silenciar</span>
+                  </>
+                ) : (
+                  <>
+                    <Mic className="h-4 w-4" aria-hidden="true" />
+                    <span className="hidden sm:inline">
+                      {status === 'connecting' ? 'Conectando...' : 'Hablar'}
+                    </span>
+                  </>
+                )}
+              </button>
+
               <label htmlFor="asistente-mensaje" className="sr-only">
                 Escribir mensaje al asistente
               </label>
@@ -626,14 +881,27 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
                 id="asistente-mensaje"
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
-                placeholder="Escribir mensaje..."
+                placeholder={
+                  isAgentSpeaking
+                    ? 'Puedes escribir si necesitas algo...'
+                    : isLiveMode && micEnabled
+                      ? 'Habla o escribe un mensaje...'
+                      : 'Escribir mensaje...'
+                }
                 autoComplete="off"
+                className="h-10 border-0 bg-transparent px-2 text-sm text-white shadow-none placeholder:text-slate-300 focus-visible:ring-0"
               />
+
               <Button
                 type="submit"
-                variant="secondary"
+                size="sm"
                 aria-label="Enviar mensaje"
-                className="shrink-0 px-3.5"
+                className={cn(
+                  'h-10 shrink-0 rounded-xl px-3.5 text-white',
+                  isAgentSpeaking
+                    ? 'bg-orange-500 hover:bg-orange-600'
+                    : 'bg-primary hover:bg-[#4338ca]',
+                )}
               >
                 <Send className="h-4 w-4" aria-hidden="true" />
               </Button>

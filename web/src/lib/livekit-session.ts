@@ -1,4 +1,5 @@
 import {
+  ParticipantEvent,
   type RemoteParticipant,
   type RemoteTrack,
   Room,
@@ -39,6 +40,7 @@ export interface LiveKitSessionCallbacks {
     segmentId: string
     role: 'assistant' | 'user'
     text: string
+    isFinal: boolean
   }) => void
   onGuideStep: (step: GuideStepPayload) => 'ok' | 'otra_pagina' | 'no_encontrado'
   onNavigate: (ruta: string) => void
@@ -77,6 +79,9 @@ export class LiveKitAssistantSession {
   private room: Room | null = null
   private agentIdentity: string | null = null
   private audioElements = new Set<HTMLMediaElement>()
+  private userSpeaking = false
+  private agentSpeaking = false
+  private agentState: 'listening' | 'thinking' | 'speaking' | null = null
 
   constructor(
     private readonly tokenUrl: string,
@@ -114,15 +119,45 @@ export class LiveKitAssistantSession {
     }
   }
 
+  private emitVoiceStatus() {
+    if (this.agentSpeaking || this.agentState === 'speaking') {
+      this.callbacks.onStatusChange('speaking')
+    } else if (this.userSpeaking) {
+      this.callbacks.onStatusChange('user_speaking')
+    } else if (this.agentState === 'thinking') {
+      this.callbacks.onStatusChange('thinking')
+    } else {
+      this.callbacks.onStatusChange('listening')
+    }
+  }
+
   private rememberAgent(participant: RemoteParticipant) {
     if (!this.agentIdentity || participant.identity.toLowerCase().includes('agent')) {
       this.agentIdentity = participant.identity
+    }
+    const state = participant.attributes?.['lk.agent.state']
+    if (state === 'listening' || state === 'thinking' || state === 'speaking') {
+      this.agentState = state
     }
   }
 
   private registerHandlers(room: Room) {
     room.on(RoomEvent.ParticipantConnected, (participant) => {
       this.rememberAgent(participant)
+    })
+
+    room.on(RoomEvent.ParticipantAttributesChanged, (changed, participant) => {
+      if (participant.identity === room.localParticipant.identity) return
+      const nextState = changed['lk.agent.state']
+      if (nextState === 'listening' || nextState === 'thinking' || nextState === 'speaking') {
+        this.agentState = nextState
+        this.emitVoiceStatus()
+      }
+    })
+
+    room.localParticipant.on(ParticipantEvent.IsSpeakingChanged, (speaking: boolean) => {
+      this.userSpeaking = speaking
+      this.emitVoiceStatus()
     })
 
     room.on(RoomEvent.TrackSubscribed, (track: RemoteTrack) => {
@@ -142,13 +177,16 @@ export class LiveKitAssistantSession {
     })
 
     room.on(RoomEvent.ActiveSpeakersChanged, (speakers) => {
-      const agentSpeaking = speakers.some(
-        (p) => p.identity !== room.localParticipant.identity,
-      )
-      this.callbacks.onStatusChange(agentSpeaking ? 'speaking' : 'listening')
+      const localId = room.localParticipant.identity
+      this.userSpeaking = speakers.some((p) => p.identity === localId)
+      this.agentSpeaking = speakers.some((p) => p.identity !== localId)
+      this.emitVoiceStatus()
     })
 
     room.on(RoomEvent.Disconnected, () => {
+      this.userSpeaking = false
+      this.agentSpeaking = false
+      this.agentState = null
       this.cleanupAudio()
       this.callbacks.onStatusChange('idle')
     })
@@ -156,21 +194,40 @@ export class LiveKitAssistantSession {
     room.registerTextStreamHandler(
       'lk.transcription',
       async (reader: TextStreamReader, participantInfo: { identity: string }) => {
-        const text = (await reader.readAll()).trim()
-        if (!text) return
         const segmentId =
           reader.info.attributes?.['lk.segment_id'] ??
           reader.info.id ??
           `${participantInfo.identity}-${Date.now()}`
         const isLocal = participantInfo.identity === room.localParticipant.identity
+        const role: 'assistant' | 'user' = isLocal ? 'user' : 'assistant'
         if (!isLocal && !this.agentIdentity) {
           this.agentIdentity = participantInfo.identity
         }
-        this.callbacks.onTranscript({
-          segmentId,
-          role: isLocal ? 'user' : 'assistant',
-          text,
-        })
+
+        const isFinalAttr = reader.info.attributes?.['lk.transcription_final']
+        let accumulated = ''
+        for await (const chunk of reader) {
+          accumulated += chunk
+          const partial = accumulated.trim()
+          if (partial) {
+            this.callbacks.onTranscript({
+              segmentId,
+              role,
+              text: partial,
+              isFinal: false,
+            })
+          }
+        }
+
+        const finalText = accumulated.trim()
+        if (finalText) {
+          this.callbacks.onTranscript({
+            segmentId,
+            role,
+            text: finalText,
+            isFinal: isFinalAttr !== 'false',
+          })
+        }
       },
     )
 
