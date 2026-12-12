@@ -133,20 +133,18 @@ function CertificadosPage() {
                   data-guia="certificado-tipo"
                   required
                   value={tipo}
-                  onChange={(e) => {
-                    setTipo(e.target.value)
+                  onValueChange={(next) => {
+                    setTipo(next)
                     setErrors((prev) => ({ ...prev, tipo: undefined }))
                   }}
+                  options={CERTIFICATE_OPTIONS.map((item) => ({
+                    value: item.id,
+                    label: item.nombre,
+                  }))}
+                  placeholder="Selecciona un certificado..."
                   aria-invalid={Boolean(errors.tipo)}
                   aria-describedby={errors.tipo ? 'certificado-tipo-error' : undefined}
-                >
-                  <option value="">Selecciona un certificado...</option>
-                  {CERTIFICATE_OPTIONS.map((item) => (
-                    <option key={item.id} value={item.id}>
-                      {item.nombre}
-                    </option>
-                  ))}
-                </Select>
+                />
                 <FieldError id="certificado-tipo-error" message={errors.tipo} />
               </Field>
 

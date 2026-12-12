@@ -20,6 +20,14 @@ interface CreditoErrors {
   ingresos?: string
 }
 
+const PLAZO_OPTIONS = [
+  { value: '12', label: '12 meses — 1 año' },
+  { value: '24', label: '24 meses — 2 años' },
+  { value: '36', label: '36 meses — 3 años' },
+  { value: '48', label: '48 meses — 4 años' },
+  { value: '60', label: '60 meses — 5 años' },
+] as const
+
 function SolicitarCreditoPage() {
   const navigate = useNavigate()
   const [monto, setMonto] = useState('')
@@ -138,17 +146,15 @@ function SolicitarCreditoPage() {
                   data-guia="credito-plazo"
                   required
                   value={plazo}
-                  onChange={(e) => setPlazo(e.target.value)}
+                  onValueChange={(next) => {
+                    setPlazo(next)
+                    setErrors((prev) => ({ ...prev, plazo: undefined }))
+                  }}
+                  options={PLAZO_OPTIONS}
+                  placeholder="Selecciona un plazo..."
                   aria-invalid={Boolean(errors.plazo)}
                   aria-describedby={errors.plazo ? 'credito-plazo-error' : undefined}
-                >
-                  <option value="">Selecciona un plazo...</option>
-                  <option value="12">12 meses (1 año)</option>
-                  <option value="24">24 meses (2 años)</option>
-                  <option value="36">36 meses (3 años)</option>
-                  <option value="48">48 meses (4 años)</option>
-                  <option value="60">60 meses (5 años)</option>
-                </Select>
+                />
                 <FieldError id="credito-plazo-error" message={errors.plazo} />
               </Field>
 

@@ -20,6 +20,13 @@ interface TarjetaErrors {
   documento?: string
 }
 
+const OCUPACION_OPTIONS = [
+  { value: 'empleado', label: 'Empleado o empleada' },
+  { value: 'independiente', label: 'Trabajador independiente' },
+  { value: 'pensionado', label: 'Pensionado o jubilado' },
+  { value: 'estudiante', label: 'Estudiante' },
+] as const
+
 function SolicitarTarjetaPage() {
   const navigate = useNavigate()
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -118,16 +125,15 @@ function SolicitarTarjetaPage() {
                   data-guia="tarjeta-ocupacion"
                   required
                   value={ocupacion}
-                  onChange={(e) => setOcupacion(e.target.value)}
+                  onValueChange={(next) => {
+                    setOcupacion(next)
+                    setErrors((prev) => ({ ...prev, ocupacion: undefined }))
+                  }}
+                  options={OCUPACION_OPTIONS}
+                  placeholder="Selecciona una opción..."
                   aria-invalid={Boolean(errors.ocupacion)}
                   aria-describedby={errors.ocupacion ? 'tarjeta-ocupacion-error' : undefined}
-                >
-                  <option value="">Selecciona una opción...</option>
-                  <option value="empleado">Empleado o empleada</option>
-                  <option value="independiente">Trabajador independiente</option>
-                  <option value="pensionado">Pensionado o jubilado</option>
-                  <option value="estudiante">Estudiante</option>
-                </Select>
+                />
                 <FieldError id="tarjeta-ocupacion-error" message={errors.ocupacion} />
               </Field>
 
