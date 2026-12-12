@@ -1,8 +1,8 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { Banknote, CheckCircle2, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { FieldError } from '@/components/bank/FieldError'
 import { Button } from '@/components/ui/button'
-import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
@@ -57,19 +57,52 @@ function SolicitarCreditoPage() {
   }
 
   return (
-    <div className="mx-auto max-w-xl">
-      <Card>
-        <CardHeader>
-          <h1 className="text-3xl font-bold tracking-tight text-foreground">
+    <div className="bg-background">
+      <section
+        aria-labelledby="creditos-hero-titulo"
+        className="relative isolate overflow-hidden bg-secondary pt-28 pb-14 text-white lg:pt-28 lg:pb-16"
+      >
+        <img
+          src="/images/hero-editorial.jpg"
+          alt=""
+          aria-hidden="true"
+          width={1600}
+          height={900}
+          className="absolute inset-0 -z-20 h-full w-full object-cover object-[50%_22%] opacity-30"
+        />
+        <div
+          aria-hidden="true"
+          className="absolute inset-0 -z-10 bg-gradient-to-r from-[#0F172A]/95 via-[#0F172A]/85 to-[#0F172A]/75"
+        />
+
+        <div className="mx-auto max-w-[1280px] px-5 sm:px-8">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-cyan-accent/15 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-cyan-accent">
+            <Banknote className="h-3.5 w-3.5" aria-hidden="true" />
+            Cuota fija mensual
+          </span>
+          <h1
+            id="creditos-hero-titulo"
+            className="mt-4 max-w-2xl text-3xl font-extrabold leading-[1.08] tracking-[-0.03em] text-white sm:text-5xl"
+          >
             Crédito de libre inversión
           </h1>
-          <CardDescription>
-            Elige cuánto necesitas y en cuántos meses prefieres pagarlo.
-          </CardDescription>
-        </CardHeader>
+          <p className="mt-3 max-w-xl text-base text-slate-200 sm:text-lg">
+            Elige cuánto necesitas y en cuántos meses prefieres pagarlo. Sin estudio de crédito
+            (simulación ficticia).
+          </p>
+        </div>
+      </section>
 
-        <CardContent>
-          <form onSubmit={handleSubmit} noValidate className="space-y-6">
+      <div className="mx-auto grid max-w-[1280px] grid-cols-1 gap-6 px-5 py-10 sm:px-8 lg:grid-cols-12">
+        <div className="rounded-[2rem] border border-border bg-card p-6 sm:p-8 lg:col-span-7">
+          <h2 className="text-2xl font-extrabold tracking-tight text-secondary">
+            Simula y solicita tu crédito
+          </h2>
+          <p className="mt-1 text-base text-muted-foreground">
+            Calculamos tu cuota aproximada al instante mientras llenas los campos.
+          </p>
+
+          <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-6">
             <div>
               <Label htmlFor="credito-monto">¿Cuánto dinero necesitas? (COP)</Label>
               <p id="credito-monto-ayuda" className="mt-1 text-sm text-muted-foreground">
@@ -118,22 +151,6 @@ function SolicitarCreditoPage() {
               <FieldError id="credito-plazo-error" message={errors.plazo} />
             </div>
 
-            {cuotaEstimada > 0 ? (
-              <div
-                role="status"
-                aria-live="polite"
-                className="rounded-xl border-2 border-secondary/30 bg-secondary/5 p-4"
-              >
-                <p className="text-sm font-semibold text-secondary">Cuota mensual aproximada</p>
-                <p className="mt-1 text-2xl font-bold text-foreground">
-                  {formatCOP(cuotaEstimada)} / mes
-                </p>
-                <p className="mt-1 text-sm text-muted-foreground">
-                  Cálculo referencial de demostración a tasa fija del 1,5 % mensual.
-                </p>
-              </div>
-            ) : null}
-
             <div>
               <Label htmlFor="credito-ingresos">Ingresos mensuales aproximados (COP)</Label>
               <Input
@@ -157,16 +174,60 @@ function SolicitarCreditoPage() {
 
             <Button
               type="submit"
-              variant="secondary"
               size="lg"
               data-guia="credito-enviar"
-              className="w-full"
+              className="w-full rounded-full"
             >
               Enviar solicitud de crédito
             </Button>
           </form>
-        </CardContent>
-      </Card>
+        </div>
+
+        <aside className="flex flex-col justify-between gap-6 rounded-[2rem] bg-secondary p-7 text-white sm:p-8 lg:col-span-5">
+          <div className="space-y-6">
+            <div
+              role="status"
+              aria-live="polite"
+              className="rounded-2xl border border-white/15 bg-white/5 p-6"
+            >
+              <p className="text-xs font-bold uppercase tracking-wider text-cyan-accent">
+                Cuota mensual estimada
+              </p>
+              <p className="mt-2 text-3xl font-extrabold tracking-tight tabular-nums text-white sm:text-4xl">
+                {cuotaEstimada > 0 ? `${formatCOP(cuotaEstimada)} / mes` : '$ 0 / mes'}
+              </p>
+              <p className="mt-2 text-sm text-slate-300">
+                {cuotaEstimada > 0
+                  ? `Para ${formatCOP(montoNum)} a ${plazoNum} meses (tasa fija referencial 1,5 % mensual).`
+                  : 'Escribe el monto y elige un plazo para ver tu cuota aproximada.'}
+              </p>
+            </div>
+
+            <div className="space-y-3">
+              <h2 className="text-xl font-extrabold text-white">Condiciones claras</h2>
+              <ul className="space-y-2.5 text-base text-slate-100">
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-cyan-accent" aria-hidden="true" />
+                  Ser mayor de 18 años con cédula vigente
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-cyan-accent" aria-hidden="true" />
+                  Sin costo de estudio de crédito
+                </li>
+                <li className="flex items-start gap-2.5">
+                  <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-cyan-accent" aria-hidden="true" />
+                  Cuota fija mensual durante todo el plazo
+                </li>
+              </ul>
+            </div>
+          </div>
+
+          <p className="flex items-center gap-2 border-t border-white/15 pt-5 text-xs text-slate-300">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-cyan-accent" aria-hidden="true" />
+            Simulación de Banco Puente (entidad ficticia para demostración).
+          </p>
+        </aside>
+      </div>
     </div>
   )
 }
