@@ -3,13 +3,14 @@ import type * as React from 'react'
 import { cn } from '@/lib/utils'
 
 const badgeVariants = cva(
-  'inline-flex items-center gap-1.5 rounded-full px-3 py-1 text-sm font-semibold',
+  'inline-flex items-center gap-1.5 rounded-full px-3.5 py-1 text-sm font-semibold',
   {
     variants: {
       variant: {
         default: 'bg-primary/10 text-primary',
-        secondary: 'bg-secondary/10 text-secondary',
-        warning: 'bg-amber-100 text-amber-950 border border-amber-400',
+        secondary: 'bg-secondary text-secondary-foreground',
+        cyan: 'bg-cyan-accent text-secondary',
+        warning: 'bg-cyan-accent/20 text-secondary border border-cyan-accent',
       },
     },
     defaultVariants: {

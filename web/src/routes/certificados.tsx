@@ -41,7 +41,7 @@ function CertificadosPage() {
 
   const selectedOption = CERTIFICATE_OPTIONS.find((item) => item.id === tipo)
 
-  function handleDescargar(event: React.FormEvent<HTMLFormElement>) {
+  function handleDescargar(event: React.SubmitEvent<HTMLFormElement>) {
     event.preventDefault()
     const nextErrors: CertificadosErrors = {}
 
@@ -78,14 +78,23 @@ function CertificadosPage() {
 
   return (
     <div className="mx-auto max-w-3xl space-y-8">
-      <div className="space-y-2">
-        <Badge variant="default">Documentos en línea</Badge>
-        <h1 className="text-3xl font-bold tracking-tight text-foreground">
-          Descargar certificados bancarios
-        </h1>
-        <p className="text-lg text-muted-foreground">
-          Genera y descarga al instante tus certificados de prueba en formato PDF, sin hacer filas.
-        </p>
+      <div className="grid items-center gap-6 rounded-2xl border-2 border-border bg-card p-6 sm:grid-cols-[1.2fr_1fr]">
+        <div className="space-y-2">
+          <Badge variant="cyan">Documentos en línea</Badge>
+          <h1 className="text-3xl font-bold tracking-tight text-foreground">
+            Descargar certificados bancarios
+          </h1>
+          <p className="text-lg text-muted-foreground">
+            Genera y descarga al instante tus certificados de prueba en formato PDF, sin hacer filas.
+          </p>
+        </div>
+        <img
+          src="/images/certificates-digital.jpg"
+          alt="Ilustración de certificado digital verificado de Banco Puente"
+          width={1600}
+          height={900}
+          className="aspect-video w-full rounded-xl object-cover shadow-sm"
+        />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2" aria-label="Certificados disponibles">
@@ -191,10 +200,10 @@ function CertificadosPage() {
             <div
               role="status"
               aria-live="polite"
-              className="mt-6 space-y-2 rounded-xl border-2 border-secondary/40 bg-secondary/5 p-5"
+              className="mt-6 space-y-2 rounded-xl border-2 border-cyan-accent bg-background p-5"
             >
-              <p className="flex items-center gap-2 text-lg font-bold text-secondary">
-                <CheckCircle2 className="h-5 w-5 shrink-0" aria-hidden="true" />
+              <p className="flex items-center gap-2 text-lg font-bold text-primary">
+                <CheckCircle2 className="h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
                 ¡Listo! Tu certificado se descargó correctamente
               </p>
               <p className="text-base text-foreground">

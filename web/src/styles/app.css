@@ -11,8 +11,10 @@
   --color-secondary-foreground: var(--secondary-foreground);
   --color-accent: var(--accent);
   --color-accent-foreground: var(--accent-foreground);
+  --color-cyan-accent: var(--cyan-accent);
   --color-muted: var(--muted);
   --color-muted-foreground: var(--muted-foreground);
+  --color-text-secondary: var(--text-secondary);
   --color-destructive: var(--destructive);
   --color-destructive-foreground: var(--destructive-foreground);
   --color-border: var(--border);
@@ -24,25 +26,30 @@
 }
 
 :root {
-  --background: #f8fafc;
+  /* Neobanco / Fintech Moderna palette */
+  --background: #ffffff;
   --foreground: #0f172a;
-  --card: #ffffff;
+  --card: #f1f5f9;
   --card-foreground: #0f172a;
-  /* Deep trust blue: > 8:1 contrast with white text */
-  --primary: #134e9b;
+  /* Vibrant indigo: 6.29:1 contrast with white text (WCAG AA) */
+  --primary: #4f46e5;
   --primary-foreground: #ffffff;
-  /* Accessible forest green for "Abrir cuenta": > 6.3:1 contrast with white */
-  --secondary: #146c43;
+  /* Midnight navy: 17.85:1 contrast with white text (WCAG AAA) */
+  --secondary: #0f172a;
   --secondary-foreground: #ffffff;
+  /* Electric cyan accent (used on dark surfaces / badges with #0F172A ink = 8.1:1) */
+  --cyan-accent: #06b6d4;
   --accent: #e2e8f0;
   --accent-foreground: #0f172a;
   --muted: #f1f5f9;
-  --muted-foreground: #334155;
+  /* #64748B passes WCAG AA on #FFFFFF (4.76:1); #475569 ensures >= 6.5:1 on #F1F5F9 cards */
+  --text-secondary: #64748b;
+  --muted-foreground: #475569;
   --destructive: #b91c1c;
   --destructive-foreground: #ffffff;
   --border: #cbd5e1;
   --input: #64748b;
-  --ring: #d97706;
+  --ring: #4f46e5;
   --radius: 0.75rem;
 }
 

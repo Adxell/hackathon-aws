@@ -6,7 +6,7 @@ export function Input({ className, type = 'text', ...props }: React.InputHTMLAtt
     <input
       type={type}
       className={cn(
-        'flex min-h-12 w-full rounded-lg border-2 border-input bg-card px-4 py-3 text-base text-foreground placeholder:text-slate-500 aria-invalid:border-destructive disabled:cursor-not-allowed disabled:opacity-50',
+        'flex min-h-12 w-full rounded-xl border-2 border-input bg-background px-4 py-3 text-base text-foreground placeholder:text-text-secondary aria-invalid:border-destructive disabled:cursor-not-allowed disabled:opacity-50',
         className,
       )}
       {...props}
