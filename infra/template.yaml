@@ -1,0 +1,185 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: >
+  Banco Puente — Base infrastructure: DynamoDB Guias table, LiveKit Token HTTP API + Lambda
+  reading SSM Parameter Store, and private S3 + CloudFront OAC hosting for the SPA frontend.
+
+Parameters:
+  LiveKitUrl:
+    Type: String
+    Description: LiveKit Cloud WebSocket URL (e.g. wss://your-project.livekit.cloud)
+  AllowedOrigin:
+    Type: String
+    Default: '*'
+    Description: Allowed CORS origin for POST /token (restrict to CloudFront URL in production)
+  GuidesTableName:
+    Type: String
+    Default: Guias
+    Description: DynamoDB table name storing Banco Puente product guides
+  SsmKeyPrefix:
+    Type: String
+    Default: /banco/livekit
+    Description: SSM Parameter Store SecureString prefix containing api_key and api_secret
+
+Globals:
+  Function:
+    Runtime: python3.12
+    Timeout: 10
+    MemorySize: 256
+    Architectures:
+      - x86_64
+
+Resources:
+  GuiasTable:
+    Type: AWS::DynamoDB::Table
+    Properties:
+      TableName: !Ref GuidesTableName
+      BillingMode: PAY_PER_REQUEST
+      SSESpecification:
+        SSEEnabled: true
+      AttributeDefinitions:
+        - AttributeName: producto
+          AttributeType: S
+      KeySchema:
+        - AttributeName: producto
+          KeyType: HASH
+
+  TokenApi:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      CorsConfiguration:
+        AllowOrigins:
+          - !Ref AllowedOrigin
+        AllowMethods:
+          - POST
+          - OPTIONS
+        AllowHeaders:
+          - Content-Type
+
+  TokenFunction:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: token_lambda/
+      Handler: handler.handler
+      Description: Generates short-lived LiveKit room tokens using SSM SecureString credentials
+      Environment:
+        Variables:
+          LIVEKIT_URL: !Ref LiveKitUrl
+          ALLOWED_ORIGIN: !Ref AllowedOrigin
+          SSM_KEY_PREFIX: !Ref SsmKeyPrefix
+      Policies:
+        - Statement:
+            - Sid: ReadLiveKitSecretsFromSsm
+              Effect: Allow
+              Action:
+                - ssm:GetParameter
+              Resource:
+                - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${SsmKeyPrefix}/api_key'
+                - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${SsmKeyPrefix}/api_secret'
+      Events:
+        CreateToken:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref TokenApi
+            Path: /token
+            Method: POST
+
+  TokenFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${TokenFunction}'
+      RetentionInDays: 7
+
+  WebBucket:
+    Type: AWS::S3::Bucket
+    Properties:
+      BucketEncryption:
+        ServerSideEncryptionConfiguration:
+          - ServerSideEncryptionByDefault:
+              SSEAlgorithm: AES256
+      PublicAccessBlockConfiguration:
+        BlockPublicAcls: true
+        BlockPublicPolicy: true
+        IgnorePublicAcls: true
+        RestrictPublicBuckets: true
+
+  WebOriginAccessControl:
+    Type: AWS::CloudFront::OriginAccessControl
+    Properties:
+      OriginAccessControlConfig:
+        Name: !Sub '${AWS::StackName}-web-oac'
+        OriginAccessControlOriginType: s3
+        SigningBehavior: always
+        SigningProtocol: sigv4
+
+  WebDistribution:
+    Type: AWS::CloudFront::Distribution
+    Properties:
+      DistributionConfig:
+        Enabled: true
+        DefaultRootObject: index.html
+        PriceClass: PriceClass_100
+        HttpVersion: http2and3
+        Origins:
+          - Id: WebS3Origin
+            DomainName: !GetAtt WebBucket.RegionalDomainName
+            OriginAccessControlId: !GetAtt WebOriginAccessControl.Id
+            S3OriginConfig:
+              OriginAccessIdentity: ''
+        DefaultCacheBehavior:
+          TargetOriginId: WebS3Origin
+          ViewerProtocolPolicy: redirect-to-https
+          AllowedMethods:
+            - GET
+            - HEAD
+            - OPTIONS
+          CachedMethods:
+            - GET
+            - HEAD
+          Compress: true
+          # AWS Managed CachingOptimized policy
+          CachePolicyId: 658327ea-f89d-4fab-a63d-7e88639e58f6
+        CustomErrorResponses:
+          # SPA fallback so TanStack Start client-side routes (/login, /certificados, etc.) resolve cleanly
+          - ErrorCode: 403
+            ResponseCode: 200
+            ResponsePagePath: /index.html
+            ErrorCachingMinTTL: 0
+          - ErrorCode: 404
+            ResponseCode: 200
+            ResponsePagePath: /index.html
+            ErrorCachingMinTTL: 0
+
+  WebBucketPolicy:
+    Type: AWS::S3::BucketPolicy
+    Properties:
+      Bucket: !Ref WebBucket
+      PolicyDocument:
+        Version: '2012-10-17'
+        Statement:
+          - Sid: AllowCloudFrontReadOnly
+            Effect: Allow
+            Principal:
+              Service: cloudfront.amazonaws.com
+            Action: s3:GetObject
+            Resource: !Sub '${WebBucket.Arn}/*'
+            Condition:
+              StringEquals:
+                AWS:SourceArn: !Sub 'arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${WebDistribution}'
+
+Outputs:
+  TokenEndpointUrl:
+    Description: POST endpoint returning LiveKit room tokens
+    Value: !Sub 'https://${TokenApi}.execute-api.${AWS::Region}.amazonaws.com/token'
+  CloudFrontUrl:
+    Description: Public HTTPS URL for Banco Puente frontend
+    Value: !Sub 'https://${WebDistribution.DomainName}'
+  CloudFrontDistributionId:
+    Description: CloudFront Distribution ID for cache invalidation
+    Value: !Ref WebDistribution
+  WebBucketName:
+    Description: S3 bucket receiving web/dist/client assets
+    Value: !Ref WebBucket
+  GuidesTableName:
+    Description: DynamoDB table storing product guides
+    Value: !Ref GuiasTable
