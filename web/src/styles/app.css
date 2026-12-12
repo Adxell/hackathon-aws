@@ -47,10 +47,10 @@
   --muted-foreground: #475569;
   --destructive: #b91c1c;
   --destructive-foreground: #ffffff;
-  --border: #cbd5e1;
-  --input: #64748b;
+  --border: #e2e8f0;
+  --input: #cbd5e1;
   --ring: #4f46e5;
-  --radius: 0.75rem;
+  --radius: 0.625rem;
 }
 
 @layer base {

@@ -1,9 +1,10 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Banknote, CheckCircle2, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
-import { FieldError } from '@/components/bank/FieldError'
+import { Field, FieldDescription, FieldError } from '@/components/bank/FieldError'
 import { Tilt3DCard } from '@/components/bank/Tilt3DCard'
 import { Button } from '@/components/ui/button'
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
@@ -95,105 +96,99 @@ function SolicitarCreditoPage() {
       </section>
 
       <div className="mx-auto grid max-w-[1280px] grid-cols-1 gap-6 px-5 py-10 sm:px-8 lg:grid-cols-12">
-        <div className="rounded-[2rem] border border-border bg-card p-6 sm:p-8 lg:col-span-7">
-          <h2 className="text-2xl font-extrabold tracking-tight text-secondary">
-            Simula y solicita tu crédito
-          </h2>
-          <p className="mt-1 text-base text-muted-foreground">
-            Calculamos tu cuota aproximada al instante mientras llenas los campos.
-          </p>
+        <Card className="lg:col-span-7">
+          <CardHeader>
+            <CardTitle>Simula y solicita tu crédito</CardTitle>
+            <CardDescription>
+              Calculamos tu cuota aproximada al instante mientras llenas los campos.
+            </CardDescription>
+          </CardHeader>
 
-          <form onSubmit={handleSubmit} noValidate className="mt-6 space-y-6">
-            <div>
-              <Label htmlFor="credito-monto">¿Cuánto dinero necesitas? (COP)</Label>
-              <p id="credito-monto-ayuda" className="mt-1 text-sm text-muted-foreground">
-                Entre $1.000.000 y $50.000.000, solo números. Ejemplo: 5000000
-              </p>
-              <Input
-                id="credito-monto"
-                name="monto"
-                type="number"
-                data-guia="credito-monto"
-                inputMode="numeric"
-                min={1000000}
-                max={50000000}
-                step={100000}
-                required
-                value={monto}
-                onChange={(e) => setMonto(e.target.value)}
-                aria-invalid={Boolean(errors.monto)}
-                aria-describedby={errors.monto ? 'credito-monto-error' : 'credito-monto-ayuda'}
-                placeholder="Ej. 5000000"
-                className="mt-2"
-              />
-              <FieldError id="credito-monto-error" message={errors.monto} />
-            </div>
+          <CardContent>
+            <form onSubmit={handleSubmit} noValidate className="grid gap-5">
+              <Field>
+                <Label htmlFor="credito-monto">¿Cuánto dinero necesitas? (COP)</Label>
+                <Input
+                  id="credito-monto"
+                  name="monto"
+                  type="number"
+                  data-guia="credito-monto"
+                  inputMode="numeric"
+                  min={1000000}
+                  max={50000000}
+                  step={100000}
+                  required
+                  value={monto}
+                  onChange={(e) => setMonto(e.target.value)}
+                  aria-invalid={Boolean(errors.monto)}
+                  aria-describedby={errors.monto ? 'credito-monto-error' : 'credito-monto-ayuda'}
+                  placeholder="Ej. 5000000"
+                />
+                <FieldDescription id="credito-monto-ayuda">
+                  Entre $1.000.000 y $50.000.000, solo números. Ejemplo: 5000000
+                </FieldDescription>
+                <FieldError id="credito-monto-error" message={errors.monto} />
+              </Field>
 
-            <div>
-              <Label htmlFor="credito-plazo">Plazo para pagar</Label>
-              <Select
-                id="credito-plazo"
-                name="plazo"
-                data-guia="credito-plazo"
-                required
-                value={plazo}
-                onChange={(e) => setPlazo(e.target.value)}
-                aria-invalid={Boolean(errors.plazo)}
-                aria-describedby={errors.plazo ? 'credito-plazo-error' : undefined}
-                className="mt-2"
-              >
-                <option value="">Selecciona un plazo...</option>
-                <option value="12">12 meses (1 año)</option>
-                <option value="24">24 meses (2 años)</option>
-                <option value="36">36 meses (3 años)</option>
-                <option value="48">48 meses (4 años)</option>
-                <option value="60">60 meses (5 años)</option>
-              </Select>
-              <FieldError id="credito-plazo-error" message={errors.plazo} />
-            </div>
+              <Field>
+                <Label htmlFor="credito-plazo">Plazo para pagar</Label>
+                <Select
+                  id="credito-plazo"
+                  name="plazo"
+                  data-guia="credito-plazo"
+                  required
+                  value={plazo}
+                  onChange={(e) => setPlazo(e.target.value)}
+                  aria-invalid={Boolean(errors.plazo)}
+                  aria-describedby={errors.plazo ? 'credito-plazo-error' : undefined}
+                >
+                  <option value="">Selecciona un plazo...</option>
+                  <option value="12">12 meses (1 año)</option>
+                  <option value="24">24 meses (2 años)</option>
+                  <option value="36">36 meses (3 años)</option>
+                  <option value="48">48 meses (4 años)</option>
+                  <option value="60">60 meses (5 años)</option>
+                </Select>
+                <FieldError id="credito-plazo-error" message={errors.plazo} />
+              </Field>
 
-            <div>
-              <Label htmlFor="credito-ingresos">Ingresos mensuales aproximados (COP)</Label>
-              <Input
-                id="credito-ingresos"
-                name="ingresos"
-                type="number"
-                data-guia="credito-ingresos"
-                inputMode="numeric"
-                min={500000}
-                step={50000}
-                required
-                value={ingresos}
-                onChange={(e) => setIngresos(e.target.value)}
-                aria-invalid={Boolean(errors.ingresos)}
-                aria-describedby={errors.ingresos ? 'credito-ingresos-error' : undefined}
-                placeholder="Ej. 2500000"
-                className="mt-2"
-              />
-              <FieldError id="credito-ingresos-error" message={errors.ingresos} />
-            </div>
+              <Field>
+                <Label htmlFor="credito-ingresos">Ingresos mensuales aproximados (COP)</Label>
+                <Input
+                  id="credito-ingresos"
+                  name="ingresos"
+                  type="number"
+                  data-guia="credito-ingresos"
+                  inputMode="numeric"
+                  min={500000}
+                  step={50000}
+                  required
+                  value={ingresos}
+                  onChange={(e) => setIngresos(e.target.value)}
+                  aria-invalid={Boolean(errors.ingresos)}
+                  aria-describedby={errors.ingresos ? 'credito-ingresos-error' : undefined}
+                  placeholder="Ej. 2500000"
+                />
+                <FieldError id="credito-ingresos-error" message={errors.ingresos} />
+              </Field>
 
-            <Button
-              type="submit"
-              size="lg"
-              data-guia="credito-enviar"
-              className="w-full rounded-full"
-            >
-              Enviar solicitud de crédito
-            </Button>
-          </form>
-        </div>
+              <Button type="submit" size="lg" data-guia="credito-enviar" className="w-full">
+                Enviar solicitud de crédito
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
 
-        <aside className="flex flex-col justify-between gap-6 rounded-[2rem] bg-secondary p-7 text-white sm:p-8 lg:col-span-5">
+        <aside className="flex flex-col justify-between gap-6 rounded-2xl bg-secondary p-7 text-white sm:p-8 lg:col-span-5">
           <div className="space-y-6">
-            <div className="flex items-center gap-4 rounded-2xl border border-white/15 bg-white/5 p-5">
+            <div className="flex items-center gap-4 rounded-xl border border-white/15 bg-white/5 p-5">
               <Tilt3DCard maxTilt={14} className="shrink-0">
                 <img
                   src="/images/object-3d-vault.jpg"
                   alt="Ilustración 3D de monedas y escudo financiero"
                   width={200}
                   height={200}
-                  className="animate-float-3d h-24 w-24 rounded-2xl border border-white/20 object-cover shadow-lg"
+                  className="animate-float-3d h-24 w-24 rounded-xl border border-white/20 object-cover shadow-lg"
                 />
               </Tilt3DCard>
               <div role="status" aria-live="polite" className="min-w-0">
@@ -212,8 +207,8 @@ function SolicitarCreditoPage() {
             </div>
 
             <div className="space-y-3">
-              <h2 className="text-xl font-extrabold text-white">Condiciones claras</h2>
-              <ul className="space-y-2.5 text-base text-slate-100">
+              <h2 className="text-xl font-semibold text-white">Condiciones claras</h2>
+              <ul className="space-y-2.5 text-sm text-slate-100 sm:text-base">
                 <li className="flex items-start gap-2.5">
                   <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-cyan-accent" aria-hidden="true" />
                   Ser mayor de 18 años con cédula vigente
