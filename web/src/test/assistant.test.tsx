@@ -1,9 +1,14 @@
 import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
+import { AssistantPanel } from '@/components/assistant/AssistantPanel'
 import { parseGuideStepPayload, toStepCompletedPayload } from '@/lib/guide-protocol'
-import { fetchLiveKitToken } from '@/lib/livekit-session'
+import {
+  fetchLiveKitToken,
+  LiveKitAssistantSession,
+  type LiveKitSessionCallbacks,
+} from '@/lib/livekit-session'
 import { respondInLocalDemo } from '@/lib/local-demo'
 import { routeTree } from '@/routeTree.gen'
 
@@ -226,5 +231,75 @@ describe('AssistantPanel and Spotlight guided flow', () => {
       { timeout: 2500 },
     )
     expect(screen.getByRole('button', { name: /abrir asistente puente/i })).toBeInTheDocument()
+  })
+
+  it('shows live user speech in blue while speaking and switches to orange when assistant speaks', async () => {
+    let capturedCallbacks: LiveKitSessionCallbacks | null = null
+    const connectSpy = vi
+      .spyOn(LiveKitAssistantSession.prototype, 'connect')
+      .mockImplementation(async function (this: LiveKitAssistantSession) {
+        capturedCallbacks = (this as unknown as { callbacks: LiveKitSessionCallbacks }).callbacks
+        capturedCallbacks.onStatusChange('listening')
+      })
+    const micSpy = vi.spyOn(LiveKitAssistantSession.prototype, 'isMicEnabled').mockReturnValue(true)
+    const disconnectSpy = vi
+      .spyOn(LiveKitAssistantSession.prototype, 'disconnect')
+      .mockResolvedValue()
+
+    try {
+      const router = createRouter({
+        routeTree,
+        history: createMemoryHistory({ initialEntries: ['/'] }),
+      })
+      render(
+        <RouterProvider
+          router={router}
+          InnerWrap={({ children }) => (
+            <>
+              {children}
+              <AssistantPanel open onOpenChange={vi.fn()} tokenUrl="http://localhost:8787/token" />
+            </>
+          )}
+        />,
+      )
+
+      await waitFor(() => expect(capturedCallbacks).not.toBeNull())
+      const dock = await screen.findByTestId('voice-dock')
+
+      // User starts speaking -> live interim words appear in blue state
+      act(() => {
+        capturedCallbacks!.onStatusChange('user_speaking')
+        capturedCallbacks!.onTranscript({
+          segmentId: 'seg-user-1',
+          role: 'user',
+          text: 'hola, ¿me puedes...',
+          isFinal: false,
+        })
+      })
+      expect(dock).toHaveAttribute('data-voice-state', 'user_speaking')
+      expect(screen.getByTestId('voice-live-text')).toHaveTextContent('hola, ¿me puedes...')
+
+      // User finishes speaking -> finalized bubble moves to chat log
+      act(() => {
+        capturedCallbacks!.onTranscript({
+          segmentId: 'seg-user-1',
+          role: 'user',
+          text: 'hola, ¿me puedes ayudar?',
+          isFinal: true,
+        })
+      })
+      expect(screen.getByText('hola, ¿me puedes ayudar?')).toBeInTheDocument()
+
+      // Assistant starts speaking -> dock shifts to orange state
+      act(() => {
+        capturedCallbacks!.onStatusChange('speaking')
+      })
+      expect(dock).toHaveAttribute('data-voice-state', 'speaking')
+      expect(screen.getByTestId('voice-live-text')).toHaveTextContent(/está hablando/i)
+    } finally {
+      connectSpy.mockRestore()
+      micSpy.mockRestore()
+      disconnectSpy.mockRestore()
+    }
   })
 })

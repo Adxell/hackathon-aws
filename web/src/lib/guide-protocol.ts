@@ -39,6 +39,8 @@ export type AssistantConnectionStatus =
   | 'demo'
   | 'connecting'
   | 'listening'
+  | 'user_speaking'
+  | 'thinking'
   | 'speaking'
   | 'error'
 
