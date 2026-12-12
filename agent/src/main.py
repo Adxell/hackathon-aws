@@ -1,4 +1,4 @@
-"""LiveKit Agents 1.x worker entrypoint for Asistente Puente (LiveKit Cloud Inference)."""
+"""LiveKit Agents 1.x worker entrypoint for Asistente Puente (Gemini 4 Live realtime or STT/LLM/TTS)."""
 
 from __future__ import annotations
 
@@ -28,7 +28,7 @@ logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"))
 logger = logging.getLogger("banco-puente.agent")
 
 
-def _build_llm() -> Any:
+def _build_pipeline_llm() -> Any:
     """Uses own OpenAI-compatible model when MODELO_API_KEY is set, otherwise LiveKit Inference."""
     api_key = os.environ.get("MODELO_API_KEY", "").strip()
     if api_key:
@@ -43,7 +43,6 @@ def _build_llm() -> Any:
             "api_key": api_key,
             "max_completion_tokens": 160,
         }
-        # Minimize hidden thinking tokens on Gemini OpenAI-compat models for snappy voice latency.
         effort = os.environ.get("MODELO_REASONING_EFFORT", "").strip()
         if not effort and "generativelanguage.googleapis.com" in base_url:
             effort = "minimal"
@@ -66,6 +65,51 @@ def _build_tts() -> Any:
     return inference.TTS(**kwargs)
 
 
+def _build_session(vad: Any) -> tuple[AgentSession, bool]:
+    mode = os.environ.get("AGENT_MODE", "realtime").strip().lower()
+    if mode != "pipeline":
+        model = os.environ.get("LIVEKIT_REALTIME_MODEL", "google/gemini-4-live").strip()
+        voice = os.environ.get("LIVEKIT_REALTIME_VOICE", "Aoede").strip()
+        logger.info("Starting AgentSession in realtime mode: model=%s voice=%s", model, voice)
+        return (
+            AgentSession(
+                llm=inference.RealtimeModel(model=model, voice=voice),
+            ),
+            True,
+        )
+
+    logger.info("Starting AgentSession in pipeline mode (STT + LLM + TTS)")
+    return (
+        AgentSession(
+            vad=vad,
+            stt=inference.STT(
+                model=os.environ.get("LIVEKIT_STT_MODEL", "deepgram/nova-3"),
+                language=os.environ.get("LIVEKIT_STT_LANGUAGE", "es"),
+            ),
+            llm=_build_pipeline_llm(),
+            tts=_build_tts(),
+            preemptive_generation=True,
+            min_endpointing_delay=0.45,
+            max_endpointing_delay=2.0,
+            min_interruption_duration=0.75,
+            min_interruption_words=2,
+            false_interruption_timeout=1.2,
+            resume_false_interruption=True,
+        ),
+        False,
+    )
+
+
+def _speak_text(session: AgentSession, text: str, *, is_realtime: bool) -> None:
+    """Speaks deterministically via TTS in pipeline mode, or via direct Realtime prompt in audio-to-audio mode."""
+    if is_realtime:
+        session.generate_reply(
+            instructions=f"Di en español latinoamericano exactamente esta frase breve, con tono cálido y sin agregar nada más: {text}"
+        )
+    else:
+        session.say(text, add_to_chat_ctx=True)
+
+
 def _prewarm(proc: agents.JobProcess) -> None:
     proc.userdata["vad"] = silero.VAD.load()
 
@@ -75,24 +119,7 @@ async def entrypoint(ctx: JobContext) -> None:
 
     repo = GuidesRepository.from_env()
     vad = ctx.proc.userdata.get("vad") or silero.VAD.load()
-
-    session = AgentSession(
-        vad=vad,
-        stt=inference.STT(
-            model=os.environ.get("LIVEKIT_STT_MODEL", "deepgram/nova-3"),
-            language=os.environ.get("LIVEKIT_STT_LANGUAGE", "es"),
-        ),
-        llm=_build_llm(),
-        tts=_build_tts(),
-        # Low-latency turn-taking + false-interruption recovery to prevent speaker-echo stutters.
-        preemptive_generation=True,
-        min_endpointing_delay=0.45,
-        max_endpointing_delay=2.0,
-        min_interruption_duration=0.75,
-        min_interruption_words=2,
-        false_interruption_timeout=1.2,
-        resume_false_interruption=True,
-    )
+    session, is_realtime = _build_session(vad)
 
     @ctx.room.local_participant.register_rpc_method("paso_completado")
     async def on_step_completed(data: rtc.RpcInvocationData) -> str:
@@ -102,12 +129,12 @@ async def entrypoint(ctx: JobContext) -> None:
         proceso, paso = event["proceso"], event["paso"]
         logger.info("Step completed: proceso=%s paso=%s", proceso, paso)
 
-        # Highlight next step immediately via RPC and speak deterministically without a slow double LLM turn.
         next_step = repo.get_step_payload(proceso, paso + 1)
         rpc_result = await send_guide_step_rpc(ctx.room, next_step) if next_step else "ok"
-        session.say(
+        _speak_text(
+            session,
             build_step_completed_speech(repo, proceso, paso, rpc_result=rpc_result),
-            add_to_chat_ctx=True,
+            is_realtime=is_realtime,
         )
         return "ok"
 
@@ -116,9 +143,10 @@ async def entrypoint(ctx: JobContext) -> None:
         event = parse_client_step_event(data.payload)
         if not event:
             return "invalid_payload"
-        session.say(
+        _speak_text(
+            session,
             build_outside_action_speech(repo, event["proceso"], event["paso"]),
-            add_to_chat_ctx=True,
+            is_realtime=is_realtime,
         )
         return "ok"
 
@@ -132,17 +160,20 @@ async def entrypoint(ctx: JobContext) -> None:
             user_input, instructions = build_simpler_help_prompt(
                 repo, event["proceso"], event["paso"]
             )
-            session.generate_reply(user_input=user_input, instructions=instructions)
+            if is_realtime:
+                session.generate_reply(instructions=instructions)
+            else:
+                session.generate_reply(user_input=user_input, instructions=instructions)
         else:
-            session.say(
+            _speak_text(
+                session,
                 build_repeat_speech(repo, event["proceso"], event["paso"]),
-                add_to_chat_ctx=True,
+                is_realtime=is_realtime,
             )
         return "ok"
 
     await session.start(room=ctx.room, agent=AsistenteBanco(ctx.room, repo))
-    # Speak greeting directly (~200ms) instead of waiting on an initial cold LLM turn.
-    session.say(GREETING_TEXT, add_to_chat_ctx=True)
+    _speak_text(session, GREETING_TEXT, is_realtime=is_realtime)
 
 
 if __name__ == "__main__":
