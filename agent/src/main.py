@@ -1,15 +1,16 @@
-"""LiveKit Agents 1.x worker entrypoint for Asistente Puente."""
+"""LiveKit Agents 1.x worker entrypoint for Asistente Puente (LiveKit Cloud Inference)."""
 
 from __future__ import annotations
 
 import asyncio
 import logging
 import os
+from typing import Any
 
 from dotenv import load_dotenv
 from livekit import agents, rtc
-from livekit.agents import AgentSession, JobContext, WorkerOptions
-from livekit.plugins import aws, openai, silero
+from livekit.agents import AgentSession, JobContext, WorkerOptions, inference
+from livekit.plugins import openai, silero
 
 from .agent import AsistenteBanco
 from .guides_repo import GuidesRepository
@@ -27,11 +28,29 @@ logging.basicConfig(level=os.environ.get("LOG_LEVEL", "INFO"))
 logger = logging.getLogger("banco-puente.agent")
 
 
-def _require_env(name: str) -> str:
-    value = os.environ.get(name, "").strip()
-    if not value:
-        raise RuntimeError(f"Missing required environment variable: {name}")
-    return value
+def _build_llm() -> Any:
+    """Uses own OpenAI-compatible model when MODELO_API_KEY is set, otherwise LiveKit Inference."""
+    api_key = os.environ.get("MODELO_API_KEY", "").strip()
+    if api_key:
+        model = os.environ.get("MODELO_NOMBRE", "").strip()
+        base_url = os.environ.get("MODELO_URL", "").strip()
+        if not model or not base_url:
+            raise RuntimeError("Set MODELO_NOMBRE and MODELO_URL alongside MODELO_API_KEY")
+        return openai.LLM(model=model, base_url=base_url, api_key=api_key)
+
+    return os.environ.get("LIVEKIT_LLM_MODEL", "openai/gpt-4o-mini")
+
+
+def _build_tts() -> Any:
+    model = os.environ.get("LIVEKIT_TTS_MODEL", "cartesia/sonic-3")
+    voice = os.environ.get("LIVEKIT_TTS_VOICE", "").strip()
+    kwargs: dict[str, Any] = {
+        "model": model,
+        "language": os.environ.get("LIVEKIT_TTS_LANGUAGE", "es"),
+    }
+    if voice:
+        kwargs["voice"] = voice
+    return inference.TTS(**kwargs)
 
 
 def _prewarm(proc: agents.JobProcess) -> None:
@@ -46,17 +65,12 @@ async def entrypoint(ctx: JobContext) -> None:
 
     session = AgentSession(
         vad=vad,
-        stt=aws.STT(language=os.environ.get("TRANSCRIBE_LANGUAGE", "es-US")),
-        llm=openai.LLM(
-            model=_require_env("MODELO_NOMBRE"),
-            base_url=_require_env("MODELO_URL"),
-            api_key=_require_env("MODELO_API_KEY"),
+        stt=inference.STT(
+            model=os.environ.get("LIVEKIT_STT_MODEL", "deepgram/nova-3"),
+            language=os.environ.get("LIVEKIT_STT_LANGUAGE", "es"),
         ),
-        tts=aws.TTS(
-            voice=os.environ.get("POLLY_VOICE", "Lupe"),
-            speech_engine=os.environ.get("POLLY_ENGINE", "neural"),
-            language=os.environ.get("POLLY_LANGUAGE", "es-US"),
-        ),
+        llm=_build_llm(),
+        tts=_build_tts(),
     )
 
     background_tasks: set[asyncio.Task[object]] = set()

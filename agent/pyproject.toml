@@ -9,7 +9,6 @@ description = "Accessible LiveKit voice agent for Banco Puente (Transcribe + LLM
 requires-python = ">=3.11,<3.14"
 dependencies = [
   "livekit-agents>=1.2.0,<2.0.0",
-  "livekit-plugins-aws>=1.2.0,<2.0.0",
   "livekit-plugins-openai>=1.2.0,<2.0.0",
   "livekit-plugins-silero>=1.2.0,<2.0.0",
   "boto3>=1.35.0",
