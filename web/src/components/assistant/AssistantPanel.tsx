@@ -347,7 +347,7 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
           aria-label="Asistente Puente"
           className={cn(
             'fixed right-0 bottom-0 left-0 z-40 flex h-[44svh] flex-col border-t-2 border-border bg-background shadow-2xl',
-            'rounded-t-3xl lg:top-0 lg:left-auto lg:h-screen lg:w-[34vw] lg:min-w-[360px] lg:max-w-[460px] lg:rounded-none lg:border-t-0 lg:border-l',
+            'rounded-t-3xl lg:top-0 lg:left-auto lg:h-[100dvh] lg:w-[34vw] lg:min-w-[360px] lg:max-w-[460px] lg:rounded-none lg:border-t-0 lg:border-l',
           )}
         >
           {/* Panel header */}

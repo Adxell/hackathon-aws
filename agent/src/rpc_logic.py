@@ -1,4 +1,4 @@
-"""Pure tool/RPC formatting and validation logic shared by the LiveKit agent and tests."""
+"""Pure tool/RPC formatting, instant speech builders, and validation logic."""
 
 from __future__ import annotations
 
@@ -64,47 +64,54 @@ def parse_client_step_event(raw_payload: str) -> dict[str, Any] | None:
     return event
 
 
-def build_step_completed_instruction(repo: GuidesRepository, proceso: str, paso: int) -> str:
+def build_step_completed_speech(
+    repo: GuidesRepository,
+    proceso: str,
+    paso: int,
+    rpc_result: str = "ok",
+) -> str:
+    """Builds an instant deterministic spoken response so advancing steps needs zero extra LLM round-trips."""
     next_step = repo.get_step_payload(proceso, paso + 1)
     if next_step:
+        if rpc_result == "otra_pagina":
+            return (
+                f"¡Muy bien! Para el paso {next_step['paso']}, toca el botón Ir a esta página "
+                "en el panel derecho."
+            )
         privacy_hint = ""
         if any(word in next_step["elemento"] for word in ("clave", "codigo")):
-            privacy_hint = " Recuérdale que no diga ni escriba su clave o código en voz alta."
-        return (
-            f"La persona completó el paso {paso} de '{proceso}'. "
-            f"Felicítala en una frase corta y llama inmediatamente a guiar_paso('{proceso}', {paso + 1}) "
-            f"para guiar el siguiente paso.{privacy_hint}"
-        )
+            privacy_hint = " Recuerda nunca decirlo en voz alta."
+        return f"¡Muy bien! Paso {next_step['paso']}: {next_step['texto']}{privacy_hint}"
 
     guide = repo.get_guide(proceso)
     nombre = guide["nombre"] if guide else proceso
-    return (
-        f"La persona completó el último paso ({paso}) de '{nombre}'. "
-        "Confírmale con calidez que terminó el trámite y pregunta si necesita ayuda con algo más."
-    )
+    return f"¡Excelente! Terminaste todos los pasos de {nombre}. ¿Necesitas ayuda con algo más?"
 
 
-def build_outside_action_instruction(repo: GuidesRepository, proceso: str, paso: int) -> str:
+def build_outside_action_speech(repo: GuidesRepository, proceso: str, paso: int) -> str:
     current = repo.get_step_payload(proceso, paso)
     if not current:
-        return "La persona tocó otro lugar de la página. Pregúntale con calma si necesita ayuda."
-    return (
-        f"La persona tocó fuera del elemento resaltado en el paso {paso} de '{proceso}'. "
-        f"Reoriéntala con mucha paciencia en máximo 2 frases diciendo dónde está el cuadro que brilla: "
-        f"'{current['texto']}'."
-    )
+        return "Tranquilo, dime en qué paso necesitas ayuda."
+    return f"Casi. Busca el cuadro que brilla en amarillo: {current['texto']}"
 
 
-def build_step_help_instruction(repo: GuidesRepository, tipo: str, proceso: str, paso: int) -> str:
+def build_repeat_speech(repo: GuidesRepository, proceso: str, paso: int) -> str:
     current = repo.get_step_payload(proceso, paso)
     if not current:
-        return "Pregunta a la persona qué paso necesita que le repitas."
-    if tipo == "mas_facil":
+        return "Dime qué trámite quieres que te repita."
+    return f"Te repito el paso {paso}: {current['texto']}"
+
+
+def build_simpler_help_prompt(repo: GuidesRepository, proceso: str, paso: int) -> tuple[str, str]:
+    """Returns (user_input, instructions) so Gemini always receives a trailing user turn."""
+    current = repo.get_step_payload(proceso, paso)
+    if not current:
         return (
-            f"La persona pidió una explicación más fácil del paso {paso}: '{current['texto']}'. "
-            "Explícalo con palabras aún más simples y cotidianas en 2 frases cortas."
+            "No entendí el paso actual, explícamelo más fácil.",
+            "Pregunta con calma qué parte necesita que le expliques más fácil en una frase.",
         )
     return (
-        f"La persona pidió repetir el paso {paso}. "
-        f"Repite despacio y con claridad: '{current['texto']}'."
+        f"No entendí bien el paso {paso}. ¿Me lo explicas más fácil?",
+        f"Explica con palabras muy cotidianas y en 2 frases cortas este paso: '{current['texto']}'. "
+        "No llames ninguna herramienta.",
     )
