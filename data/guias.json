@@ -1,0 +1,203 @@
+[
+  {
+    "producto": "iniciar_sesion",
+    "nombre": "Iniciar sesión",
+    "descripcion_simple": "Entra a tu cuenta de Banco Puente para ver tu saldo y hacer trámites.",
+    "requisitos": [
+      "Tu número de cédula",
+      "Tu contraseña de Banco Puente (nunca la digas en voz alta)"
+    ],
+    "costo": "Gratis",
+    "pasos": [
+      {
+        "n": 1,
+        "pagina": "/",
+        "elemento": "inicio-ingresar",
+        "accion": "clic",
+        "texto": "Toca el botón azul Ingresar, arriba a la derecha."
+      },
+      {
+        "n": 2,
+        "pagina": "/login",
+        "elemento": "login-cedula",
+        "accion": "escribir",
+        "texto": "Escribe tu número de cédula en el cuadro que está brillando, sin puntos ni espacios."
+      },
+      {
+        "n": 3,
+        "pagina": "/login",
+        "elemento": "login-clave",
+        "accion": "escribir",
+        "texto": "Escribe tu contraseña en el cuadro de abajo. Recuerda no decirla en voz alta."
+      },
+      {
+        "n": 4,
+        "pagina": "/login",
+        "elemento": "login-ingresar",
+        "accion": "clic",
+        "texto": "Toca el botón azul Ingresar, debajo de tu contraseña."
+      }
+    ]
+  },
+  {
+    "producto": "cuenta_ahorros",
+    "nombre": "Cuenta de ahorros",
+    "descripcion_simple": "Una cuenta sencilla para guardar tu dinero, recibir pagos y transferir sin costo.",
+    "requisitos": [
+      "Ser mayor de 18 años",
+      "Cédula de ciudadanía original",
+      "Un número de celular propio",
+      "Un correo electrónico (opcional)"
+    ],
+    "costo": "Sin cuota de manejo (demo ficticia)",
+    "pasos": [
+      {
+        "n": 1,
+        "pagina": "/",
+        "elemento": "inicio-abrir-cuenta",
+        "accion": "clic",
+        "texto": "Toca el botón verde Abrir cuenta, en la parte superior."
+      },
+      {
+        "n": 2,
+        "pagina": "/registro",
+        "elemento": "registro-nombre",
+        "accion": "escribir",
+        "texto": "Escribe tu nombre completo en el primer cuadro que está brillando."
+      },
+      {
+        "n": 3,
+        "pagina": "/registro",
+        "elemento": "registro-cedula",
+        "accion": "escribir",
+        "texto": "Escribe tu número de cédula, sin puntos ni espacios."
+      },
+      {
+        "n": 4,
+        "pagina": "/registro",
+        "elemento": "registro-celular",
+        "accion": "escribir",
+        "texto": "Escribe tu número de celular de diez dígitos."
+      },
+      {
+        "n": 5,
+        "pagina": "/registro",
+        "elemento": "registro-continuar",
+        "accion": "clic",
+        "texto": "Toca el botón Continuar para recibir tu código de verificación de prueba."
+      },
+      {
+        "n": 6,
+        "pagina": "/registro",
+        "elemento": "registro-codigo",
+        "accion": "escribir",
+        "texto": "Escribe el código de seis números que aparece en el aviso de prueba. No lo digas en voz alta."
+      },
+      {
+        "n": 7,
+        "pagina": "/registro",
+        "elemento": "registro-confirmar",
+        "accion": "clic",
+        "texto": "Toca el botón Confirmar apertura para terminar."
+      }
+    ]
+  },
+  {
+    "producto": "tarjeta_credito",
+    "nombre": "Tarjeta de crédito Puente",
+    "descripcion_simple": "Una tarjeta para pagar compras en cuotas y construir historial financiero.",
+    "requisitos": [
+      "Ser mayor de 18 años",
+      "Cédula de ciudadanía vigente",
+      "Ingresos mensuales desde $1.000.000 (valor de ejemplo)",
+      "Foto o copia de tu documento de identidad"
+    ],
+    "costo": "Sin cuota de manejo los primeros 6 meses (demo ficticia)",
+    "pasos": [
+      {
+        "n": 1,
+        "pagina": "/",
+        "elemento": "inicio-tarjetas",
+        "accion": "clic",
+        "texto": "Toca la tarjeta o botón Solicitar tarjeta de crédito en la pantalla de inicio."
+      },
+      {
+        "n": 2,
+        "pagina": "/tarjetas/solicitar",
+        "elemento": "tarjeta-ocupacion",
+        "accion": "elegir",
+        "texto": "Elige tu ocupación en la lista que está brillando."
+      },
+      {
+        "n": 3,
+        "pagina": "/tarjetas/solicitar",
+        "elemento": "tarjeta-ingresos",
+        "accion": "escribir",
+        "texto": "Escribe tus ingresos mensuales aproximados en el cuadro resaltado."
+      },
+      {
+        "n": 4,
+        "pagina": "/tarjetas/solicitar",
+        "elemento": "tarjeta-documento",
+        "accion": "subir",
+        "texto": "Sube una foto de tu cédula o toca el botón para cargar un documento de ejemplo."
+      },
+      {
+        "n": 5,
+        "pagina": "/tarjetas/solicitar",
+        "elemento": "tarjeta-enviar",
+        "accion": "clic",
+        "texto": "Toca el botón Enviar solicitud, al final del formulario."
+      }
+    ]
+  },
+  {
+    "producto": "credito_libre_inversion",
+    "nombre": "Crédito de libre inversión",
+    "descripcion_simple": "Un préstamo con cuota fija mensual que puedes usar para el proyecto que necesites.",
+    "requisitos": [
+      "Ser mayor de 18 años",
+      "Cédula de ciudadanía vigente",
+      "Ingresos mensuales comprobables",
+      "Tener una cuenta de ahorros activa"
+    ],
+    "costo": "Sin estudio de crédito; tasa fija referencial (demo ficticia)",
+    "pasos": [
+      {
+        "n": 1,
+        "pagina": "/",
+        "elemento": "inicio-creditos",
+        "accion": "clic",
+        "texto": "Toca el botón Solicitar crédito en la pantalla de inicio."
+      },
+      {
+        "n": 2,
+        "pagina": "/creditos/solicitar",
+        "elemento": "credito-monto",
+        "accion": "escribir",
+        "texto": "Escribe cuánto dinero necesitas en el primer cuadro resaltado."
+      },
+      {
+        "n": 3,
+        "pagina": "/creditos/solicitar",
+        "elemento": "credito-plazo",
+        "accion": "elegir",
+        "texto": "Elige en cuántos meses prefieres pagarlo."
+      },
+      {
+        "n": 4,
+        "pagina": "/creditos/solicitar",
+        "elemento": "credito-ingresos",
+        "accion": "escribir",
+        "texto": "Escribe tus ingresos mensuales aproximados."
+      },
+      {
+        "n": 5,
+        "pagina": "/creditos/solicitar",
+        "elemento": "credito-enviar",
+        "accion": "clic",
+        "texto": "Toca el botón Enviar solicitud de crédito al final."
+      }
+    ]
+  }
+]
