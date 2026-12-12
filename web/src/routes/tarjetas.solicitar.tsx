@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { CheckCircle2, CreditCard, FileUp, ShieldCheck } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { FieldError } from '@/components/bank/FieldError'
+import { Tilt3DCard } from '@/components/bank/Tilt3DCard'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -217,13 +218,15 @@ function SolicitarTarjetaPage() {
 
         <aside className="flex flex-col justify-between gap-6 rounded-[2rem] bg-secondary p-7 text-white sm:p-8 lg:col-span-5">
           <div className="space-y-5">
-            <img
-              src="/images/card-credit.jpg"
-              alt="Ilustración moderna de la Tarjeta de crédito Puente"
-              width={1600}
-              height={900}
-              className="aspect-video w-full rounded-2xl border border-white/15 object-cover shadow-lg"
-            />
+            <Tilt3DCard maxTilt={15}>
+              <img
+                src="/images/card-credit.jpg"
+                alt="Ilustración 3D interactiva de la Tarjeta de crédito Puente"
+                width={1600}
+                height={900}
+                className="aspect-video w-full rounded-2xl border border-white/20 object-cover shadow-2xl"
+              />
+            </Tilt3DCard>
             <div className="space-y-2">
               <h2 className="text-2xl font-extrabold tracking-tight text-white">
                 Requisitos claros

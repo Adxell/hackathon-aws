@@ -1,5 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { ArrowRight, CheckCircle2, FileDown, Lock, ShieldCheck, Star } from 'lucide-react'
+import { Tilt3DCard } from '@/components/bank/Tilt3DCard'
 import { buttonVariants } from '@/components/ui/button'
 
 export const Route = createFileRoute('/')({
@@ -80,26 +81,31 @@ function HomePage() {
             </div>
           </div>
 
-          {/* Center column: sleek vertical translucent phone frame */}
-          <div
-            aria-label="Vista previa de cuenta de demostración"
-            className="animate-hero-reveal-delay mx-auto hidden h-[64vh] max-h-[540px] min-h-[430px] w-[300px] flex-col justify-end rounded-[2.4rem] border-[1.5px] border-white/80 p-5 shadow-2xl xl:w-[325px] lg:flex"
+          {/* Center column: sleek vertical translucent phone frame with subtle 3D depth */}
+          <Tilt3DCard
+            maxTilt={7}
+            className="animate-hero-reveal-delay mx-auto hidden w-[300px] xl:w-[325px] lg:block"
           >
-            <div className="space-y-3 text-center">
-              <p className="text-base font-semibold tracking-wide text-white drop-shadow">
-                Cuenta Puente
-              </p>
-              <div className="rounded-2xl border border-white/35 bg-[#0F172A]/45 px-5 py-4 backdrop-blur-md">
-                <p className="text-xs font-medium text-white/90">Disponible</p>
-                <p className="mt-0.5 text-3xl font-bold tracking-tight tabular-nums text-white">
-                  $ 2.450.000
+            <div
+              aria-label="Vista previa de cuenta de demostración"
+              className="flex h-[64vh] max-h-[540px] min-h-[430px] w-full flex-col justify-end rounded-[2.4rem] border-[1.5px] border-white/80 p-5 shadow-2xl [transform-style:preserve-3d]"
+            >
+              <div className="space-y-3 text-center [transform:translateZ(24px)]">
+                <p className="text-base font-semibold tracking-wide text-white drop-shadow">
+                  Cuenta Puente
+                </p>
+                <div className="rounded-2xl border border-white/35 bg-[#0F172A]/45 px-5 py-4 backdrop-blur-md">
+                  <p className="text-xs font-medium text-white/90">Disponible</p>
+                  <p className="mt-0.5 text-3xl font-bold tracking-tight tabular-nums text-white">
+                    $ 2.450.000
+                  </p>
+                </div>
+                <p className="text-[11px] font-medium text-white/90">
+                  Sin cuota • Banco ficticio de demostración
                 </p>
               </div>
-              <p className="text-[11px] font-medium text-white/90">
-                Sin cuota • Banco ficticio de demostración
-              </p>
             </div>
-          </div>
+          </Tilt3DCard>
 
           {/* Right column: left-aligned editorial thumbnail, short copy, link, bottom stat */}
           <div className="animate-hero-reveal-delay flex h-full flex-col justify-between gap-8 lg:pl-10">
@@ -252,32 +258,61 @@ function HomePage() {
             </div>
           </article>
 
-          {/* Card 3: Bottom-right horizontal split card (#F1F5F9 surface) for Card & Credit */}
+          {/* Card 3: Bottom-right horizontal split card (#F1F5F9 surface) with interactive 3D showcase */}
           <article className="grid overflow-hidden rounded-[2rem] border border-border bg-card shadow-sm sm:grid-cols-[0.95fr_1.15fr] lg:col-span-7">
-            <div className="flex items-center justify-center bg-[#e2e8f0]/60 p-6">
-              <div className="w-full max-w-[240px] overflow-hidden rounded-2xl border border-border bg-background shadow-md">
-                <img
-                  src="/images/card-credit.jpg"
-                  alt="Tarjeta digital de crédito Banco Puente"
-                  width={1600}
-                  height={900}
-                  loading="lazy"
-                  className="aspect-video w-full object-cover"
-                />
-                <div className="flex items-center justify-between px-4 py-3">
-                  <div>
-                    <p className="text-xs font-semibold text-text-secondary">Tarjeta Puente</p>
-                    <p className="text-sm font-bold text-secondary">Sin cuota 6 meses</p>
+            <div className="flex items-center justify-center bg-[#e2e8f0]/65 p-6">
+              <Tilt3DCard maxTilt={14} className="w-full max-w-[255px]">
+                <div className="overflow-hidden rounded-2xl border border-white/80 bg-background shadow-xl [transform-style:preserve-3d]">
+                  <img
+                    src="/images/card-credit.jpg"
+                    alt="Tarjeta digital de crédito Banco Puente en 3D interactivo"
+                    width={1600}
+                    height={900}
+                    loading="lazy"
+                    className="aspect-video w-full object-cover"
+                  />
+                  <div className="flex items-center justify-between px-4 py-3 [transform:translateZ(18px)]">
+                    <div>
+                      <p className="text-xs font-semibold text-text-secondary">Tarjeta Puente</p>
+                      <p className="text-sm font-bold text-secondary">Sin cuota 6 meses</p>
+                    </div>
+                    <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-bold text-primary">
+                      3D Digital
+                    </span>
                   </div>
-                  <span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-bold text-primary">
-                    Digital
-                  </span>
                 </div>
-              </div>
+              </Tilt3DCard>
             </div>
 
             <div className="flex flex-col justify-between gap-5 p-7 sm:p-8">
-              <div className="space-y-2">
+              <div className="space-y-3">
+                {/* Three tactile 3D product charms mirroring the video's bottom-right Bento card */}
+                <div className="flex items-center gap-2.5" aria-hidden="true">
+                  <img
+                    src="/images/object-3d-vault.jpg"
+                    alt=""
+                    width={96}
+                    height={96}
+                    loading="lazy"
+                    className="h-12 w-12 rounded-xl border border-border object-cover shadow-sm transition-transform duration-200 hover:-translate-y-1 hover:scale-105"
+                  />
+                  <img
+                    src="/images/object-3d-certificate.jpg"
+                    alt=""
+                    width={96}
+                    height={96}
+                    loading="lazy"
+                    className="h-12 w-12 rounded-xl border border-border object-cover shadow-sm transition-transform duration-200 hover:-translate-y-1 hover:scale-105"
+                  />
+                  <img
+                    src="/images/card-credit.jpg"
+                    alt=""
+                    width={96}
+                    height={96}
+                    loading="lazy"
+                    className="h-12 w-12 rounded-xl border border-border object-cover shadow-sm transition-transform duration-200 hover:-translate-y-1 hover:scale-105"
+                  />
+                </div>
                 <h3 className="text-2xl font-extrabold leading-tight tracking-tight text-secondary">
                   Tarjeta y crédito a tu ritmo
                 </h3>

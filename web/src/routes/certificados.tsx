@@ -2,6 +2,7 @@ import { createFileRoute } from '@tanstack/react-router'
 import { CheckCircle2, Download, FileDown, FileText, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { FieldError } from '@/components/bank/FieldError'
+import { Tilt3DCard } from '@/components/bank/Tilt3DCard'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -207,12 +208,25 @@ function CertificadosPage() {
 
         <aside className="flex flex-col justify-between gap-5 rounded-[2rem] bg-secondary p-7 text-white sm:p-8 lg:col-span-5">
           <div className="space-y-4">
-            <h2 className="text-2xl font-extrabold tracking-tight text-white">
-              Certificados disponibles
-            </h2>
-            <p className="text-sm text-slate-200">
-              Toca cualquiera para seleccionarlo directamente en el formulario:
-            </p>
+            <div className="flex items-center gap-4 rounded-2xl border border-white/15 bg-white/5 p-4">
+              <Tilt3DCard maxTilt={14} className="shrink-0">
+                <img
+                  src="/images/object-3d-certificate.jpg"
+                  alt="Ilustración 3D de documento digital verificado"
+                  width={200}
+                  height={200}
+                  className="animate-float-3d h-20 w-20 rounded-2xl border border-white/20 object-cover shadow-lg"
+                />
+              </Tilt3DCard>
+              <div>
+                <h2 className="text-xl font-extrabold tracking-tight text-white">
+                  Certificados disponibles
+                </h2>
+                <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                  Toca cualquiera para seleccionarlo directamente en el formulario.
+                </p>
+              </div>
+            </div>
             <div className="space-y-3" aria-label="Certificados disponibles">
               {CERTIFICATE_OPTIONS.map((item) => {
                 const active = tipo === item.id

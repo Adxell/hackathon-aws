@@ -106,3 +106,17 @@
 .animate-hero-reveal-delay {
   animation: hero-reveal 0.65s cubic-bezier(0.22, 1, 0.36, 1) 0.12s both;
 }
+
+@keyframes float-3d {
+  0%,
+  100% {
+    transform: translateY(0px) rotate(-1deg);
+  }
+  50% {
+    transform: translateY(-7px) rotate(1deg);
+  }
+}
+
+.animate-float-3d {
+  animation: float-3d 5.5s ease-in-out infinite;
+}

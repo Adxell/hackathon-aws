@@ -2,6 +2,7 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { Banknote, CheckCircle2, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { FieldError } from '@/components/bank/FieldError'
+import { Tilt3DCard } from '@/components/bank/Tilt3DCard'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -185,22 +186,29 @@ function SolicitarCreditoPage() {
 
         <aside className="flex flex-col justify-between gap-6 rounded-[2rem] bg-secondary p-7 text-white sm:p-8 lg:col-span-5">
           <div className="space-y-6">
-            <div
-              role="status"
-              aria-live="polite"
-              className="rounded-2xl border border-white/15 bg-white/5 p-6"
-            >
-              <p className="text-xs font-bold uppercase tracking-wider text-cyan-accent">
-                Cuota mensual estimada
-              </p>
-              <p className="mt-2 text-3xl font-extrabold tracking-tight tabular-nums text-white sm:text-4xl">
-                {cuotaEstimada > 0 ? `${formatCOP(cuotaEstimada)} / mes` : '$ 0 / mes'}
-              </p>
-              <p className="mt-2 text-sm text-slate-300">
-                {cuotaEstimada > 0
-                  ? `Para ${formatCOP(montoNum)} a ${plazoNum} meses (tasa fija referencial 1,5 % mensual).`
-                  : 'Escribe el monto y elige un plazo para ver tu cuota aproximada.'}
-              </p>
+            <div className="flex items-center gap-4 rounded-2xl border border-white/15 bg-white/5 p-5">
+              <Tilt3DCard maxTilt={14} className="shrink-0">
+                <img
+                  src="/images/object-3d-vault.jpg"
+                  alt="Ilustración 3D de monedas y escudo financiero"
+                  width={200}
+                  height={200}
+                  className="animate-float-3d h-24 w-24 rounded-2xl border border-white/20 object-cover shadow-lg"
+                />
+              </Tilt3DCard>
+              <div role="status" aria-live="polite" className="min-w-0">
+                <p className="text-xs font-bold uppercase tracking-wider text-cyan-accent">
+                  Cuota mensual estimada
+                </p>
+                <p className="mt-1 text-2xl font-extrabold tracking-tight tabular-nums text-white sm:text-3xl">
+                  {cuotaEstimada > 0 ? `${formatCOP(cuotaEstimada)} / mes` : '$ 0 / mes'}
+                </p>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+                  {cuotaEstimada > 0
+                    ? `Para ${formatCOP(montoNum)} a ${plazoNum} meses (tasa referencial 1,5 % mensual).`
+                    : 'Escribe el monto y elige un plazo para ver tu cuota aproximada.'}
+                </p>
+              </div>
             </div>
 
             <div className="space-y-3">
