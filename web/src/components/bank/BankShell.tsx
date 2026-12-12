@@ -2,6 +2,7 @@ import { Link, useRouterState } from '@tanstack/react-router'
 import { ShieldCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type * as React from 'react'
+import { AssistantPanel } from '@/components/assistant/AssistantPanel'
 import { cn } from '@/lib/utils'
 
 const DARK_HERO_ROUTES = new Set(['/', '/tarjetas/solicitar', '/creditos/solicitar', '/certificados'])
@@ -17,6 +18,7 @@ export function BankShell({ children }: { children: React.ReactNode }) {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const hasDarkHero = DARK_HERO_ROUTES.has(pathname)
   const [scrolled, setScrolled] = useState(false)
+  const [assistantOpen, setAssistantOpen] = useState(false)
 
   useEffect(() => {
     const onScroll = () => setScrolled(window.scrollY > 40)
@@ -28,22 +30,30 @@ export function BankShell({ children }: { children: React.ReactNode }) {
   const overHero = hasDarkHero && !scrolled
 
   return (
-    <div id="banco-zona" className="flex min-h-screen flex-col bg-background text-foreground">
-      <a
-        href="#contenido-principal"
-        className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-primary focus:px-5 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-primary-foreground focus:shadow-lg"
-      >
-        Saltar al contenido principal
-      </a>
-
-      <header
+    <div className="relative min-h-screen bg-background text-foreground">
+      <div
+        id="banco-zona"
         className={cn(
-          'fixed top-0 right-0 left-0 z-30 transition-colors duration-200',
-          overHero
-            ? 'bg-gradient-to-b from-[#0F172A]/50 to-transparent text-white'
-            : 'border-b border-border/70 bg-background/92 text-secondary backdrop-blur-md',
+          'flex min-h-screen flex-col transition-[margin,padding] duration-200',
+          assistantOpen && 'pb-[44svh] lg:mr-[clamp(360px,34vw,460px)] lg:pb-0',
         )}
       >
+        <a
+          href="#contenido-principal"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-full focus:bg-primary focus:px-5 focus:py-2.5 focus:text-sm focus:font-semibold focus:text-primary-foreground focus:shadow-lg"
+        >
+          Saltar al contenido principal
+        </a>
+
+        <header
+          className={cn(
+            'fixed top-0 right-0 left-0 z-30 transition-[background-color,color,right] duration-200',
+            assistantOpen && 'lg:right-[clamp(360px,34vw,460px)]',
+            overHero
+              ? 'bg-gradient-to-b from-[#0F172A]/50 to-transparent text-white'
+              : 'border-b border-border/70 bg-background/92 text-secondary backdrop-blur-md',
+          )}
+        >
         <div className="mx-auto grid h-16 max-w-[1440px] grid-cols-[1fr_auto] items-center gap-4 px-5 sm:px-8 lg:grid-cols-[1fr_auto_1fr] lg:px-12">
           <nav aria-label="Navegación principal" className="hidden items-center gap-1 lg:flex">
             {NAV_ITEMS.map((item) => {
@@ -166,14 +176,19 @@ export function BankShell({ children }: { children: React.ReactNode }) {
         {children}
       </main>
 
-      <footer className="mt-16 border-t border-border bg-card">
-        <div className="mx-auto flex max-w-[1440px] flex-col gap-2 px-5 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-12">
-          <p className="font-semibold text-secondary">
-            Banco Puente — Banco digital ficticio para demostración
-          </p>
-          <p>Diseñado bajo pautas WCAG 2.2 AA. Tus datos de prueba nunca salen de tu navegador.</p>
-        </div>
-      </footer>
+        <footer className="mt-16 border-t border-border bg-card">
+          <div className="mx-auto flex max-w-[1440px] flex-col gap-2 px-5 py-6 text-sm text-muted-foreground sm:flex-row sm:items-center sm:justify-between sm:px-8 lg:px-12">
+            <p className="font-semibold text-secondary">
+              Banco Puente — Banco digital ficticio para demostración
+            </p>
+            <p>
+              Diseñado bajo pautas WCAG 2.2 AA. Tus datos de prueba nunca salen de tu navegador.
+            </p>
+          </div>
+        </footer>
+      </div>
+
+      <AssistantPanel open={assistantOpen} onOpenChange={setAssistantOpen} />
     </div>
   )
 }
