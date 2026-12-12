@@ -14,7 +14,7 @@
         "pagina": "/",
         "elemento": "inicio-ingresar",
         "accion": "clic",
-        "texto": "Toca el botón azul Ingresar, arriba a la derecha."
+        "texto": "Toca el botón índigo Ingresar, arriba a la derecha."
       },
       {
         "n": 2,
@@ -35,7 +35,7 @@
         "pagina": "/login",
         "elemento": "login-ingresar",
         "accion": "clic",
-        "texto": "Toca el botón azul Ingresar, debajo de tu contraseña."
+        "texto": "Toca el botón índigo Ingresar, debajo de tu contraseña."
       }
     ]
   },
@@ -56,7 +56,7 @@
         "pagina": "/",
         "elemento": "inicio-abrir-cuenta",
         "accion": "clic",
-        "texto": "Toca el botón verde Abrir cuenta, en la parte superior."
+        "texto": "Toca el botón oscuro Abrir cuenta, en la parte superior."
       },
       {
         "n": 2,
@@ -197,6 +197,46 @@
         "elemento": "credito-enviar",
         "accion": "clic",
         "texto": "Toca el botón Enviar solicitud de crédito al final."
+      }
+    ]
+  },
+  {
+    "producto": "descargar_certificados",
+    "nombre": "Descargar certificados bancarios",
+    "descripcion_simple": "Obtén en segundos tu certificado de cuenta, paz y salvo, ingresos o extracto en PDF.",
+    "requisitos": [
+      "Tu número de cédula (sin puntos ni espacios)",
+      "Elegir el tipo de certificado que necesitas"
+    ],
+    "costo": "Gratis e inmediato (documento PDF de prueba)",
+    "pasos": [
+      {
+        "n": 1,
+        "pagina": "/",
+        "elemento": "inicio-certificados",
+        "accion": "clic",
+        "texto": "Toca el botón Descargar certificados en la pantalla de inicio."
+      },
+      {
+        "n": 2,
+        "pagina": "/certificados",
+        "elemento": "certificado-tipo",
+        "accion": "elegir",
+        "texto": "Elige el certificado que necesitas en la lista que está brillando."
+      },
+      {
+        "n": 3,
+        "pagina": "/certificados",
+        "elemento": "certificado-cedula",
+        "accion": "escribir",
+        "texto": "Escribe tu número de cédula, sin puntos ni espacios."
+      },
+      {
+        "n": 4,
+        "pagina": "/certificados",
+        "elemento": "certificado-descargar",
+        "accion": "clic",
+        "texto": "Toca el botón Descargar certificado para guardarlo en tu dispositivo."
       }
     ]
   }
