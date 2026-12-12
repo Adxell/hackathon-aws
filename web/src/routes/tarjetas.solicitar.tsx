@@ -5,7 +5,7 @@ import { Field, FieldDescription, FieldError } from '@/components/bank/FieldErro
 import { Tilt3DCard } from '@/components/bank/Tilt3DCard'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
+import { CurrencyInput } from '@/components/ui/currency-input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { makeDemoReference } from '@/lib/format'
@@ -138,26 +138,25 @@ function SolicitarTarjetaPage() {
               </Field>
 
               <Field>
-                <Label htmlFor="tarjeta-ingresos">Ingresos mensuales aproximados (COP)</Label>
-                <Input
+                <Label htmlFor="tarjeta-ingresos">Ingresos mensuales aproximados</Label>
+                <CurrencyInput
                   id="tarjeta-ingresos"
                   name="ingresos"
-                  type="number"
                   data-guia="tarjeta-ingresos"
-                  inputMode="numeric"
-                  min={500000}
-                  step={50000}
                   required
                   value={ingresos}
-                  onChange={(e) => setIngresos(e.target.value)}
+                  onValueChange={(next) => {
+                    setIngresos(next)
+                    setErrors((prev) => ({ ...prev, ingresos: undefined }))
+                  }}
                   aria-invalid={Boolean(errors.ingresos)}
                   aria-describedby={
                     errors.ingresos ? 'tarjeta-ingresos-error' : 'tarjeta-ingresos-ayuda'
                   }
-                  placeholder="Ej. 1800000"
+                  placeholder="$1.800.000"
                 />
                 <FieldDescription id="tarjeta-ingresos-ayuda">
-                  Escribe solo números. Ejemplo: 1800000
+                  Escribe el monto y lo formateamos automáticamente (mínimo $500.000).
                 </FieldDescription>
                 <FieldError id="tarjeta-ingresos-error" message={errors.ingresos} />
               </Field>

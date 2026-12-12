@@ -5,7 +5,7 @@ import { Field, FieldDescription, FieldError } from '@/components/bank/FieldErro
 import { Tilt3DCard } from '@/components/bank/Tilt3DCard'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Input } from '@/components/ui/input'
+import { CurrencyInput } from '@/components/ui/currency-input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { estimateMonthlyPayment, formatCOP, makeDemoReference } from '@/lib/format'
@@ -115,25 +115,23 @@ function SolicitarCreditoPage() {
           <CardContent>
             <form onSubmit={handleSubmit} noValidate className="grid gap-5">
               <Field>
-                <Label htmlFor="credito-monto">¿Cuánto dinero necesitas? (COP)</Label>
-                <Input
+                <Label htmlFor="credito-monto">¿Cuánto dinero necesitas?</Label>
+                <CurrencyInput
                   id="credito-monto"
                   name="monto"
-                  type="number"
                   data-guia="credito-monto"
-                  inputMode="numeric"
-                  min={1000000}
-                  max={50000000}
-                  step={100000}
                   required
                   value={monto}
-                  onChange={(e) => setMonto(e.target.value)}
+                  onValueChange={(next) => {
+                    setMonto(next)
+                    setErrors((prev) => ({ ...prev, monto: undefined }))
+                  }}
                   aria-invalid={Boolean(errors.monto)}
                   aria-describedby={errors.monto ? 'credito-monto-error' : 'credito-monto-ayuda'}
-                  placeholder="Ej. 5000000"
+                  placeholder="$5.000.000"
                 />
                 <FieldDescription id="credito-monto-ayuda">
-                  Entre $1.000.000 y $50.000.000, solo números. Ejemplo: 5000000
+                  Entre $1.000.000 y $50.000.000. Lo formateamos automáticamente.
                 </FieldDescription>
                 <FieldError id="credito-monto-error" message={errors.monto} />
               </Field>
@@ -159,21 +157,20 @@ function SolicitarCreditoPage() {
               </Field>
 
               <Field>
-                <Label htmlFor="credito-ingresos">Ingresos mensuales aproximados (COP)</Label>
-                <Input
+                <Label htmlFor="credito-ingresos">Ingresos mensuales aproximados</Label>
+                <CurrencyInput
                   id="credito-ingresos"
                   name="ingresos"
-                  type="number"
                   data-guia="credito-ingresos"
-                  inputMode="numeric"
-                  min={500000}
-                  step={50000}
                   required
                   value={ingresos}
-                  onChange={(e) => setIngresos(e.target.value)}
+                  onValueChange={(next) => {
+                    setIngresos(next)
+                    setErrors((prev) => ({ ...prev, ingresos: undefined }))
+                  }}
                   aria-invalid={Boolean(errors.ingresos)}
                   aria-describedby={errors.ingresos ? 'credito-ingresos-error' : undefined}
-                  placeholder="Ej. 2500000"
+                  placeholder="$2.500.000"
                 />
                 <FieldError id="credito-ingresos-error" message={errors.ingresos} />
               </Field>
