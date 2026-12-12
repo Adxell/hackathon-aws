@@ -110,3 +110,23 @@ class AsistenteBanco(Agent):
             return f"No pude cambiar de página automáticamente. Pide a la persona ir a {valid}."
 
         return f"Navegación enviada a {valid}."
+
+    @function_tool()
+    async def cerrar_asistente(self, ctx: RunContext) -> str:
+        """Cierra el panel del asistente cuando la persona terminó y dice que no necesita más ayuda."""
+        usuario = find_user_identity(self.room)
+        if not usuario:
+            return "No hay ningún usuario conectado en la sala."
+
+        try:
+            await self.room.local_participant.perform_rpc(
+                destination_identity=usuario,
+                method="cerrar_asistente",
+                payload="{}",
+                response_timeout=5.0,
+            )
+        except Exception:
+            logger.exception("RPC cerrar_asistente failed")
+            return "No pude cerrar el panel automáticamente. Dile que puede cerrarlo con la X arriba a la derecha."
+
+        return "OK. El panel se cerrará al terminar tu despedida. Di una sola frase breve y amable de despedida."
