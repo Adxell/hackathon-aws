@@ -1,5 +1,15 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowRight, CheckCircle2, FileDown, Lock, ShieldCheck, Star } from 'lucide-react'
+import {
+  ArrowRight,
+  Banknote,
+  CheckCircle2,
+  CreditCard,
+  FileDown,
+  FileText,
+  Lock,
+  ShieldCheck,
+  Star,
+} from 'lucide-react'
 import { Tilt3DCard } from '@/components/bank/Tilt3DCard'
 import { buttonVariants } from '@/components/ui/button'
 
@@ -365,6 +375,367 @@ function HomePage() {
           >
             Ir a Sucursal Virtual
           </Link>
+        </div>
+      </section>
+
+      {/* Dedicated Section 1: Cuenta de ahorros */}
+      <section
+        id="seccion-cuenta"
+        aria-labelledby="seccion-cuenta-titulo"
+        className="mx-auto max-w-[1280px] px-5 py-16 sm:px-8 lg:py-20"
+      >
+        <div className="grid items-center gap-10 lg:grid-cols-12">
+          <div className="space-y-6 lg:col-span-7">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-primary">
+              01 · Cuenta de ahorros
+            </span>
+            <h2
+              id="seccion-cuenta-titulo"
+              className="text-3xl font-extrabold leading-[1.1] tracking-[-0.03em] text-secondary sm:text-4xl"
+            >
+              Tu cuenta digital, sin cuota de manejo ni papeleos
+            </h2>
+            <p className="text-base leading-relaxed text-muted-foreground sm:text-lg">
+              Una cuenta sencilla para guardar tu dinero, recibir pagos y transferir sin costo.
+              Pensada para que cualquier persona pueda abrirla con tranquilidad en 2 etapas.
+            </p>
+
+            <div className="grid gap-4 sm:grid-cols-2">
+              <div className="rounded-2xl border border-border bg-card p-5">
+                <h3 className="text-base font-bold text-secondary">Qué necesitas tener a mano</h3>
+                <ul className="mt-3 space-y-2 text-sm text-muted-foreground">
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                    Ser mayor de 18 años
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                    Cédula de ciudadanía original
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                    Un número de celular propio
+                  </li>
+                  <li className="flex items-start gap-2">
+                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                    Correo electrónico (opcional)
+                  </li>
+                </ul>
+              </div>
+
+              <div className="rounded-2xl border border-border bg-card p-5">
+                <h3 className="text-base font-bold text-secondary">Cómo es el proceso</h3>
+                <ol className="mt-3 space-y-2.5 text-sm text-muted-foreground">
+                  <li className="flex items-start gap-2.5">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-bold text-white">
+                      1
+                    </span>
+                    Escribes tu nombre, cédula y celular.
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-secondary text-xs font-bold text-white">
+                      2
+                    </span>
+                    Confirmas con tu código de verificación de prueba.
+                  </li>
+                  <li className="flex items-start gap-2.5">
+                    <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-bold text-white">
+                      3
+                    </span>
+                    ¡Listo! Recibes tu número de referencia al instante.
+                  </li>
+                </ol>
+              </div>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-4 pt-1">
+              <Link
+                to="/registro"
+                className={buttonVariants({
+                  variant: 'default',
+                  size: 'lg',
+                  className: 'rounded-full px-7',
+                })}
+              >
+                Abrir cuenta de ahorros
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+              <span className="text-sm font-medium text-text-secondary">
+                $0 cuota de manejo · Demo ficticia
+              </span>
+            </div>
+          </div>
+
+          <div className="lg:col-span-5">
+            <div className="relative overflow-hidden rounded-[2rem] bg-secondary shadow-md">
+              <img
+                src="/images/bento-account.jpg"
+                alt="Persona sonriendo mientras abre su cuenta de ahorros desde su celular"
+                width={1200}
+                height={1600}
+                loading="lazy"
+                className="aspect-[4/5] w-full object-cover object-top"
+              />
+              <div className="absolute right-5 bottom-5 left-5 rounded-2xl border border-white/20 bg-[#0F172A]/80 p-4 text-white backdrop-blur-md">
+                <p className="text-xs font-bold uppercase tracking-wider text-cyan-accent">
+                  Sin letra pequeña
+                </p>
+                <p className="mt-1 text-base font-semibold">
+                  Sin saldo mínimo obligatorio ni cobros por consulta.
+                </p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Dedicated Section 2: Certificados en segundos */}
+      <section
+        id="seccion-certificados"
+        aria-labelledby="seccion-certificados-titulo"
+        className="bg-secondary py-16 text-white lg:py-20"
+      >
+        <div className="mx-auto grid max-w-[1280px] items-center gap-10 px-5 sm:px-8 lg:grid-cols-12">
+          <div className="space-y-6 lg:col-span-5">
+            <Tilt3DCard maxTilt={12} className="mx-auto max-w-sm">
+              <div className="overflow-hidden rounded-[2rem] border border-white/15 bg-white/5 p-6 shadow-2xl">
+                <img
+                  src="/images/object-3d-certificate.jpg"
+                  alt="Ilustración 3D de documento y sello de certificado digital"
+                  width={600}
+                  height={600}
+                  loading="lazy"
+                  className="animate-float-3d aspect-square w-full rounded-2xl object-cover"
+                />
+                <div className="mt-4 flex items-center justify-between text-sm">
+                  <span className="font-semibold text-white">Formato PDF inmediato</span>
+                  <span className="rounded-full bg-cyan-accent px-3 py-0.5 text-xs font-bold text-secondary">
+                    Gratis
+                  </span>
+                </div>
+              </div>
+            </Tilt3DCard>
+          </div>
+
+          <div className="space-y-6 lg:col-span-7">
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-cyan-accent/15 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-cyan-accent">
+              <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
+              02 · Certificados en línea
+            </span>
+            <h2
+              id="seccion-certificados-titulo"
+              className="text-3xl font-extrabold leading-[1.1] tracking-[-0.03em] text-white sm:text-4xl"
+            >
+              Tus certificados bancarios en PDF, sin filas ni llamadas
+            </h2>
+            <p className="text-base leading-relaxed text-slate-200 sm:text-lg">
+              Solo eliges el documento que necesitas y escribes tu cédula. El PDF se genera directo
+              en tu dispositivo con tu documento enmascarado (<span className="font-mono">****XXXX</span>)
+              para cuidar tu privacidad.
+            </p>
+
+            <div className="grid gap-3.5 sm:grid-cols-2">
+              {[
+                {
+                  title: 'Certificado de cuenta de ahorros',
+                  desc: 'Constancia de titularidad y estado activo para pagos o nómina.',
+                },
+                {
+                  title: 'Ingresos y retenciones',
+                  desc: 'Resumen anual listo para trámites tributarios o declaraciones.',
+                },
+                {
+                  title: 'Paz y salvo de crédito',
+                  desc: 'Confirmación oficial de obligaciones al día en segundos.',
+                },
+                {
+                  title: 'Extracto mensual',
+                  desc: 'Detalle claro de tus movimientos y saldo del último corte.',
+                },
+              ].map((cert) => (
+                <div
+                  key={cert.title}
+                  className="rounded-2xl border border-white/15 bg-white/5 p-4"
+                >
+                  <p className="flex items-center gap-2 text-sm font-bold text-white">
+                    <FileText className="h-4 w-4 shrink-0 text-cyan-accent" aria-hidden="true" />
+                    {cert.title}
+                  </p>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-300">{cert.desc}</p>
+                </div>
+              ))}
+            </div>
+
+            <div className="pt-1">
+              <Link
+                to="/certificados"
+                className={buttonVariants({
+                  variant: 'accent',
+                  size: 'lg',
+                  className: 'rounded-full px-7',
+                })}
+              >
+                Ir a descargar certificados
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* Dedicated Section 3: Tarjeta de crédito y Crédito de libre inversión */}
+      <section
+        id="seccion-productos"
+        aria-labelledby="seccion-productos-titulo"
+        className="mx-auto max-w-[1280px] px-5 py-16 sm:px-8 lg:py-20"
+      >
+        <div className="max-w-2xl space-y-3">
+          <span className="inline-flex items-center gap-1.5 rounded-full bg-primary/10 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-primary">
+            03 · Financiación transparente
+          </span>
+          <h2
+            id="seccion-productos-titulo"
+            className="text-3xl font-extrabold leading-[1.1] tracking-[-0.03em] text-secondary sm:text-4xl"
+          >
+            Tarjeta de crédito y crédito de libre inversión, sin sorpresas
+          </h2>
+          <p className="text-base text-muted-foreground sm:text-lg">
+            Conoce las condiciones exactas antes de llenar un solo campo. Todos los requisitos son
+            ficticios para esta demostración.
+          </p>
+        </div>
+
+        <div className="mt-10 grid gap-6 lg:grid-cols-2">
+          <article className="flex flex-col justify-between gap-6 rounded-[2rem] border border-border bg-card p-7 sm:p-8">
+            <div className="space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <span className="inline-flex items-center gap-2 text-sm font-bold text-primary">
+                  <CreditCard className="h-4 w-4" aria-hidden="true" />
+                  Tarjeta de crédito Puente
+                </span>
+                <span className="rounded-full bg-primary/10 px-3 py-1 text-xs font-bold text-primary">
+                  Sin cuota 6 meses
+                </span>
+              </div>
+
+              <Tilt3DCard maxTilt={12}>
+                <img
+                  src="/images/card-credit.jpg"
+                  alt="Tarjeta digital de crédito Puente en 3D interactivo"
+                  width={1600}
+                  height={900}
+                  loading="lazy"
+                  className="aspect-video w-full rounded-2xl border border-border object-cover shadow-md"
+                />
+              </Tilt3DCard>
+
+              <p className="text-base text-muted-foreground">
+                Paga compras en cuotas y construye historial financiero. Puedes cargar tu documento
+                de identidad o usar una cédula de ejemplo durante la demo.
+              </p>
+
+              <ul className="space-y-2 text-sm text-foreground">
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                  Ser mayor de 18 años con cédula vigente
+                </li>
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                  Ingresos mensuales desde $1.000.000 (valor de ejemplo)
+                </li>
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                  Solicitud en 3 pasos: ocupación, ingresos y documento
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <Link
+                to="/tarjetas/solicitar"
+                className={buttonVariants({
+                  variant: 'default',
+                  size: 'lg',
+                  className: 'w-full rounded-full sm:w-auto sm:px-7',
+                })}
+              >
+                Solicitar tarjeta de crédito
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
+          </article>
+
+          <article className="flex flex-col justify-between gap-6 rounded-[2rem] border border-border bg-card p-7 sm:p-8">
+            <div className="space-y-5">
+              <div className="flex flex-wrap items-center justify-between gap-4">
+                <span className="inline-flex items-center gap-2 text-sm font-bold text-secondary">
+                  <Banknote className="h-4 w-4 text-primary" aria-hidden="true" />
+                  Crédito de libre inversión
+                </span>
+                <span className="rounded-full bg-cyan-accent/25 px-3 py-1 text-xs font-bold text-secondary">
+                  Cuota fija · 12 a 60 meses
+                </span>
+              </div>
+
+              <div className="flex items-center gap-5 rounded-2xl bg-secondary p-6 text-white">
+                <Tilt3DCard maxTilt={12} className="shrink-0">
+                  <img
+                    src="/images/object-3d-vault.jpg"
+                    alt="Ilustración 3D de monedas y escudo de crédito"
+                    width={240}
+                    height={240}
+                    loading="lazy"
+                    className="animate-float-3d h-28 w-28 rounded-2xl border border-white/20 object-cover shadow-lg"
+                  />
+                </Tilt3DCard>
+                <div className="space-y-1">
+                  <p className="text-xs font-bold uppercase tracking-wider text-cyan-accent">
+                    Montos disponibles (demo)
+                  </p>
+                  <p className="text-2xl font-extrabold tracking-tight tabular-nums text-white">
+                    $1M – $50M COP
+                  </p>
+                  <p className="text-xs text-slate-300">
+                    Simula tu cuota mensual al instante antes de enviar tu solicitud.
+                  </p>
+                </div>
+              </div>
+
+              <p className="text-base text-muted-foreground">
+                Un préstamo con cuota fija mensual para el proyecto que necesites, sin cobro por
+                estudio de crédito.
+              </p>
+
+              <ul className="space-y-2 text-sm text-foreground">
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                  Ser mayor de 18 años con cédula vigente
+                </li>
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                  Ingresos mensuales comprobables y cuenta activa
+                </li>
+                <li className="flex items-start gap-2">
+                  <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
+                  Plazos flexibles de 12, 24, 36, 48 o 60 meses
+                </li>
+              </ul>
+            </div>
+
+            <div>
+              <Link
+                to="/creditos/solicitar"
+                className={buttonVariants({
+                  variant: 'secondary',
+                  size: 'lg',
+                  className: 'w-full rounded-full sm:w-auto sm:px-7',
+                })}
+              >
+                Simular y pedir crédito
+                <ArrowRight className="h-4 w-4" aria-hidden="true" />
+              </Link>
+            </div>
+          </article>
         </div>
       </section>
     </div>
