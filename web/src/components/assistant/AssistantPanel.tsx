@@ -4,6 +4,8 @@ import {
   HelpCircle,
   MessageSquareHeart,
   Mic,
+  MicOff,
+  RefreshCw,
   RotateCcw,
   Send,
   Sparkles,
@@ -16,11 +18,13 @@ import { SpotlightOverlay } from '@/components/assistant/SpotlightOverlay'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type {
+  AssistantConnectionStatus,
   ChatMessage,
   GuideStepPayload,
   OutsideActionPayload,
   StepCompletedPayload,
 } from '@/lib/guide-protocol'
+import { LiveKitAssistantSession } from '@/lib/livekit-session'
 import {
   buildGuideStep,
   buildSimplerExplanation,
@@ -34,11 +38,12 @@ import { cn } from '@/lib/utils'
 interface AssistantPanelProps {
   open: boolean
   onOpenChange: (open: boolean) => void
+  tokenUrl?: string
 }
 
-function makeMessage(role: 'assistant' | 'user', text: string): ChatMessage {
+function makeMessage(role: 'assistant' | 'user', text: string, id?: string): ChatMessage {
   return {
-    id: `${role}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
+    id: id ?? `${role}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     role,
     text,
     timestamp: Date.now(),
@@ -48,28 +53,123 @@ function makeMessage(role: 'assistant' | 'user', text: string): ChatMessage {
 const WELCOME_MESSAGE =
   'Hola, soy tu asistente de Banco Puente. Dime en qué te ayudo hoy o elige un trámite. También puedes escribirme abajo.'
 
-export function AssistantPanel({ open, onOpenChange }: AssistantPanelProps) {
+const STATUS_LABELS: Record<AssistantConnectionStatus, string> = {
+  idle: 'Listo para conectar',
+  demo: 'Modo demo local · Guías activas',
+  connecting: 'Conectando sala de voz...',
+  listening: 'En vivo · Escuchando',
+  speaking: 'En vivo · Hablando',
+  error: 'Sin conexión de voz',
+}
+
+export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelProps) {
   const navigate = useNavigate()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
+  const pathnameRef = useRef(pathname)
+  pathnameRef.current = pathname
 
-  const [messages, setMessages] = useState<ChatMessage[]>(() => [
-    makeMessage('assistant', WELCOME_MESSAGE),
-  ])
+  const resolvedTokenUrl = (tokenUrl ?? import.meta.env.VITE_TOKEN_URL ?? '').trim()
+  const isLiveMode = Boolean(resolvedTokenUrl)
+
+  const [messages, setMessages] = useState<ChatMessage[]>(() =>
+    isLiveMode ? [] : [makeMessage('assistant', WELCOME_MESSAGE)],
+  )
   const [activeStep, setActiveStep] = useState<GuideStepPayload | null>(null)
   const [draft, setDraft] = useState('')
   const [voiceReadout, setVoiceReadout] = useState(false)
   const [announcement, setAnnouncement] = useState('')
-  const [micNote, setMicNote] = useState(false)
+  const [status, setStatus] = useState<AssistantConnectionStatus>(isLiveMode ? 'idle' : 'demo')
+  const [statusDetail, setStatusDetail] = useState<string | null>(null)
+  const [micEnabled, setMicEnabled] = useState(false)
+  const [connectAttempt, setConnectAttempt] = useState(0)
+
+  const sessionRef = useRef<LiveKitAssistantSession | null>(null)
   const chatEndRef = useRef<HTMLDivElement>(null)
 
   const pushAssistantMessage = useCallback(
     (text: string) => {
       setMessages((prev) => [...prev, makeMessage('assistant', text)])
       setAnnouncement(text)
-      if (voiceReadout) speakInBrowser(text)
+      if (!isLiveMode && voiceReadout) speakInBrowser(text)
     },
-    [voiceReadout],
+    [isLiveMode, voiceReadout],
   )
+
+  const upsertTranscriptMessage = useCallback(
+    (entry: { segmentId: string; role: 'assistant' | 'user'; text: string }) => {
+      setMessages((prev) => {
+        const idx = prev.findIndex((m) => m.id === entry.segmentId)
+        if (idx >= 0) {
+          const next = [...prev]
+          next[idx] = { ...prev[idx]!, text: entry.text }
+          return next
+        }
+        return [...prev, makeMessage(entry.role, entry.text, entry.segmentId)]
+      })
+      if (entry.role === 'assistant') {
+        setAnnouncement(entry.text)
+      }
+    },
+    [],
+  )
+
+  // Connect to LiveKit when panel opens in live mode; disconnect cleanly on close to avoid idle rooms.
+  useEffect(() => {
+    if (!isLiveMode || !open) {
+      if (sessionRef.current) {
+        void sessionRef.current.disconnect()
+        sessionRef.current = null
+      }
+      setMicEnabled(false)
+      if (isLiveMode) {
+        setStatus('idle')
+        setStatusDetail(null)
+      }
+      return
+    }
+
+    let cancelled = false
+    const session = new LiveKitAssistantSession(resolvedTokenUrl, {
+      onStatusChange: (nextStatus, detail) => {
+        if (cancelled) return
+        setStatus(nextStatus)
+        if (detail !== undefined) setStatusDetail(detail)
+        if (nextStatus === 'listening' || nextStatus === 'speaking') {
+          setMicEnabled(session.isMicEnabled())
+        }
+      },
+      onTranscript: (entry) => {
+        if (!cancelled) upsertTranscriptMessage(entry)
+      },
+      onGuideStep: (step) => {
+        if (cancelled) return 'no_encontrado'
+        setActiveStep(step)
+        setAnnouncement(`Paso ${step.paso} de ${step.total_pasos}: ${step.texto}`)
+        if (pathnameRef.current !== step.pagina) return 'otra_pagina'
+        const target = document.querySelector(`[data-guia="${step.elemento}"]`)
+        return target ? 'ok' : 'no_encontrado'
+      },
+      onNavigate: (ruta) => {
+        if (!cancelled) void navigate({ to: ruta })
+      },
+    })
+
+    sessionRef.current = session
+    setStatusDetail(null)
+
+    session.connect().catch((err: unknown) => {
+      if (cancelled) return
+      const msg = err instanceof Error ? err.message : 'Error al conectar con el asistente de voz.'
+      setStatus('error')
+      setStatusDetail(msg)
+    })
+
+    return () => {
+      cancelled = true
+      sessionRef.current = null
+      void session.disconnect()
+    }
+  }, [isLiveMode, open, resolvedTokenUrl, connectAttempt, navigate, upsertTranscriptMessage])
 
   useEffect(() => {
     if (typeof chatEndRef.current?.scrollIntoView === 'function') {
@@ -80,20 +180,33 @@ export function AssistantPanel({ open, onOpenChange }: AssistantPanelProps) {
   const startGuideProcess = useCallback(
     (producto: string) => {
       const guide = getGuideByProduct(producto)
-      const firstStep = buildGuideStep(producto, 1)
-      if (!guide || !firstStep) return
+      if (!guide) return
 
+      if (isLiveMode) {
+        const prompt = `Quiero ayuda paso a paso para ${guide.nombre}`
+        setMessages((prev) => [...prev, makeMessage('user', prompt)])
+        void sessionRef.current?.sendChat(prompt)
+        return
+      }
+
+      const firstStep = buildGuideStep(producto, 1)
+      if (!firstStep) return
       setActiveStep(firstStep)
       pushAssistantMessage(
         `Vamos con ${guide.nombre}. Paso 1 de ${firstStep.total_pasos}: ${firstStep.texto}`,
       )
     },
-    [pushAssistantMessage],
+    [isLiveMode, pushAssistantMessage],
   )
 
   const handleStepCompleted = useCallback(
     (payload: StepCompletedPayload) => {
-      // Strictly uses { proceso, paso } — never receives or inspects any input value.
+      // Strictly transmits { proceso, paso } — never inspects or forwards typed input values.
+      if (isLiveMode) {
+        void sessionRef.current?.notifyStepCompleted(payload)
+        return
+      }
+
       const nextStep = buildGuideStep(payload.proceso, payload.paso + 1)
       if (nextStep) {
         setActiveStep(nextStep)
@@ -108,18 +221,23 @@ export function AssistantPanel({ open, onOpenChange }: AssistantPanelProps) {
         )
       }
     },
-    [pushAssistantMessage],
+    [isLiveMode, pushAssistantMessage],
   )
 
   const handleOutsideAction = useCallback(
     (payload: OutsideActionPayload) => {
+      if (isLiveMode) {
+        void sessionRef.current?.notifyOutsideAction(payload)
+        return
+      }
+
       const current = buildGuideStep(payload.proceso, payload.paso)
       if (!current) return
       pushAssistantMessage(
         `Casi, toca el cuadro con borde amarillo que está brillando: ${current.texto}`,
       )
     },
-    [pushAssistantMessage],
+    [isLiveMode, pushAssistantMessage],
   )
 
   function handleSendMessage(event: React.SubmitEvent<HTMLFormElement>) {
@@ -130,6 +248,11 @@ export function AssistantPanel({ open, onOpenChange }: AssistantPanelProps) {
     setDraft('')
     setMessages((prev) => [...prev, makeMessage('user', trimmed)])
 
+    if (isLiveMode) {
+      void sessionRef.current?.sendChat(trimmed)
+      return
+    }
+
     const result = respondInLocalDemo(trimmed, activeStep)
     if (result.step !== undefined) {
       setActiveStep(result.step)
@@ -139,6 +262,14 @@ export function AssistantPanel({ open, onOpenChange }: AssistantPanelProps) {
 
   function handleRepeatStep() {
     if (!activeStep) return
+    if (isLiveMode) {
+      void sessionRef.current?.notifyStepHelp({
+        tipo: 'repetir',
+        proceso: activeStep.proceso,
+        paso: activeStep.paso,
+      })
+      return
+    }
     const text = `Te repito el paso ${activeStep.paso}: ${activeStep.texto}`
     pushAssistantMessage(text)
     speakInBrowser(activeStep.texto)
@@ -146,16 +277,36 @@ export function AssistantPanel({ open, onOpenChange }: AssistantPanelProps) {
 
   function handleSimplerStep() {
     if (!activeStep) return
+    if (isLiveMode) {
+      void sessionRef.current?.notifyStepHelp({
+        tipo: 'mas_facil',
+        proceso: activeStep.proceso,
+        paso: activeStep.paso,
+      })
+      return
+    }
     const text = buildSimplerExplanation(activeStep)
     pushAssistantMessage(text)
     if (voiceReadout) speakInBrowser(text)
   }
 
-  function handleSpeakButton() {
-    setMicNote(true)
-    pushAssistantMessage(
-      'Estás en el modo simulador local (sin sala de voz LiveKit conectada aún). Puedes probar cualquier guía tocando un trámite o escribiendo abajo; la voz en vivo se activa en el PR #6.',
-    )
+  async function handleSpeakButton() {
+    if (!isLiveMode) {
+      pushAssistantMessage(
+        'Estás en el modo simulador local (VITE_TOKEN_URL vacío). Configura web/.env.local con tu servidor de token local para hablar en vivo por voz.',
+      )
+      return
+    }
+
+    if (status === 'error') {
+      setConnectAttempt((n) => n + 1)
+      return
+    }
+
+    const session = sessionRef.current
+    if (!session) return
+    const nextState = await session.setMicEnabled(!micEnabled)
+    setMicEnabled(nextState)
   }
 
   const wrongPage = Boolean(activeStep && pathname !== activeStep.pagina)
@@ -207,24 +358,30 @@ export function AssistantPanel({ open, onOpenChange }: AssistantPanelProps) {
               </span>
               <div>
                 <h2 className="text-base font-bold leading-tight text-white">Asistente Puente</h2>
-                <p className="text-xs text-cyan-accent">Modo demo local · Guías activas</p>
+                <p className="text-xs text-cyan-accent" role="status" aria-live="polite">
+                  {STATUS_LABELS[status]}
+                </p>
               </div>
             </div>
 
             <div className="flex items-center gap-1">
-              <button
-                type="button"
-                onClick={() => setVoiceReadout((v) => !v)}
-                aria-label={voiceReadout ? 'Silenciar lectura en voz alta' : 'Activar lectura en voz alta'}
-                aria-pressed={voiceReadout}
-                className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-slate-200 hover:bg-white/10 hover:text-white"
-              >
-                {voiceReadout ? (
-                  <Volume2 className="h-4 w-4 text-cyan-accent" aria-hidden="true" />
-                ) : (
-                  <VolumeX className="h-4 w-4" aria-hidden="true" />
-                )}
-              </button>
+              {!isLiveMode ? (
+                <button
+                  type="button"
+                  onClick={() => setVoiceReadout((v) => !v)}
+                  aria-label={
+                    voiceReadout ? 'Silenciar lectura en voz alta' : 'Activar lectura en voz alta'
+                  }
+                  aria-pressed={voiceReadout}
+                  className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-slate-200 hover:bg-white/10 hover:text-white"
+                >
+                  {voiceReadout ? (
+                    <Volume2 className="h-4 w-4 text-cyan-accent" aria-hidden="true" />
+                  ) : (
+                    <VolumeX className="h-4 w-4" aria-hidden="true" />
+                  )}
+                </button>
+              ) : null}
               <button
                 type="button"
                 onClick={() => onOpenChange(false)}
@@ -235,6 +392,26 @@ export function AssistantPanel({ open, onOpenChange }: AssistantPanelProps) {
               </button>
             </div>
           </div>
+
+          {statusDetail ? (
+            <div
+              role="alert"
+              className="flex items-center justify-between gap-2 border-b border-border bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-950 lg:px-5"
+            >
+              <span>{statusDetail}</span>
+              {status === 'error' ? (
+                <Button
+                  size="sm"
+                  variant="outline"
+                  onClick={() => setConnectAttempt((n) => n + 1)}
+                  className="min-h-8 px-2.5 py-1 text-xs"
+                >
+                  <RefreshCw className="h-3.5 w-3.5" aria-hidden="true" />
+                  Reintentar
+                </Button>
+              ) : null}
+            </div>
+          ) : null}
 
           {/* Active step card OR quick-start process launcher */}
           <div
@@ -322,6 +499,13 @@ export function AssistantPanel({ open, onOpenChange }: AssistantPanelProps) {
             aria-label="Transcripción de la conversación"
             className="flex-1 space-y-3 overflow-y-auto px-4 py-4 lg:px-5"
           >
+            {messages.length === 0 && isLiveMode ? (
+              <p className="text-center text-sm text-text-secondary">
+                {status === 'connecting'
+                  ? 'Conectando con Asistente Puente...'
+                  : 'Habla por micrófono o escribe tu mensaje abajo. Aquí verás la transcripción en vivo.'}
+              </p>
+            ) : null}
             {messages.map((msg) => (
               <div
                 key={msg.id}
@@ -353,12 +537,23 @@ export function AssistantPanel({ open, onOpenChange }: AssistantPanelProps) {
             <Button
               type="button"
               size="lg"
-              onClick={handleSpeakButton}
-              aria-pressed={micNote}
+              variant={isLiveMode && micEnabled ? 'secondary' : 'default'}
+              disabled={status === 'connecting'}
+              onClick={() => void handleSpeakButton()}
+              aria-pressed={micEnabled}
               className="w-full rounded-full"
             >
-              <Mic className="h-5 w-5" aria-hidden="true" />
-              Hablar por voz
+              {isLiveMode && micEnabled ? (
+                <>
+                  <MicOff className="h-5 w-5 text-cyan-accent" aria-hidden="true" />
+                  Silenciar micrófono
+                </>
+              ) : (
+                <>
+                  <Mic className="h-5 w-5" aria-hidden="true" />
+                  {status === 'connecting' ? 'Conectando...' : 'Hablar por voz'}
+                </>
+              )}
             </Button>
 
             <form onSubmit={handleSendMessage} className="flex items-center gap-2">

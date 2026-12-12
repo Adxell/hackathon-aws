@@ -13,6 +13,7 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "agent"))
 
 from src.guides_repo import GuidesRepository  # noqa: E402
+from src.local_token_server import build_token_response  # noqa: E402
 from src.prompts import SYSTEM_INSTRUCTIONS  # noqa: E402
 from src.rpc_logic import (  # noqa: E402
     build_outside_action_instruction,
@@ -144,6 +145,22 @@ class RpcLogicAndPrivacyTests(unittest.TestCase):
         self.assertIn("consultar_requisitos", lowered)
         self.assertIn("guiar_paso", lowered)
         self.assertIn("nunca lo diga en voz alta", lowered)
+
+    def test_local_token_server_validates_env_and_mints_room_payload(self) -> None:
+        with self.assertRaises(RuntimeError):
+            build_token_response(api_key="", api_secret="sec", livekit_url="wss://demo.livekit.cloud")
+        with self.assertRaises(RuntimeError):
+            build_token_response(api_key="key", api_secret="sec", livekit_url="https://invalid")
+
+        payload = build_token_response(
+            api_key="APIkey",
+            api_secret="APIsec",
+            livekit_url="wss://demo.livekit.cloud",
+            jwt_builder=lambda k, s, identity, room: f"jwt:{identity}:{room}",
+        )
+        self.assertEqual(payload["url"], "wss://demo.livekit.cloud")
+        self.assertTrue(payload["sala"].startswith("sala-"))
+        self.assertTrue(payload["token"].startswith("jwt:usuario-"))
 
 
 if __name__ == "__main__":
