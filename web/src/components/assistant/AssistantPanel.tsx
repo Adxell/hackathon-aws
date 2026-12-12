@@ -30,6 +30,7 @@ import {
   buildSimplerExplanation,
   GUIDE_CATALOG,
   getGuideByProduct,
+  isFarewellMessage,
   respondInLocalDemo,
   speakInBrowser,
 } from '@/lib/local-demo'
@@ -112,6 +113,9 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
   const onOpenChangeRef = useRef(onOpenChange)
   onOpenChangeRef.current = onOpenChange
   const statusRef = useRef<AssistantConnectionStatus>(status)
+  const activeStepRef = useRef<GuideStepPayload | null>(activeStep)
+  activeStepRef.current = activeStep
+  const finishedGuideRef = useRef(false)
   const pendingCloseRef = useRef(false)
   const closeTimerRef = useRef<number | null>(null)
 
@@ -131,12 +135,20 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
       closeTimerRef.current = window.setTimeout(() => {
         closeTimerRef.current = null
         pendingCloseRef.current = false
+        finishedGuideRef.current = false
         setActiveStep(null)
         onOpenChangeRef.current(false)
       }, delayMs)
     },
     [],
   )
+
+  const armAutoCloseAfterGoodbye = useCallback(() => {
+    setActiveStep(null)
+    pendingCloseRef.current = true
+    setAnnouncement('Cerrando el asistente. Gracias por usar Banco Puente.')
+    schedulePanelClose(5500)
+  }, [schedulePanelClose])
 
   const pushAssistantMessage = useCallback(
     (text: string) => {
@@ -155,8 +167,16 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
           return
         }
         setLiveUserSpeech('')
+        // Deterministic auto-close fallback in case the voice model says goodbye without calling cerrar_asistente().
+        const allowShortNo = finishedGuideRef.current || pathnameRef.current === '/confirmacion'
+        if (!activeStepRef.current && isFarewellMessage(entry.text, allowShortNo)) {
+          armAutoCloseAfterGoodbye()
+        }
       } else {
         setLiveUserSpeech('')
+        if (entry.isFinal && pendingCloseRef.current && statusRef.current !== 'speaking') {
+          schedulePanelClose(1000)
+        }
       }
 
       setMessages((prev) => {
@@ -172,7 +192,7 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
         setAnnouncement(entry.text)
       }
     },
-    [],
+    [armAutoCloseAfterGoodbye, schedulePanelClose],
   )
 
   // Connect to LiveKit when panel opens in live mode; disconnect cleanly on close to avoid idle rooms.
@@ -222,6 +242,7 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
       },
       onGuideStep: (step) => {
         if (cancelled) return 'no_encontrado'
+        finishedGuideRef.current = false
         setActiveStep(step)
         setAnnouncement(`Paso ${step.paso} de ${step.total_pasos}: ${step.texto}`)
         if (pathnameRef.current !== step.pagina) return 'otra_pagina'
@@ -233,10 +254,7 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
       },
       onCloseAssistant: () => {
         if (cancelled) return
-        setActiveStep(null)
-        pendingCloseRef.current = true
-        setAnnouncement('Cerrando el asistente. Gracias por usar Banco Puente.')
-        schedulePanelClose(4500)
+        armAutoCloseAfterGoodbye()
       },
     })
 
@@ -266,6 +284,7 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
     upsertTranscriptMessage,
     clearCloseTimer,
     schedulePanelClose,
+    armAutoCloseAfterGoodbye,
   ])
 
   useEffect(() => {
@@ -369,11 +388,13 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
     (payload: StepCompletedPayload) => {
       // Strictly transmits { proceso, paso } — never inspects or forwards typed input values.
       if (isLiveMode) {
-        setActiveStep((current) =>
-          current && current.proceso === payload.proceso && payload.paso >= current.total_pasos
-            ? null
-            : current,
-        )
+        setActiveStep((current) => {
+          if (current && current.proceso === payload.proceso && payload.paso >= current.total_pasos) {
+            finishedGuideRef.current = true
+            return null
+          }
+          return current
+        })
         void sessionRef.current?.notifyStepCompleted(payload)
         return
       }
@@ -420,6 +441,10 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
     setMessages((prev) => [...prev, makeMessage('user', trimmed)])
 
     if (isLiveMode) {
+      const allowShortNo = finishedGuideRef.current || pathnameRef.current === '/confirmacion'
+      if (!activeStep && isFarewellMessage(trimmed, allowShortNo)) {
+        armAutoCloseAfterGoodbye()
+      }
       void sessionRef.current?.sendChat(trimmed)
       return
     }

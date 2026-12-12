@@ -45,13 +45,25 @@ export interface LocalDemoReply {
 }
 
 const FAREWELL_PATTERN =
-  /\b(no gracias|nada mas|ya termine|eso es todo|no necesito|no quiero hacer|listo gracias|adios|chao|hasta luego|cerrar)\b/
+  /\b(no\s+gracias|nada\s+mas|ya\s+termine|eso\s+es\s+todo|eso\s+seria\s+todo|seria\s+todo|solo\s+eso|no\s+necesito|no\s+quiero\s+hacer|listo\s+gracias|adios|chao|hasta\s+luego|cerrar\s+(el\s+)?(chat|asistente))\b/
+
+const SHORT_NO_PATTERN = /^(no|nop|nope|no\s+listo|ya\s+no|listo\s+no|gracias|muchas\s+gracias)$/
 
 function normalize(text: string): string {
   return text
     .toLowerCase()
     .normalize('NFD')
     .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[.,!¡?¿;:]+/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+export function isFarewellMessage(text: string, allowShortNo = false): boolean {
+  const norm = normalize(text)
+  if (!norm || detectProduct(norm)) return false
+  if (FAREWELL_PATTERN.test(norm)) return true
+  return allowShortNo && SHORT_NO_PATTERN.test(norm)
 }
 
 function detectProduct(norm: string): string | null {
@@ -89,8 +101,7 @@ export function respondInLocalDemo(
     }
   }
 
-  const product = detectProduct(norm)
-  if (!product && !currentStep && FAREWELL_PATTERN.test(norm)) {
+  if (!currentStep && isFarewellMessage(userText)) {
     return {
       reply: '¡Con mucho gusto! Cierro el asistente ahora. Si necesitas algo más, toca "¿Te ayudo?".',
       step: null,
@@ -98,6 +109,7 @@ export function respondInLocalDemo(
     }
   }
 
+  const product = detectProduct(norm)
   if (product) {
     const guide = getGuideByProduct(product)!
     if (norm.includes('requisit') || norm.includes('documento') || norm.includes('necesit')) {
