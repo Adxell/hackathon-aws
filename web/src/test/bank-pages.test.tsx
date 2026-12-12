@@ -1,7 +1,9 @@
 import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router'
 import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { vi } from 'vitest'
 import guias from '../../../data/guias.json'
+import { buildDemoCertificatePdf, CERTIFICATE_OPTIONS } from '@/lib/certificate-pdf'
 import { estimateMonthlyPayment } from '@/lib/format'
 import { routeTree } from '@/routeTree.gen'
 
@@ -98,5 +100,44 @@ describe('Banco Puente flows and data-guia contract', () => {
 
     await user.click(screen.getByRole('button', { name: /enviar solicitud/i }))
     await screen.findByRole('heading', { name: /solicitud de tarjeta fue enviada/i })
+  })
+
+  it('builds a valid masked PDF certificate and downloads from /certificados', async () => {
+    const pdf = buildDemoCertificatePdf({
+      option: CERTIFICATE_OPTIONS[0]!,
+      cedula: '10234567',
+      referencia: 'CERT-1234',
+      fecha: '2026-12-11',
+    })
+    expect(pdf.startsWith('%PDF-1.4\n')).toBe(true)
+    expect(pdf.trimEnd().endsWith('%%EOF')).toBe(true)
+    expect(pdf).toContain('****4567')
+    expect(pdf).not.toContain('10234567')
+
+    const createObjectURL = vi.spyOn(URL, 'createObjectURL').mockReturnValue('blob:demo-pdf')
+    const revokeObjectURL = vi.spyOn(URL, 'revokeObjectURL').mockImplementation(() => {})
+    const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
+
+    try {
+      const user = userEvent.setup()
+      renderAt('/certificados')
+
+      const downloadBtn = await screen.findByRole('button', { name: /descargar certificado/i })
+      await user.click(downloadBtn)
+      expect(screen.getAllByRole('alert')).toHaveLength(2)
+
+      await user.selectOptions(screen.getByLabelText(/tipo de certificado/i), 'paz_y_salvo')
+      await user.type(screen.getByLabelText(/número de cédula/i), '52987654')
+      await user.click(downloadBtn)
+
+      expect(createObjectURL).toHaveBeenCalledTimes(1)
+      expect(clickSpy).toHaveBeenCalledTimes(1)
+      expect(screen.getByText(/tu certificado se descargó correctamente/i)).toBeInTheDocument()
+      expect(screen.getByText(/\*\*\*\*7654/)).toBeInTheDocument()
+    } finally {
+      createObjectURL.mockRestore()
+      revokeObjectURL.mockRestore()
+      clickSpy.mockRestore()
+    }
   })
 })

@@ -10,6 +10,7 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CertificadosRouteImport } from './routes/certificados'
 import { Route as ConfirmacionRouteImport } from './routes/confirmacion'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RegistroRouteImport } from './routes/registro'
@@ -19,6 +20,11 @@ import { Route as TarjetasSolicitarRouteImport } from './routes/tarjetas.solicit
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CertificadosRoute = CertificadosRouteImport.update({
+  id: '/certificados',
+  path: '/certificados',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ConfirmacionRoute = ConfirmacionRouteImport.update({
@@ -49,6 +55,7 @@ const TarjetasSolicitarRoute = TarjetasSolicitarRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/certificados': typeof CertificadosRoute
   '/confirmacion': typeof ConfirmacionRoute
   '/login': typeof LoginRoute
   '/registro': typeof RegistroRoute
@@ -57,6 +64,7 @@ export interface FileRoutesByFullPath {
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/certificados': typeof CertificadosRoute
   '/confirmacion': typeof ConfirmacionRoute
   '/login': typeof LoginRoute
   '/registro': typeof RegistroRoute
@@ -66,6 +74,7 @@ export interface FileRoutesByTo {
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/certificados': typeof CertificadosRoute
   '/confirmacion': typeof ConfirmacionRoute
   '/login': typeof LoginRoute
   '/registro': typeof RegistroRoute
@@ -76,6 +85,7 @@ export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/certificados'
     | '/confirmacion'
     | '/login'
     | '/registro'
@@ -84,6 +94,7 @@ export interface FileRouteTypes {
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
+    | '/certificados'
     | '/confirmacion'
     | '/login'
     | '/registro'
@@ -92,6 +103,7 @@ export interface FileRouteTypes {
   id:
     | '__root__'
     | '/'
+    | '/certificados'
     | '/confirmacion'
     | '/login'
     | '/registro'
@@ -101,6 +113,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CertificadosRoute: typeof CertificadosRoute
   ConfirmacionRoute: typeof ConfirmacionRoute
   LoginRoute: typeof LoginRoute
   RegistroRoute: typeof RegistroRoute
@@ -115,6 +128,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/certificados': {
+      id: '/certificados'
+      path: '/certificados'
+      fullPath: '/certificados'
+      preLoaderRoute: typeof CertificadosRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/confirmacion': {
@@ -157,6 +177,7 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CertificadosRoute: CertificadosRoute,
   ConfirmacionRoute: ConfirmacionRoute,
   LoginRoute: LoginRoute,
   RegistroRoute: RegistroRoute,

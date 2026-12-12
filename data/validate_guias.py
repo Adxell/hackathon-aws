@@ -5,7 +5,14 @@ import json
 from pathlib import Path
 
 ALLOWED_ACTIONS = {"clic", "escribir", "elegir", "subir"}
-ALLOWED_ROUTES = {"/", "/login", "/registro", "/tarjetas/solicitar", "/creditos/solicitar"}
+ALLOWED_ROUTES = {
+    "/",
+    "/login",
+    "/registro",
+    "/tarjetas/solicitar",
+    "/creditos/solicitar",
+    "/certificados",
+}
 REQUIRED_GUIDE_KEYS = {"producto", "nombre", "descripcion_simple", "requisitos", "costo", "pasos"}
 REQUIRED_STEP_KEYS = {"n", "pagina", "elemento", "accion", "texto"}
 

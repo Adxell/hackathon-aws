@@ -1,5 +1,14 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { ArrowRight, Banknote, CreditCard, Lock, Wallet } from 'lucide-react'
+import {
+  ArrowRight,
+  Banknote,
+  CreditCard,
+  FileDown,
+  Lock,
+  LogIn,
+  UserPlus,
+  Wallet,
+} from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button'
 import {
@@ -23,14 +32,14 @@ function HomePage() {
         className="rounded-2xl border-2 border-[#0F2D52]/15 bg-[#0F2D52] px-6 py-10 text-white shadow-sm sm:px-10"
       >
         <Badge variant="warning" className="mb-4">
-          Banca clara y accesible
+          Personas · Banca clara y accesible
         </Badge>
         <h1 id="hero-titulo" className="max-w-2xl text-3xl font-bold tracking-tight sm:text-4xl">
-          Haz tus trámites bancarios paso a paso, sin complicaciones.
+          Tu banco para el día a día, explicado paso a paso.
         </h1>
         <p className="mt-4 max-w-2xl text-lg text-slate-100">
-          En Banco Puente cada pantalla usa letras grandes, instrucciones sencillas y colores de
-          alto contraste para que puedas abrir tu cuenta o pedir un producto con tranquilidad.
+          Abre tu cuenta, descarga tus certificados o solicita un producto con letras grandes,
+          colores de alto contraste e instrucciones sencillas.
         </p>
         <div className="mt-8 flex flex-wrap gap-4">
           <Link
@@ -44,7 +53,65 @@ function HomePage() {
             to="/login"
             className="inline-flex min-h-14 items-center justify-center gap-2 rounded-lg border-2 border-white bg-white px-6 py-3.5 text-lg font-semibold text-[#0F2D52] hover:bg-slate-100"
           >
-            Entrar a mi cuenta
+            Entrar a Sucursal Virtual
+          </Link>
+        </div>
+      </section>
+
+      <section aria-labelledby="tramites-rapidos-titulo" className="space-y-4">
+        <h2 id="tramites-rapidos-titulo" className="text-2xl font-bold text-foreground">
+          Trámites rápidos
+        </h2>
+        <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
+          <Link
+            to="/certificados"
+            data-guia="inicio-certificados"
+            className="flex min-h-32 flex-col items-center justify-center gap-3 rounded-xl border-2 border-primary/35 bg-card p-4 text-center font-semibold text-foreground shadow-sm transition-colors hover:border-primary hover:bg-primary/5"
+          >
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <FileDown className="h-6 w-6" aria-hidden="true" />
+            </span>
+            <span className="text-base leading-snug">Descargar certificados</span>
+          </Link>
+
+          <Link
+            to="/registro"
+            className="flex min-h-32 flex-col items-center justify-center gap-3 rounded-xl border-2 border-border bg-card p-4 text-center font-semibold text-foreground shadow-sm transition-colors hover:border-secondary hover:bg-secondary/5"
+          >
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-secondary/10 text-secondary">
+              <UserPlus className="h-6 w-6" aria-hidden="true" />
+            </span>
+            <span className="text-base leading-snug">Abrir cuenta</span>
+          </Link>
+
+          <Link
+            to="/tarjetas/solicitar"
+            className="flex min-h-32 flex-col items-center justify-center gap-3 rounded-xl border-2 border-border bg-card p-4 text-center font-semibold text-foreground shadow-sm transition-colors hover:border-primary hover:bg-primary/5"
+          >
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-primary/10 text-primary">
+              <CreditCard className="h-6 w-6" aria-hidden="true" />
+            </span>
+            <span className="text-base leading-snug">Pedir tarjeta</span>
+          </Link>
+
+          <Link
+            to="/creditos/solicitar"
+            className="flex min-h-32 flex-col items-center justify-center gap-3 rounded-xl border-2 border-border bg-card p-4 text-center font-semibold text-foreground shadow-sm transition-colors hover:border-secondary hover:bg-secondary/5"
+          >
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-secondary/10 text-secondary">
+              <Banknote className="h-6 w-6" aria-hidden="true" />
+            </span>
+            <span className="text-base leading-snug">Simular crédito</span>
+          </Link>
+
+          <Link
+            to="/login"
+            className="col-span-2 flex min-h-32 flex-col items-center justify-center gap-3 rounded-xl border-2 border-border bg-card p-4 text-center font-semibold text-foreground shadow-sm transition-colors hover:border-primary hover:bg-primary/5 sm:col-span-1"
+          >
+            <span className="flex h-12 w-12 items-center justify-center rounded-full bg-[#0F2D52]/10 text-[#0F2D52]">
+              <LogIn className="h-6 w-6" aria-hidden="true" />
+            </span>
+            <span className="text-base leading-snug">Sucursal Virtual</span>
           </Link>
         </div>
       </section>
@@ -52,7 +119,7 @@ function HomePage() {
       <section aria-labelledby="productos-titulo" className="space-y-5">
         <div>
           <h2 id="productos-titulo" className="text-2xl font-bold text-foreground">
-            ¿Qué trámite quieres hacer hoy?
+            Productos pensados para ti
           </h2>
           <p className="mt-1 text-base text-muted-foreground">
             Elige una opción. Todos los productos y requisitos son ficticios para esta demostración.
@@ -145,9 +212,10 @@ function HomePage() {
             <Wallet className="h-5 w-5" aria-hidden="true" />
           </div>
           <div>
-            <h3 className="text-lg font-bold">Cuenta de ahorros sin cuota</h3>
+            <h3 className="text-lg font-bold">Certificados al instante y sin filas</h3>
             <p className="mt-1 text-base text-muted-foreground">
-              Abre tu cuenta de prueba en menos de 2 minutos con solo tu cédula y número de celular.
+              Descarga tu certificado de cuenta, paz y salvo, ingresos o extracto en PDF desde
+              cualquier dispositivo.
             </p>
           </div>
         </div>

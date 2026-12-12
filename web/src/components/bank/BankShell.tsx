@@ -95,6 +95,18 @@ export function BankShell({ children }: { children: React.ReactNode }) {
             >
               Créditos
             </Link>
+            <Link
+              to="/certificados"
+              className={cn(
+                'rounded-lg px-3 py-2 text-base font-medium hover:bg-accent',
+                pathname === '/certificados'
+                  ? 'bg-accent font-semibold text-foreground'
+                  : 'text-muted-foreground',
+              )}
+              aria-current={pathname === '/certificados' ? 'page' : undefined}
+            >
+              Certificados
+            </Link>
 
             <div className="flex items-center gap-2 pl-1">
               <Link
