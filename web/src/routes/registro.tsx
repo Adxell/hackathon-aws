@@ -1,15 +1,10 @@
 import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { ShieldAlert } from 'lucide-react'
 import { useState } from 'react'
-import { FieldError } from '@/components/bank/FieldError'
+import { Field, FieldDescription, FieldError } from '@/components/bank/FieldError'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardDescription,
-  CardHeader,
-} from '@/components/ui/card'
+import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { makeDemoReference } from '@/lib/format'
@@ -78,15 +73,15 @@ function RegistroPage() {
   }
 
   return (
-    <div className="mx-auto max-w-xl">
+    <div className="mx-auto max-w-lg py-4">
       <Card>
         <CardHeader>
-          <div className="mb-2">
-            <Badge variant="secondary">
-              {etapa === 'datos' ? 'Etapa 1 de 2: Tus datos' : 'Etapa 2 de 2: Verificación'}
+          <div className="mb-1">
+            <Badge variant="default">
+              {etapa === 'datos' ? 'Etapa 1 de 2 · Tus datos' : 'Etapa 2 de 2 · Verificación'}
             </Badge>
           </div>
-          <h1 className="text-3xl font-bold tracking-tight text-foreground">
+          <h1 className="text-2xl font-semibold tracking-tight text-secondary">
             Abrir cuenta de ahorros
           </h1>
           <CardDescription>
@@ -96,8 +91,8 @@ function RegistroPage() {
 
         <CardContent>
           {etapa === 'datos' ? (
-            <form onSubmit={handleContinuar} noValidate className="space-y-5">
-              <div>
+            <form onSubmit={handleContinuar} noValidate className="grid gap-5">
+              <Field>
                 <Label htmlFor="registro-nombre">Nombre completo</Label>
                 <Input
                   id="registro-nombre"
@@ -111,16 +106,12 @@ function RegistroPage() {
                   aria-invalid={Boolean(errors.nombre)}
                   aria-describedby={errors.nombre ? 'registro-nombre-error' : undefined}
                   placeholder="Ej. María Gómez"
-                  className="mt-2"
                 />
                 <FieldError id="registro-nombre-error" message={errors.nombre} />
-              </div>
+              </Field>
 
-              <div>
+              <Field>
                 <Label htmlFor="registro-cedula">Número de cédula</Label>
-                <p id="registro-cedula-ayuda" className="mt-1 text-sm text-muted-foreground">
-                  Sin puntos ni espacios.
-                </p>
                 <Input
                   id="registro-cedula"
                   name="cedula"
@@ -131,18 +122,19 @@ function RegistroPage() {
                   value={cedula}
                   onChange={(e) => setCedula(e.target.value)}
                   aria-invalid={Boolean(errors.cedula)}
-                  aria-describedby={errors.cedula ? 'registro-cedula-error' : 'registro-cedula-ayuda'}
+                  aria-describedby={
+                    errors.cedula ? 'registro-cedula-error' : 'registro-cedula-ayuda'
+                  }
                   placeholder="Ej. 52123456"
-                  className="mt-2"
                 />
+                <FieldDescription id="registro-cedula-ayuda">
+                  Sin puntos ni espacios (6 a 10 dígitos).
+                </FieldDescription>
                 <FieldError id="registro-cedula-error" message={errors.cedula} />
-              </div>
+              </Field>
 
-              <div>
+              <Field>
                 <Label htmlFor="registro-celular">Número de celular</Label>
-                <p id="registro-celular-ayuda" className="mt-1 text-sm text-muted-foreground">
-                  10 números, sin espacios.
-                </p>
                 <Input
                   id="registro-celular"
                   name="celular"
@@ -154,14 +146,18 @@ function RegistroPage() {
                   value={celular}
                   onChange={(e) => setCelular(e.target.value)}
                   aria-invalid={Boolean(errors.celular)}
-                  aria-describedby={errors.celular ? 'registro-celular-error' : 'registro-celular-ayuda'}
+                  aria-describedby={
+                    errors.celular ? 'registro-celular-error' : 'registro-celular-ayuda'
+                  }
                   placeholder="Ej. 3001234567"
-                  className="mt-2"
                 />
+                <FieldDescription id="registro-celular-ayuda">
+                  10 números, sin espacios.
+                </FieldDescription>
                 <FieldError id="registro-celular-error" message={errors.celular} />
-              </div>
+              </Field>
 
-              <div>
+              <Field>
                 <Label htmlFor="registro-correo">Correo electrónico (opcional)</Label>
                 <Input
                   id="registro-correo"
@@ -173,39 +169,35 @@ function RegistroPage() {
                   aria-invalid={Boolean(errors.correo)}
                   aria-describedby={errors.correo ? 'registro-correo-error' : undefined}
                   placeholder="Ej. maria@ejemplo.com"
-                  className="mt-2"
                 />
                 <FieldError id="registro-correo-error" message={errors.correo} />
-              </div>
+              </Field>
 
-              <Button
-                type="submit"
-                variant="secondary"
-                size="lg"
-                data-guia="registro-continuar"
-                className="w-full"
-              >
+              <Button type="submit" size="lg" data-guia="registro-continuar" className="w-full">
                 Continuar
               </Button>
             </form>
           ) : (
-            <form onSubmit={handleConfirmar} noValidate className="space-y-6">
+            <form onSubmit={handleConfirmar} noValidate className="grid gap-5">
               <div
                 role="status"
                 aria-live="polite"
-                className="rounded-lg border-2 border-amber-400 bg-amber-50 p-4 text-amber-950"
+                className="rounded-lg border border-cyan-accent bg-card p-4 text-sm text-secondary"
               >
-                <p className="flex items-center gap-2 font-bold">
-                  <ShieldAlert className="h-5 w-5 shrink-0" aria-hidden="true" />
+                <p className="flex items-center gap-2 font-semibold">
+                  <ShieldAlert className="h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
                   Código de verificación simulado para la demo
                 </p>
-                <p className="mt-1 text-base">
-                  Usa el código <strong className="tracking-widest">{DEMO_VERIFICATION_CODE}</strong>.
-                  Recuerda no decir códigos de seguridad en voz alta.
+                <p className="mt-1 text-muted-foreground">
+                  Usa el código{' '}
+                  <strong className="font-mono text-base tracking-widest text-secondary">
+                    {DEMO_VERIFICATION_CODE}
+                  </strong>
+                  . Recuerda no decir códigos de seguridad en voz alta.
                 </p>
               </div>
 
-              <div>
+              <Field>
                 <Label htmlFor="registro-codigo">Código de verificación (6 números)</Label>
                 <Input
                   id="registro-codigo"
@@ -220,10 +212,10 @@ function RegistroPage() {
                   aria-invalid={Boolean(errors.codigo)}
                   aria-describedby={errors.codigo ? 'registro-codigo-error' : undefined}
                   placeholder="123456"
-                  className="mt-2 tracking-widest"
+                  className="font-mono tracking-widest"
                 />
                 <FieldError id="registro-codigo-error" message={errors.codigo} />
-              </div>
+              </Field>
 
               <div className="flex flex-col gap-3 sm:flex-row">
                 <Button
@@ -238,7 +230,6 @@ function RegistroPage() {
                 </Button>
                 <Button
                   type="submit"
-                  variant="secondary"
                   size="lg"
                   data-guia="registro-confirmar"
                   className="sm:flex-1"

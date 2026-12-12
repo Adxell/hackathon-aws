@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { Eye, EyeOff, Lock } from 'lucide-react'
 import { useState } from 'react'
-import { FieldError } from '@/components/bank/FieldError'
+import { Field, FieldDescription, FieldError } from '@/components/bank/FieldError'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -9,7 +9,6 @@ import {
   CardDescription,
   CardFooter,
   CardHeader,
-  CardTitle,
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -36,7 +35,8 @@ function LoginPage() {
     const nextErrors: LoginErrors = {}
 
     if (!/^\d{6,10}$/.test(cedula.trim())) {
-      nextErrors.cedula = 'Escribe tu número de cédula (entre 6 y 10 números, sin puntos ni espacios).'
+      nextErrors.cedula =
+        'Escribe tu número de cédula (entre 6 y 10 números, sin puntos ni espacios).'
     }
     if (clave.length < 4) {
       nextErrors.clave = 'Escribe una contraseña de al menos 4 caracteres.'
@@ -52,33 +52,30 @@ function LoginPage() {
   }
 
   return (
-    <div className="mx-auto max-w-xl">
+    <div className="mx-auto max-w-md py-4">
       <Card>
         <CardHeader>
-          <h1 className="text-3xl font-bold tracking-tight text-foreground">Inicia sesión</h1>
+          <h1 className="text-2xl font-semibold tracking-tight text-secondary">Inicia sesión</h1>
           <CardDescription>
             Escribe tu cédula y tu contraseña para entrar a tu cuenta de Banco Puente.
           </CardDescription>
         </CardHeader>
 
-        <CardContent>
+        <CardContent className="space-y-6">
           <div
             role="note"
-            className="mb-6 flex items-start gap-3 rounded-lg border border-primary/30 bg-primary/5 p-4 text-sm text-foreground"
+            className="flex items-start gap-2.5 rounded-lg border border-border bg-card px-3.5 py-3 text-sm text-muted-foreground"
           >
-            <Lock className="mt-0.5 h-5 w-5 shrink-0 text-primary" aria-hidden="true" />
+            <Lock className="mt-0.5 h-4 w-4 shrink-0 text-primary" aria-hidden="true" />
             <p>
-              <strong>Recordatorio de seguridad:</strong> nunca digas tu contraseña en voz alta.
-              Escríbela directamente con tu teclado.
+              <strong className="font-medium text-secondary">Privacidad:</strong> nunca digas tu
+              contraseña en voz alta. Escríbela con tu teclado.
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} noValidate className="space-y-6">
-            <div>
+          <form onSubmit={handleSubmit} noValidate className="grid gap-5">
+            <Field>
               <Label htmlFor="login-cedula">Número de cédula</Label>
-              <p id="login-cedula-ayuda" className="mt-1 text-sm text-muted-foreground">
-                Solo números, entre 6 y 10 dígitos. Ejemplo: 10234567
-              </p>
               <Input
                 id="login-cedula"
                 name="cedula"
@@ -92,14 +89,16 @@ function LoginPage() {
                 aria-invalid={Boolean(errors.cedula)}
                 aria-describedby={errors.cedula ? 'login-cedula-error' : 'login-cedula-ayuda'}
                 placeholder="Ej. 10234567"
-                className="mt-2"
               />
+              <FieldDescription id="login-cedula-ayuda">
+                Solo números, entre 6 y 10 dígitos, sin puntos ni espacios.
+              </FieldDescription>
               <FieldError id="login-cedula-error" message={errors.cedula} />
-            </div>
+            </Field>
 
-            <div>
+            <Field>
               <Label htmlFor="login-clave">Contraseña</Label>
-              <div className="mt-2 flex gap-2">
+              <div className="flex items-center gap-2">
                 <Input
                   id="login-clave"
                   name="clave"
@@ -119,17 +118,17 @@ function LoginPage() {
                   onClick={() => setMostrarClave((v) => !v)}
                   aria-label={mostrarClave ? 'Ocultar contraseña' : 'Mostrar contraseña'}
                   aria-pressed={mostrarClave}
-                  className="shrink-0"
+                  className="shrink-0 px-3"
                 >
                   {mostrarClave ? (
-                    <EyeOff className="h-5 w-5" aria-hidden="true" />
+                    <EyeOff className="h-4 w-4" aria-hidden="true" />
                   ) : (
-                    <Eye className="h-5 w-5" aria-hidden="true" />
+                    <Eye className="h-4 w-4" aria-hidden="true" />
                   )}
                 </Button>
               </div>
               <FieldError id="login-clave-error" message={errors.clave} />
-            </div>
+            </Field>
 
             <Button type="submit" size="lg" data-guia="login-ingresar" className="w-full">
               Ingresar
@@ -137,9 +136,12 @@ function LoginPage() {
           </form>
         </CardContent>
 
-        <CardFooter className="flex flex-col items-start gap-2 border-t border-border pt-6 sm:flex-row sm:items-center sm:justify-between">
-          <p className="text-base text-muted-foreground">¿Aún no tienes cuenta?</p>
-          <Link to="/registro" className="font-semibold text-primary underline underline-offset-4">
+        <CardFooter className="justify-between border-t border-border pt-6 text-sm">
+          <span className="text-text-secondary">¿Aún no tienes cuenta?</span>
+          <Link
+            to="/registro"
+            className="font-medium text-primary underline underline-offset-4 hover:text-[#4338ca]"
+          >
             Abrir cuenta gratis
           </Link>
         </CardFooter>
