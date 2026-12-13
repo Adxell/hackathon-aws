@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { CheckCircle2, CreditCard, FileUp, ShieldCheck } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Field, FieldDescription, FieldError } from '@/components/bank/FieldError'
@@ -8,12 +8,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { CurrencyInput } from '@/components/ui/currency-input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
+import { ApiError, api, type Tarjeta } from '@/lib/api'
 import { makeDemoReference } from '@/lib/format'
+import { useSesion } from '@/lib/sesion'
 
 interface TarjetaErrors {
   ocupacion?: string
   ingresos?: string
   documento?: string
+  envio?: string
 }
 
 const OCUPACION_OPTIONS = [
@@ -30,6 +33,8 @@ const SolicitarTarjetaPage = () => {
   const [ingresos, setIngresos] = useState('')
   const [documentoNombre, setDocumentoNombre] = useState('')
   const [errors, setErrors] = useState<TarjetaErrors>({})
+  const [enviando, setEnviando] = useState(false)
+  const usuario = useSesion()
 
   const handleDemoDocument = () => {
     setDocumentoNombre('cedula-ejemplo-demo.pdf (simulado)')
@@ -42,7 +47,7 @@ const SolicitarTarjetaPage = () => {
   }
 
   // Stays on onSubmit: a React 19 form action resets the form and would clear the uncontrolled file input on validation errors.
-  const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
+  const handleSubmit = async (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
     const nextErrors: TarjetaErrors = {}
 
@@ -60,10 +65,20 @@ const SolicitarTarjetaPage = () => {
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) return
 
-    void navigate({
-      to: '/confirmacion',
-      search: { tramite: 'tarjeta_credito', ref: makeDemoReference('TDC') },
-    })
+    if (!usuario) {
+      void navigate({ to: '/confirmacion', search: { tramite: 'tarjeta_credito', ref: makeDemoReference('TDC') } })
+      return
+    }
+    // Signed in: the card is saved. Only ocupación and ingresos travel (to size the cupo); the document stays here.
+    setEnviando(true)
+    try {
+      const tarjeta = await api<Tarjeta>('/tarjetas/solicitar', { ocupacion, ingresos: ingresosNum })
+      void navigate({ to: '/confirmacion', search: { tramite: 'tarjeta_guardada', ref: `TDC-${tarjeta.ultimos4}` } })
+    } catch (error) {
+      setErrors({ envio: error instanceof ApiError ? error.message : String(error) })
+    } finally {
+      setEnviando(false)
+    }
   }
 
   return (
@@ -108,8 +123,18 @@ const SolicitarTarjetaPage = () => {
           <CardHeader>
             <CardTitle>Datos de tu solicitud</CardTitle>
             <CardDescription>
-              Todos los campos son de prueba y no salen de tu navegador.
+              {usuario
+                ? 'Tu ocupación e ingresos se envían a Banco Puente solo para calcular tu cupo; no los guardamos. El documento no sale de tu navegador.'
+                : 'Todos los campos son de prueba y no salen de tu navegador.'}
             </CardDescription>
+            {usuario === null ? (
+              <p className="mt-2 text-sm text-muted-foreground">
+                <Link to="/login" className="font-medium text-primary underline underline-offset-4">
+                  Inicia sesión
+                </Link>{' '}
+                para que tu tarjeta quede guardada en tu cuenta.
+              </p>
+            ) : null}
           </CardHeader>
 
           <CardContent>
@@ -202,8 +227,16 @@ const SolicitarTarjetaPage = () => {
                 <FieldError id="tarjeta-documento-error" message={errors.documento} />
               </Field>
 
-              <Button type="submit" size="lg" data-guia="tarjeta-enviar" className="w-full">
-                Enviar solicitud
+              <FieldError id="tarjeta-envio-error" message={errors.envio} />
+              <Button
+                type="submit"
+                size="lg"
+                data-guia="tarjeta-enviar"
+                className="w-full"
+                disabled={enviando}
+                aria-disabled={enviando}
+              >
+                {enviando ? 'Enviando…' : 'Enviar solicitud'}
               </Button>
             </form>
           </CardContent>

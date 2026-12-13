@@ -46,13 +46,16 @@ const fakeBackend = ({ claveValida, sesion = false }: { claveValida: string; ses
         case '/api/auth/clave':
           if (clave_actual !== claveValida) return json(401, { detail: 'La contraseña actual no es correcta.' })
           return json(200, usuario)
+        case '/api/tarjetas/solicitar':
+          return json(201, { id: 9, nombre: 'Tarjeta Puente Clásica', ultimos4: '4242', cupo: 3_600_000, usado: 0, disponible: 3_600_000, dia_corte: 15 })
         case '/api/movimientos/seed':
           movimientos = [
             { id: 2, fecha: haceDias(1), descripcion: 'Mercado del barrio', categoria: 'Mercado', monto: -50_000 },
             { id: 1, fecha: haceDias(12), descripcion: 'Pago de nómina', categoria: 'Ingresos', monto: 1_800_000 },
           ]
           tarjetas = [
-            { id: 1, nombre: 'Tarjeta Puente Oro', ultimos4: '1234', cupo: 6_000_000, usado: 1_500_000, disponible: 4_500_000, dia_corte: 15 },
+            { id: 1, nombre: 'Tarjeta Puente Clásica', ultimos4: '9876', cupo: 2_500_000, usado: 2_000_000, disponible: 500_000, dia_corte: 5 },
+            { id: 2, nombre: 'Tarjeta Puente Oro', ultimos4: '1234', cupo: 6_000_000, usado: 1_500_000, disponible: 4_500_000, dia_corte: 15 },
           ]
           return json(200, movimientos)
       }
@@ -249,7 +252,7 @@ describe('Banco Puente flows and data-guia contract', () => {
     expect(resumen.getByText('Saldo disponible').nextElementSibling).toHaveTextContent(/1\.750\.000/)
     expect(resumen.getByText('Ingresos').nextElementSibling).toHaveTextContent(/\+\$\s?1\.800\.000/)
     expect(resumen.getByText('Gastos').nextElementSibling).toHaveTextContent(/−\$\s?50\.000/)
-    expect(resumen.getByText('Cupo disponible').nextElementSibling).toHaveTextContent(/4\.500\.000/)
+    expect(resumen.getByText('Cupo disponible').nextElementSibling).toHaveTextContent(/5\.000\.000/)
 
     // Only spending is ranked: the salary (income) never shows up as a category bar.
     const ranking = within(screen.getByRole('list', { name: /gastos por categoría/i }))
@@ -257,9 +260,49 @@ describe('Banco Puente flows and data-guia contract', () => {
     expect(ranking.getByText('Mercado')).toBeInTheDocument()
     expect(ranking.getByText('(100%)')).toBeInTheDocument()
 
+    // Wallet: the newest card is shown first; picking another one swaps the details.
+    const billetera = within(screen.getByRole('group', { name: /tu billetera/i }))
+    const oro = billetera.getByRole('button', { name: 'Tarjeta Puente Oro terminada en 1234' })
+    const clasica = billetera.getByRole('button', { name: 'Tarjeta Puente Clásica terminada en 9876' })
+    expect(oro).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('heading', { name: /tarjeta puente oro terminada en 1234/i })).toBeInTheDocument()
     expect(screen.getByText(/usado \$\s?1\.500\.000 de \$\s?6\.000\.000 \(25%\) · corte el día 15/i)).toBeInTheDocument()
+
+    await user.click(clasica)
+    expect(clasica).toHaveAttribute('aria-pressed', 'true')
+    expect(oro).toHaveAttribute('aria-pressed', 'false')
+    expect(screen.getByRole('heading', { name: /tarjeta puente clásica terminada en 9876/i })).toBeInTheDocument()
+    expect(screen.getByText(/usado \$\s?2\.000\.000 de \$\s?2\.500\.000 \(80%\) · corte el día 5/i)).toBeInTheDocument()
     expect(backend.calls.map((c) => c.path)).toContain('/api/movimientos/seed')
+  })
+
+  it('saves a requested credit card for a signed-in user, sending only ocupación and ingresos', async () => {
+    const backend = fakeBackend({ claveValida: 'x', sesion: true })
+    const user = userEvent.setup()
+    renderAt('/tarjetas/solicitar')
+
+    await screen.findByText(/solo para calcular tu cupo/i)
+    const ocupacion = screen.getByRole('combobox', { name: /ocupación/i })
+    ocupacion.focus()
+    await user.keyboard('{ArrowDown}{Enter}')
+    await user.type(screen.getByLabelText(/ingresos mensuales/i), '1800000')
+    await user.click(screen.getByRole('button', { name: /usar cédula de ejemplo/i }))
+    await user.click(screen.getByRole('button', { name: /enviar solicitud/i }))
+
+    await screen.findByRole('heading', { name: /tu tarjeta quedó guardada/i })
+    expect(screen.getByText('TDC-4242')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /ver mis tarjetas/i })).toHaveAttribute('href', '/cuenta')
+    expect(backend.calls.find((c) => c.path === '/api/tarjetas/solicitar')?.body).toEqual({
+      ocupacion: 'empleado',
+      ingresos: 1_800_000,
+    })
+  })
+
+  it('keeps the card request as a demo for visitors and invites them to sign in', async () => {
+    const backend = fakeBackend({ claveValida: 'x' })
+    renderAt('/tarjetas/solicitar')
+    expect(await screen.findByRole('link', { name: /inicia sesión/i })).toHaveAttribute('href', '/login')
+    expect(backend.calls.map((c) => c.path)).not.toContain('/api/tarjetas/solicitar')
   })
 
   it('shows account data and changes the password on /perfil', async () => {
@@ -268,6 +311,7 @@ describe('Banco Puente flows and data-guia contract', () => {
     renderAt('/perfil')
 
     await screen.findByRole('heading', { name: /datos de tu cuenta/i })
+    expect(screen.queryByRole('button', { name: /cerrar sesión/i })).not.toBeInTheDocument() // only in the Mi cuenta menu
     expect(screen.getByText('Cliente desde').nextElementSibling).toHaveTextContent(/13 de diciembre de 2026/i)
 
     await user.type(screen.getByLabelText(/contraseña actual/i), 'equivocada')

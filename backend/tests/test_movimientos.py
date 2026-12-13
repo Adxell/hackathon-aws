@@ -3,7 +3,7 @@ from datetime import date
 
 from fastapi.testclient import TestClient
 
-from app.movimientos import _PRODUCTOS_TARJETA, SEED_SIZE, _generar, _generar_tarjetas
+from app.movimientos import _PRODUCTOS_TARJETA, SEED_SIZE, _generar, _generar_tarjetas, calcular_tarjeta
 
 
 def nuevo_cliente(app, cedula: str) -> TestClient:
@@ -72,3 +72,36 @@ def test_generar_tarjetas_validas() -> None:
         for nombre, ultimos4, cupo, usado, dia in _generar_tarjetas(random.Random(semilla)):
             assert (nombre, cupo) in _PRODUCTOS_TARJETA
             assert len(ultimos4) == 4 and 0 < usado <= cupo * 0.7 and dia in (5, 15, 25)
+
+
+def test_solicitar_tarjeta_la_guarda_sin_guardar_ingresos(client: TestClient, conn) -> None:
+    pedido = {"ocupacion": "empleado", "ingresos": 1_850_000}
+    assert client.post("/api/tarjetas/solicitar", json=pedido).status_code == 401
+
+    ana = nuevo_cliente(client.app, "14111111")
+    nueva = ana.post("/api/tarjetas/solicitar", json=pedido)
+    assert nueva.status_code == 201
+    t = nueva.json()
+    assert (t["nombre"], t["cupo"], t["usado"], t["disponible"]) == ("Tarjeta Puente Clásica", 3_700_000, 0, 3_700_000)
+    assert ana.get("/api/tarjetas").json() == [t]
+    columnas = {r["column_name"] for r in conn.execute(
+        "SELECT column_name FROM information_schema.columns WHERE table_name = 'tarjetas'").fetchall()}
+    assert not {"ingresos", "ocupacion"} & columnas  # income only sizes the cupo
+
+    for malo in ({"ocupacion": "empleado", "ingresos": 499_999}, {"ocupacion": "astronauta", "ingresos": 2_000_000}, {}):
+        assert ana.post("/api/tarjetas/solicitar", json=malo).status_code == 422
+
+
+def test_maximo_de_tarjetas(client: TestClient) -> None:
+    ana = nuevo_cliente(client.app, "15111111")
+    for _ in range(4):
+        assert ana.post("/api/tarjetas/solicitar", json={"ocupacion": "pensionado", "ingresos": 9_000_000}).status_code == 201
+    quinta = ana.post("/api/tarjetas/solicitar", json={"ocupacion": "pensionado", "ingresos": 9_000_000})
+    assert quinta.status_code == 409 and "máximo de 4" in quinta.json()["detail"]
+
+
+def test_calcular_tarjeta_limites() -> None:
+    assert calcular_tarjeta(500_000) == ("Tarjeta Puente Clásica", 1_000_000)  # floor
+    assert calcular_tarjeta(3_999_999) == ("Tarjeta Puente Clásica", 7_900_000)  # rounds down to 100k
+    assert calcular_tarjeta(4_000_000) == ("Tarjeta Puente Oro", 8_000_000)
+    assert calcular_tarjeta(50_000_000) == ("Tarjeta Puente Oro", 20_000_000)  # cap

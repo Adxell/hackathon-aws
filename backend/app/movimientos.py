@@ -2,9 +2,10 @@
 
 import random
 from datetime import date, timedelta
+from typing import Annotated, Literal
 
-from fastapi import APIRouter
-from pydantic import BaseModel
+from fastapi import APIRouter, HTTPException, status
+from pydantic import BaseModel, Field
 
 from app.auth import Conn, CurrentUser
 
@@ -28,6 +29,22 @@ _PLANTILLAS = [
 
 # (nombre, cupo) of the fictional card products; the seed gives each user one or two of them.
 _PRODUCTOS_TARJETA = [("Tarjeta Puente Clásica", 2_500_000), ("Tarjeta Puente Oro", 6_000_000)]
+
+
+MAX_TARJETAS = 4
+UMBRAL_ORO = 4_000_000
+
+
+class SolicitudTarjetaIn(BaseModel):
+    # Same choices and minimum as the web form; ingresos only sizes the cupo and is never stored.
+    ocupacion: Literal["empleado", "independiente", "pensionado", "estudiante"]
+    ingresos: Annotated[int, Field(ge=500_000, le=1_000_000_000)]
+
+
+def calcular_tarjeta(ingresos: int) -> tuple[str, int]:
+    """(producto, cupo): twice the monthly income, in 100k steps, between 1M and 20M."""
+    nombre = "Tarjeta Puente Oro" if ingresos >= UMBRAL_ORO else "Tarjeta Puente Clásica"
+    return nombre, max(1_000_000, min(20_000_000, ingresos * 2 // 100_000 * 100_000))
 
 
 class TarjetaOut(BaseModel):
@@ -89,6 +106,23 @@ def listar_tarjetas(user: CurrentUser, conn: Conn) -> list[TarjetaOut]:
         (user["id"],),
     ).fetchall()
     return [TarjetaOut(**r) for r in rows]
+
+
+@router.post("/tarjetas/solicitar", status_code=status.HTTP_201_CREATED)
+def solicitar_tarjeta(body: SolicitudTarjetaIn, user: CurrentUser, conn: Conn) -> TarjetaOut:
+    nombre, cupo = calcular_tarjeta(body.ingresos)
+    with conn.transaction():
+        # Row lock on the user serializes concurrent requests so the limit cannot be exceeded.
+        conn.execute("SELECT 1 FROM usuarios WHERE id = %s FOR UPDATE", (user["id"],))
+        total = conn.execute("SELECT count(*) AS n FROM tarjetas WHERE usuario_id = %s", (user["id"],)).fetchone()["n"]
+        if total >= MAX_TARJETAS:
+            raise HTTPException(status.HTTP_409_CONFLICT, f"Ya tienes el máximo de {MAX_TARJETAS} tarjetas de prueba.")
+        row = conn.execute(
+            "INSERT INTO tarjetas (usuario_id, nombre, ultimos4, cupo, usado, dia_corte) VALUES (%s, %s, %s, %s, 0, %s)"
+            " RETURNING id, nombre, ultimos4, cupo, usado, cupo - usado AS disponible, dia_corte",
+            (user["id"], nombre, f"{random.randint(0, 9999):04d}", cupo, random.choice((5, 15, 25))),
+        ).fetchone()
+    return TarjetaOut(**row)
 
 
 @router.post("/movimientos/seed")

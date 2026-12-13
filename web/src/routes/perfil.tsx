@@ -1,19 +1,16 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
-import { LogOut } from 'lucide-react'
+import { createFileRoute } from '@tanstack/react-router'
 import { useState } from 'react'
 import { Field, FieldDescription, FieldError } from '@/components/bank/FieldError'
 import { SubmitButton } from '@/components/bank/SubmitButton'
-import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ApiError, api, type Usuario } from '@/lib/api'
 import { enmascararCedula, formatFechaLarga } from '@/lib/format'
-import { cerrarSesion, conSesion, setSesion } from '@/lib/sesion'
+import { conSesion, setSesion } from '@/lib/sesion'
 
 const PerfilPage = () => {
   const usuario = Route.useLoaderData()
-  const navigate = useNavigate()
   const [claveActual, setClaveActual] = useState('')
   const [claveNueva, setClaveNueva] = useState('')
   const [claveError, setClaveError] = useState('')
@@ -37,22 +34,11 @@ const PerfilPage = () => {
     setAviso('Tu contraseña se cambió. Cerramos la sesión en tus otros dispositivos.')
   }
 
-  const salir = async () => {
-    await cerrarSesion()
-    void navigate({ to: '/' })
-  }
-
   return (
     <div className="mx-auto grid max-w-2xl grid-cols-1 gap-6 py-4">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div>
-          <h1 className="text-3xl font-bold tracking-tight text-foreground">Datos de tu cuenta</h1>
-          <p className="mt-1 text-muted-foreground">Revisa tu información y cambia tu contraseña.</p>
-        </div>
-        <Button variant="outline" onClick={salir}>
-          <LogOut className="h-4 w-4" aria-hidden="true" />
-          Cerrar sesión
-        </Button>
+      <div>
+        <h1 className="text-3xl font-bold tracking-tight text-foreground">Datos de tu cuenta</h1>
+        <p className="mt-1 text-muted-foreground">Revisa tu información y cambia tu contraseña.</p>
       </div>
 
       <Card>

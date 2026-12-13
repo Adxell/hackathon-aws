@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
-import { CheckCircle2, Home } from 'lucide-react'
+import { CheckCircle2, Home, Wallet } from 'lucide-react'
 import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button'
 import { Card, CardContent, CardFooter, CardHeader } from '@/components/ui/card'
@@ -16,6 +16,10 @@ const TRAMITE_COPY: Record<string, { titulo: string; mensaje: string }> = {
   tarjeta_credito: {
     titulo: '¡Listo! Tu solicitud de tarjeta fue enviada',
     mensaje: 'Recibimos tu solicitud de Tarjeta de crédito Puente. Esta es una confirmación de prueba.',
+  },
+  tarjeta_guardada: {
+    titulo: '¡Listo! Tu tarjeta quedó guardada',
+    mensaje: 'Aprobamos tu Tarjeta de crédito Puente de prueba. Ya la puedes ver en tu billetera, en Mi resumen.',
   },
   credito_libre_inversion: {
     titulo: '¡Listo! Tu solicitud de crédito fue enviada',
@@ -60,8 +64,17 @@ const ConfirmacionPage = () => {
           ) : null}
         </CardContent>
 
-        <CardFooter className="justify-center pt-2">
-          <Link to="/" className={buttonVariants({ variant: 'default', size: 'lg' })}>
+        <CardFooter className="flex-wrap justify-center gap-3 pt-2">
+          {tramite === 'tarjeta_guardada' ? (
+            <Link to="/cuenta" className={buttonVariants({ variant: 'default', size: 'lg' })}>
+              <Wallet className="h-5 w-5" aria-hidden="true" />
+              Ver mis tarjetas
+            </Link>
+          ) : null}
+          <Link
+            to="/"
+            className={buttonVariants({ variant: tramite === 'tarjeta_guardada' ? 'outline' : 'default', size: 'lg' })}
+          >
             <Home className="h-5 w-5" aria-hidden="true" />
             Volver al inicio
           </Link>
