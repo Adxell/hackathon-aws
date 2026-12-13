@@ -28,7 +28,6 @@ import { LiveKitAssistantSession } from '@/lib/livekit-session'
 import {
   buildGuideStep,
   buildSimplerExplanation,
-  GUIDE_CATALOG,
   getGuideByProduct,
   isFarewellMessage,
   respondInLocalDemo,
@@ -137,10 +136,11 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
         pendingCloseRef.current = false
         finishedGuideRef.current = false
         setActiveStep(null)
+        if (isLiveMode) setMessages([])
         onOpenChangeRef.current(false)
       }, delayMs)
     },
-    [],
+    [isLiveMode],
   )
 
   const armAutoCloseAfterGoodbye = useCallback(() => {
@@ -361,28 +361,6 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
       }
     }
   }, [canPreviewUserSpeech, micEnabled, status])
-
-  const startGuideProcess = useCallback(
-    (producto: string) => {
-      const guide = getGuideByProduct(producto)
-      if (!guide) return
-
-      if (isLiveMode) {
-        const prompt = `Quiero ayuda paso a paso para ${guide.nombre}`
-        setMessages((prev) => [...prev, makeMessage('user', prompt)])
-        void sessionRef.current?.sendChat(prompt)
-        return
-      }
-
-      const firstStep = buildGuideStep(producto, 1)
-      if (!firstStep) return
-      setActiveStep(firstStep)
-      pushAssistantMessage(
-        `Vamos con ${guide.nombre}. Paso 1 de ${firstStep.total_pasos}: ${firstStep.texto}`,
-      )
-    },
-    [isLiveMode, pushAssistantMessage],
-  )
 
   const handleStepCompleted = useCallback(
     (payload: StepCompletedPayload) => {
@@ -639,14 +617,14 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
             </div>
           ) : null}
 
-          {/* Active step card OR quick-start process launcher */}
-          <div
-            role="region"
-            aria-label="Paso actual"
-            aria-live="polite"
-            className="border-b border-border bg-card/80 px-4 py-3.5 lg:px-5"
-          >
-            {activeStep ? (
+          {/* Active step card (shown only while guiding a process) */}
+          {activeStep ? (
+            <div
+              role="region"
+              aria-label="Paso actual"
+              aria-live="polite"
+              className="border-b border-border bg-card/80 px-4 py-3.5 lg:px-5"
+            >
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-extrabold uppercase tracking-wider text-primary">
@@ -697,26 +675,8 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
                   </Button>
                 </div>
               </div>
-            ) : (
-              <div className="space-y-2.5">
-                <p className="text-xs font-bold uppercase tracking-wider text-text-secondary">
-                  Guías paso a paso
-                </p>
-                <div className="flex flex-wrap gap-1.5">
-                  {GUIDE_CATALOG.map((guide) => (
-                    <button
-                      key={guide.producto}
-                      type="button"
-                      onClick={() => startGuideProcess(guide.producto)}
-                      className="inline-flex min-h-9 cursor-pointer items-center rounded-full border border-border bg-background px-3 py-1 text-xs font-semibold text-secondary shadow-xs transition-colors hover:border-primary hover:bg-primary/5 hover:text-primary"
-                    >
-                      {guide.nombre}
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
+            </div>
+          ) : null}
 
           {/* Live transcript chat */}
           <div
