@@ -8,7 +8,8 @@ os.environ.setdefault("JWT_SECRET", "test-secret-" + "x" * 32)
 
 from fastapi.testclient import TestClient  # noqa: E402
 
-from app import db, migrate  # noqa: E402
+from app import migrate  # noqa: E402
+from app.core import db  # noqa: E402
 from app.main import app  # noqa: E402
 
 
@@ -21,7 +22,7 @@ def _schema() -> None:
 @pytest.fixture
 def conn():
     with db.connect() as c:
-        c.execute("TRUNCATE usuarios CASCADE")
+        c.execute("TRUNCATE usuarios, limites CASCADE")
         yield c
 
 

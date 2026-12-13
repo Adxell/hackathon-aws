@@ -6,7 +6,6 @@ import guias from '../../../data/guias.json'
 import { formatCurrencyDisplay, parseCurrencyDigits } from '@/components/ui/currency-input'
 import { buildDemoCertificatePdf, CERTIFICATE_OPTIONS } from '@/lib/certificate-pdf'
 import { estimateMonthlyPayment } from '@/lib/format'
-import { hoyEnBogota } from '@/lib/resumen'
 import { routeTree } from '@/routeTree.gen'
 
 interface FakeCall {
@@ -24,12 +23,13 @@ const fakeBackend = ({ claveValida, sesion = false }: { claveValida: string; ses
   const usuario = { id: 'u1', cedula: '10234567', nombre: 'Ana Prueba', creado_en: '2026-12-13T15:00:00Z' }
   let tarjetas: unknown[] = []
   const creditos: unknown[] = []
-  // Dates relative to today so the dashboard's 30-day window holds whenever the suite runs.
-  const haceDias = (n: number) => new Date(Date.parse(`${hoyEnBogota()}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10)
+  const hoy = new Intl.DateTimeFormat('en-CA', { timeZone: 'America/Bogota' }).format(new Date())
+  const haceDias = (n: number) => new Date(Date.parse(`${hoy}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10)
 
   vi.stubGlobal(
     'fetch',
-    vi.fn(async (path: string, init?: RequestInit) => {
+    vi.fn(async (url: string, init?: RequestInit) => {
+      const path = new URL(url, 'https://banco.test').pathname
       const body: unknown = init?.body ? JSON.parse(String(init.body)) : undefined
       calls.push({ path, body })
       const { clave, clave_actual } = (body ?? {}) as { clave?: string; clave_actual?: string }
@@ -65,11 +65,24 @@ const fakeBackend = ({ claveValida, sesion = false }: { claveValida: string; ses
             { id: 1, nombre: 'Tarjeta Puente Clásica', ultimos4: '9876', cupo: 2_500_000, usado: 2_000_000, disponible: 500_000, dia_corte: 5 },
             { id: 2, nombre: 'Tarjeta Puente Oro', ultimos4: '1234', cupo: 6_000_000, usado: 1_500_000, disponible: 4_500_000, dia_corte: 15 },
           ]
-          return json(200, movimientos)
+          return json(200, { movimientos: movimientos.length, tarjetas: tarjetas.length })
       }
       if (!logueado) return json(401, { detail: 'Inicia sesión para continuar.' })
       if (path === '/api/yo') return json(200, usuario)
-      if (path === '/api/movimientos') return json(200, movimientos)
+      if (path === '/api/movimientos') return json(200, { items: movimientos, siguiente: null })
+      if (path === '/api/movimientos/resumen') {
+        // The server sums the whole list; the demo rows all fall inside the 30-day window.
+        const lista = movimientos as { categoria: string; monto: number }[]
+        const gastos = -lista.filter((m) => m.monto < 0).reduce((t, m) => t + m.monto, 0)
+        const porCategoria = new Map<string, number>()
+        for (const m of lista) if (m.monto < 0) porCategoria.set(m.categoria, (porCategoria.get(m.categoria) ?? 0) - m.monto)
+        return json(200, {
+          saldo: lista.reduce((t, m) => t + m.monto, 0),
+          ingresos: lista.filter((m) => m.monto > 0).reduce((t, m) => t + m.monto, 0),
+          gastos,
+          por_categoria: [...porCategoria].map(([categoria, total]) => ({ categoria, total, porcentaje: Math.round((total / gastos) * 100) })),
+        })
+      }
       if (path === '/api/tarjetas') return json(200, tarjetas)
       if (path === '/api/creditos') return json(200, creditos)
       return json(500)

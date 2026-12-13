@@ -42,6 +42,19 @@ export interface Movimiento {
   monto: number
 }
 
+export interface PaginaMovimientos {
+  items: Movimiento[]
+  /** Cursor for the next page; null when there are no more movimientos. */
+  siguiente: string | null
+}
+
+export interface ResumenMovimientos {
+  saldo: number
+  ingresos: number
+  gastos: number
+  por_categoria: { categoria: string; total: number; porcentaje: number }[]
+}
+
 export const api = async <T,>(path: string, body?: unknown): Promise<T> => {
   let res: Response
   try {

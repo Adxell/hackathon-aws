@@ -54,13 +54,13 @@ def test_herramientas_devuelven_solo_datos_propios(client: TestClient, conn, mcp
     ana, beto = usuario("41111111"), usuario("42222222")
     token = ana.post("/api/asistente/token").json()["token"]
 
-    saldo_ana = sum(m["monto"] for m in ana.get("/api/movimientos").json())
+    saldo_ana = ana.get("/api/movimientos/resumen").json()["saldo"]
     assert resultado(llamar(mcp_http, token, "consultar_saldo")) == {"saldo_cop": saldo_ana, "movimientos": 30}
 
     ultimos = resultado(llamar(mcp_http, token, "listar_movimientos", {"limite": 50}))
     assert len(ultimos) == 20  # capped
     assert set(ultimos[0]) == {"fecha", "descripcion", "categoria", "monto_cop"}
-    fechas_ana = {(m["fecha"], m["descripcion"], m["monto"]) for m in ana.get("/api/movimientos").json()}
+    fechas_ana = {(m["fecha"], m["descripcion"], m["monto"]) for m in ana.get("/api/movimientos?limite=50").json()["items"]}
     assert {(m["fecha"], m["descripcion"], m["monto_cop"]) for m in ultimos} <= fechas_ana
 
     ingresos = resultado(llamar(mcp_http, token, "listar_movimientos", {"limite": 10, "categoria": "ingresos"}))
@@ -68,7 +68,7 @@ def test_herramientas_devuelven_solo_datos_propios(client: TestClient, conn, mcp
 
     resumen = resultado(llamar(mcp_http, token, "resumen_por_categoria", {"dias": 90}))
     assert sum(r["cantidad"] for r in resumen) == 30
-    assert beto.get("/api/movimientos").json()  # Beto has rows the tools never returned
+    assert beto.get("/api/movimientos").json()["items"]  # Beto has rows the tools never returned
 
     tarjetas = resultado(llamar(mcp_http, token, "listar_tarjetas"))
     propias = ana.get("/api/tarjetas").json()

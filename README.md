@@ -1,14 +1,29 @@
 # Banco Puente — Asistente de Voz Accesible
 
-Aplicación web bancaria **ficticia** diseñada para el **Reto 3: Impacto Social**. Integra un asistente de voz en tiempo real en un panel deslizable a la derecha (hoja inferior en móvil) que guía paso a paso a la persona sobre la interfaz real del banco a la izquierda, resaltando dónde tocar o escribir con efecto *spotlight*, brillo ambiental azul/naranja y transcripción en vivo.
+Aplicación web bancaria **ficticia** diseñada para el **Reto 3: Impacto Social**. Integra un asistente de voz en tiempo real en un panel deslizable a la derecha (hoja inferior en móvil) que guía paso a paso a la persona sobre la interfaz real del banco a la izquierda, resaltando dónde tocar o escribir con efecto *spotlight* y transcripción en vivo.
 
 > **Aviso:** Banco Puente es una entidad ficticia creada únicamente para demostración. Los requisitos, trámites y certificados PDF son simulados y ningún dato personal sale del navegador.
+
+## Arquitectura
+
+![Arquitectura de Banco Puente: navegador, CloudFront, API Gateway, Lambdas, RDS y DynamoDB en AWS us-east-2, y el agente de voz en LiveKit Cloud](docs/arquitectura.svg)
+
+Diagrama editable: [`docs/arquitectura.excalidraw`](docs/arquitectura.excalidraw) (ábrelo en [excalidraw.com](https://excalidraw.com) con *Open*).
+
+- **Web:** CloudFront sirve la SPA desde S3 privado y envía `/api/*` (misma origen, cookie de sesión) a API Gateway.
+- **Backend:** FastAPI en Lambda dentro de una VPC privada sin NAT; RDS PostgreSQL con autenticación IAM y RLS. El mismo Lambda expone el MCP de solo lectura en `/api/mcp`.
+- **Voz:** el navegador pide un token a la Token Lambda (claves en SSM) y entra a una sala de LiveKit Cloud. El agente lee las guías de DynamoDB, consulta el MCP y usa LiveKit Inference; escala a cero.
+- **Privacidad:** el front solo avisa `{ proceso, paso }` al agente; cédula, claves, OTP e ingresos nunca viajan por RPC ni logs.
 
 ## Stack
 
 - **Frontend (`web/`):** React 19 + TypeScript + TanStack Start (SPA mode para S3 + CloudFront) + Tailwind CSS v4 + shadcn/ui + `livekit-client` (cargado bajo demanda con `import()`).
 - **Agente de voz (`agent/`):** Python 3.12 + LiveKit Agents 1.x + **Gemini 4 Live** (`google/gemini-4-live`, audio-a-audio nativo con respaldo `AGENT_MODE=pipeline`) + DynamoDB (`Guias`).
 - **Backend (`backend/`):** FastAPI (Python 3.12, gestionado con **uv**) en Lambda + Lambda Web Adapter, con **RDS Postgres 16** privado (IAM auth, sin NAT). Registro, ingreso y cambio de clave con Argon2id y sesión en cookie `httpOnly`.
+  - Organizado por dominio en `backend/app/dominios/<dominio>/` (`auth`, `movimientos`, `tarjetas`, `creditos`), cada uno con `schemas.py` (Pydantic), `queries.py` (SQL) y `routes.py` (FastAPI). Lo compartido vive en `backend/app/core/` (`db`, `security`, `errores`, `limites`).
+  - **Errores:** todos responden `{"detail", "codigo"}`; los 422 dicen qué campo falló pero nunca devuelven lo que se escribió, y los 500 registran solo el tipo de error y el archivo.
+  - **Rate limit:** 5 intentos de ingreso por minuto por cédula, 120 lecturas y 10 escrituras por minuto por persona (contadores en Postgres, compartidos entre Lambdas; claves guardadas como SHA-256), además del *throttling* de API Gateway. Responde `429` con `Retry-After`.
+  - **Movimientos paginados:** `GET /api/movimientos?limite=20&cursor=…` (paginación por cursor `fecha_id`) y `GET /api/movimientos/resumen` para saldo y gastos por categoría. En `/cuenta` la tabla tiene encabezado fijo y carga la siguiente página al llegar al final del scroll.
 - **MCP de solo lectura (`backend/app/mcp_server.py`, `/api/mcp/`):** el asistente de voz consulta saldo, movimientos y resumen por categoría **solo de la persona conectada**. La web pide `POST /api/asistente/token` (JWT de 30 min, audiencia distinta a la cookie), el Lambda de token lo pone en un atributo del participante y el agente lo envía como `Bearer`. Cada consulta corre con el rol `mcp_lector` (solo `SELECT`) y *row-level security* por usuario; cambiar la contraseña revoca el token.
 - **Infraestructura (`infra/`):** AWS SAM / CloudFormation (DynamoDB `Guias`, API Gateway + Lambdas de token y backend, VPC privada + RDS, S3 privado + CloudFront OAC con `/api/*` hacia el backend). El agente de voz corre en **LiveKit Cloud**.
 - **Catálogo único (`data/`):** `data/guias.json` define los 5 procesos guiados (`iniciar_sesion`, `cuenta_ahorros`, `tarjeta_credito`, `credito_libre_inversion`, `descargar_certificados`) y sus selectores `data-guia`.
