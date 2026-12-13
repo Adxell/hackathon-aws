@@ -5,7 +5,7 @@ from pathlib import Path
 
 import psycopg
 
-from app.db import connect
+from app.core.db import connect
 
 MIGRATIONS_DIR = Path(__file__).resolve().parent.parent / "migrations"
 

@@ -3,13 +3,30 @@ from datetime import date
 
 from fastapi.testclient import TestClient
 
-from app.movimientos import _PRODUCTOS_TARJETA, SEED_SIZE, _generar, _generar_tarjetas, calcular_cuota, calcular_tarjeta
+from app.dominios.creditos.schemas import calcular_cuota
+from app.dominios.movimientos.datos_prueba import PRODUCTOS_TARJETA, SEED_SIZE, generar_movimientos, generar_tarjetas
+from app.dominios.tarjetas.schemas import calcular_tarjeta
 
 
 def nuevo_cliente(app, cedula: str) -> TestClient:
     c = TestClient(app, base_url="https://testserver")
     assert c.post("/api/auth/registro", json={"cedula": cedula, "nombre": "Usuario " + cedula, "clave": "clave-segura-1"}).status_code == 201
     return c
+
+
+def todos(c: TestClient) -> list[dict]:
+    """Walks every page of /api/movimientos, checking each page is newest first and pages do not overlap."""
+    filas, cursor = [], None
+    while True:
+        pagina = c.get("/api/movimientos", params={"limite": 7, **({"cursor": cursor} if cursor else {})}).json()
+        assert len(pagina["items"]) <= 7
+        filas += pagina["items"]
+        cursor = pagina["siguiente"]
+        if cursor is None:
+            break
+    assert filas == sorted(filas, key=lambda m: (m["fecha"], m["id"]), reverse=True)
+    assert len({m["id"] for m in filas}) == len(filas)
+    return filas
 
 
 def test_requiere_sesion(client: TestClient) -> None:
@@ -22,16 +39,17 @@ def test_seed_solo_afecta_al_usuario_actual(client: TestClient, conn) -> None:
     ana = nuevo_cliente(client.app, "11111111")
     beto = nuevo_cliente(client.app, "22222222")
 
-    assert ana.get("/api/movimientos").json() == []
-    creados = ana.post("/api/movimientos/seed").json()
+    assert ana.get("/api/movimientos").json() == {"items": [], "siguiente": None}
+    assert ana.post("/api/movimientos/seed").json()["movimientos"] == SEED_SIZE
+    creados = todos(ana)
     assert len(creados) == SEED_SIZE
-    assert creados == sorted(creados, key=lambda m: (m["fecha"], m["id"]), reverse=True)
 
     beto.post("/api/movimientos/seed")
-    assert {m["id"] for m in beto.get("/api/movimientos").json()}.isdisjoint({m["id"] for m in creados})
+    assert {m["id"] for m in todos(beto)}.isdisjoint({m["id"] for m in creados})
 
     # Re-seeding replaces Ana's rows and leaves Beto's untouched.
-    otra_vez = ana.post("/api/movimientos/seed").json()
+    ana.post("/api/movimientos/seed")
+    otra_vez = todos(ana)
     assert len(otra_vez) == SEED_SIZE and not {m["id"] for m in otra_vez} & {m["id"] for m in creados}
     total = conn.execute("SELECT count(*) AS n FROM movimientos").fetchone()["n"]
     assert total == 2 * SEED_SIZE
@@ -39,7 +57,7 @@ def test_seed_solo_afecta_al_usuario_actual(client: TestClient, conn) -> None:
 
 def test_generar_montos_y_fechas_validos() -> None:
     hoy = date(2026, 12, 13)
-    filas = _generar(hoy, random.Random(7))
+    filas = generar_movimientos(hoy, random.Random(7))
     assert len(filas) == SEED_SIZE
     assert all(f[3] != 0 and f[3] % 100 == 0 for f in filas)
     assert all((hoy - f[0]).days in range(0, 60) for f in filas)
@@ -69,8 +87,8 @@ def test_seed_crea_tarjetas_solo_del_usuario(client: TestClient, conn) -> None:
 
 def test_generar_tarjetas_validas() -> None:
     for semilla in range(50):
-        for nombre, ultimos4, cupo, usado, dia in _generar_tarjetas(random.Random(semilla)):
-            assert (nombre, cupo) in _PRODUCTOS_TARJETA
+        for nombre, ultimos4, cupo, usado, dia in generar_tarjetas(random.Random(semilla)):
+            assert (nombre, cupo) in PRODUCTOS_TARJETA
             assert len(ultimos4) == 4 and 0 < usado <= cupo * 0.7 and dia in (5, 15, 25)
 
 
@@ -113,7 +131,7 @@ def test_solicitar_credito_lo_guarda_y_desembolsa(client: TestClient, conn) -> N
     assert (c["monto"], c["plazo_meses"], c["cuota"]) == (5_000_000, 24, 249_621)  # server computes the cuota
     assert ana.get("/api/creditos").json() == [c]
     assert beto.get("/api/creditos").json() == []
-    desembolso = ana.get("/api/movimientos").json()
+    desembolso = ana.get("/api/movimientos").json()["items"]
     assert [(m["descripcion"], m["categoria"], m["monto"]) for m in desembolso] == [
         ("Desembolso crédito de libre inversión", "Créditos", 5_000_000)
     ]

@@ -1,7 +1,7 @@
 import psycopg
 import pytest
 
-from app import db
+from app.core import db
 
 
 def test_get_conn_reintenta_una_vez(monkeypatch) -> None:

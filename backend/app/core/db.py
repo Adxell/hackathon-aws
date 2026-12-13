@@ -2,8 +2,10 @@
 
 import os
 from collections.abc import Iterator
+from typing import Annotated
 
 import psycopg
+from fastapi import Depends
 from psycopg.rows import dict_row
 
 _conn: psycopg.Connection | None = None
@@ -47,3 +49,6 @@ def get_conn() -> Iterator[psycopg.Connection]:
             # First IAM-auth logins after the DB starts can exceed the timeout; one retry covers it.
             _conn = connect()
     yield _conn
+
+
+Conn = Annotated[psycopg.Connection, Depends(get_conn)]

@@ -14,8 +14,8 @@ from mcp.server.auth.settings import AuthSettings
 from mcp.server.mcpserver import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
 
-from app.db import get_conn
-from app.security import MCP_SCOPE, read_mcp_token
+from app.core.db import get_conn
+from app.core.security import MCP_SCOPE, read_mcp_token
 
 
 def _conn():
