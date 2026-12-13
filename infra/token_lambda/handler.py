@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import logging
 import os
+import re
 import uuid
 from datetime import timedelta
 from typing import Any
@@ -13,6 +14,30 @@ logger = logging.getLogger(__name__)
 logger.setLevel(logging.INFO)
 
 _cached_credentials: tuple[str, str] | None = None
+# Shape of the backend's assistant JWT; the MCP server verifies it, this only rejects junk.
+_MCP_TOKEN = re.compile(r"^[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+$")
+MCP_TOKEN_ATTRIBUTE = "bp.mcp_token"
+
+
+def _read_mcp_token(event: dict[str, Any]) -> str | None:
+    """Optional `mcp_token` from the JSON body; raises ValueError when present but malformed."""
+    raw = event.get("body") or ""
+    if event.get("isBase64Encoded"):
+        import base64
+
+        raw = base64.b64decode(raw).decode("utf-8", "replace")
+    if not raw.strip():
+        return None
+    try:
+        body = json.loads(raw)
+    except json.JSONDecodeError as exc:
+        raise ValueError("invalid json") from exc
+    token = body.get("mcp_token") if isinstance(body, dict) else None
+    if token is None:
+        return None
+    if not isinstance(token, str) or len(token) > 2048 or not _MCP_TOKEN.match(token):
+        raise ValueError("invalid mcp_token")
+    return token
 
 
 def _cors_headers() -> dict[str, str]:
@@ -50,12 +75,17 @@ def _get_livekit_credentials(ssm_client: Any | None = None) -> tuple[str, str]:
     return _cached_credentials
 
 
-def _mint_livekit_jwt(api_key: str, api_secret: str, identity: str, room: str) -> str:
+def _mint_livekit_jwt(
+    api_key: str, api_secret: str, identity: str, room: str, mcp_token: str | None = None
+) -> str:
     from livekit import api
 
+    # Only the agent reads this attribute; the browser cannot change it (no metadata-update grant).
+    attributes = {MCP_TOKEN_ATTRIBUTE: mcp_token} if mcp_token else {}
     return (
         api.AccessToken(api_key, api_secret)
         .with_identity(identity)
+        .with_attributes(attributes)
         .with_ttl(timedelta(minutes=30))
         .with_grants(
             api.VideoGrants(
@@ -90,10 +120,15 @@ def handler(event: dict[str, Any], context: Any) -> dict[str, Any]:
         }
 
     try:
+        mcp_token = _read_mcp_token(event)
+    except ValueError:
+        return {"statusCode": 400, "headers": headers, "body": json.dumps({"error": "Solicitud inválida."})}
+
+    try:
         api_key, api_secret = _get_livekit_credentials()
         identidad = f"usuario-{uuid.uuid4().hex[:8]}"
         sala = f"sala-{uuid.uuid4().hex[:8]}"
-        token = _mint_livekit_jwt(api_key, api_secret, identity=identidad, room=sala)
+        token = _mint_livekit_jwt(api_key, api_secret, identity=identidad, room=sala, mcp_token=mcp_token)
     except Exception:
         logger.exception("Failed to mint LiveKit access token")
         return {
