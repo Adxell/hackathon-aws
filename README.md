@@ -30,22 +30,24 @@ Aplicación web bancaria **ficticia** diseñada para el **Reto 3: Impacto Social
 2. Despliega la infraestructura base (por defecto `AgentDesiredCount=0` para $0 en Fargate):
    ```bash
    cp infra/samconfig.toml.example infra/samconfig.toml
-   cd infra && sam build && sam deploy
+   cd infra && sam build --use-container && sam deploy
    ```
 3. Carga el catálogo de guías en DynamoDB:
    ```bash
-   python3 data/seed_dynamodb.py --table Guias --region us-east-1
+   python3 data/seed_dynamodb.py --table Guias --region us-east-2
    ```
-4. Publica frontend y agente con los scripts incluidos:
+4. Publica el frontend:
    ```bash
    ./scripts/deploy-web.sh banco-puente
-   ./scripts/deploy-agent.sh banco-puente
    ```
-5. **Control de costos en vivo:** enciende Fargate justo antes de la demo y apágalo al terminar:
+5. **Agente de voz en LiveKit Cloud** (despliegue usado en la demo; `agent/livekit.toml` guarda el ID). El agente lee `Guias` con un usuario IAM de solo lectura (`dynamodb:Scan`/`GetItem`) cuyas claves van como secretos de LiveKit, nunca en git:
    ```bash
-   ./scripts/set-agent-count.sh 1 banco-puente   # encender para demo
-   ./scripts/set-agent-count.sh 0 banco-puente   # apagar al terminar ($0)
+   cd agent
+   lk agent deploy                 # publicar cambios
+   lk agent status && lk agent logs
+   lk agent update-secrets --secrets "CLAVE=valor"
    ```
+   *Alternativa en ECS Fargate:* pasa `AgentVpcId`/`AgentSubnetIds` en `sam deploy`, ejecuta `./scripts/deploy-agent.sh banco-puente` y enciende/apaga con `./scripts/set-agent-count.sh 1|0 banco-puente`.
 
 ## Verificación y pruebas
 
