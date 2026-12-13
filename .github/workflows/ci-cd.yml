@@ -91,8 +91,7 @@ jobs:
             --no-confirm-changeset --no-fail-on-empty-changeset \
             --parameter-overrides \
               "LiveKitUrl=${{ vars.LIVEKIT_URL }}" \
-              "AllowedOrigin=${{ vars.ALLOWED_ORIGIN }}" \
-              "AgentDesiredCount=0"
+              "AllowedOrigin=${{ vars.ALLOWED_ORIGIN }}"
 
       - name: Sync guides to DynamoDB
         run: |

@@ -6,4 +6,4 @@ resolve_s3 = true
 region = "us-east-2"
 capabilities = "CAPABILITY_IAM"
 confirm_changeset = true
-parameter_overrides = "LiveKitUrl=\"wss://your-project.livekit.cloud\" AllowedOrigin=\"*\" AgentDesiredCount=\"0\""
+parameter_overrides = "LiveKitUrl=\"wss://your-project.livekit.cloud\" AllowedOrigin=\"*\""
