@@ -165,6 +165,14 @@ class SamTemplateInvariantTests(unittest.TestCase):
             "WebOriginAccessControl:",
             "WebDistribution:",
             "WebBucketPolicy:",
+            "AgentRepository:",
+            "AgentCluster:",
+            "AgentLogGroup:",
+            "AgentExecutionRole:",
+            "AgentTaskRole:",
+            "AgentTaskDefinition:",
+            "AgentSecurityGroup:",
+            "AgentService:",
         ):
             self.assertIn(required_resource, tpl)
 
@@ -173,6 +181,11 @@ class SamTemplateInvariantTests(unittest.TestCase):
         self.assertIn("RetentionInDays: 7", tpl)
         self.assertIn("PriceClass: PriceClass_100", tpl)
         self.assertIn("BlockPublicAcls: true", tpl)
+        self.assertIn("AgentDesiredCount:\n    Type: Number\n    Default: 0", tpl)
+        self.assertIn("AssignPublicIp: ENABLED", tpl)
+        self.assertIn("dynamodb:GetItem", tpl)
+        self.assertIn("dynamodb:Scan", tpl)
+        self.assertNotIn("dynamodb:*", tpl)
         self.assertIn("parameter${SsmKeyPrefix}/api_key", tpl)
         self.assertIn("parameter${SsmKeyPrefix}/api_secret", tpl)
         self.assertNotIn("ssm:*", tpl)

@@ -1,19 +1,21 @@
 # Agente de Voz — Banco Puente
 
-Worker en Python (**LiveKit Agents 1.x**) conectado a **LiveKit Cloud** usando **LiveKit Inference** para voz en español (`deepgram/nova-3` STT + `cartesia/sonic-3` TTS) y tu **LLM OpenAI-compatible** (o el LLM de LiveKit Inference si no defines `MODELO_API_KEY`), leyendo las guías desde `data/guias.json` (en local) o DynamoDB (`Guias`).
+Worker en Python (**LiveKit Agents 1.x**) conectado a **LiveKit Cloud**. Por defecto corre en modo **realtime audio-a-audio** (`google/gemini-4-live` con voz `Aoede` a través de LiveKit Inference) para baja latencia, y conserva un modo **pipeline** (`deepgram/nova-3` + LLM OpenAI-compatible + `cartesia/sonic-3`) como respaldo. Lee los requisitos y pasos desde `data/guias.json` (en local) o DynamoDB (`Guias`).
 
 ## Variables necesarias (`.env`)
 
-Mínimas para probar en local con tu cuenta de LiveKit Cloud:
+Mínimas para ejecutar en local con LiveKit Cloud:
 
 - `LIVEKIT_URL` (`wss://<tu-proyecto>.livekit.cloud`)
 - `LIVEKIT_API_KEY`
 - `LIVEKIT_API_SECRET`
 - `GUIDES_LOCAL_PATH=/data/guias.json` (en Docker) o `../data/guias.json` (en local)
 
-Opcionales para usar tu propio modelo OpenAI-compatible:
+Opcionales:
 
-- `MODELO_URL`, `MODELO_NOMBRE`, `MODELO_API_KEY`
+- `AGENT_MODE=realtime` (por defecto) o `pipeline`
+- `LIVEKIT_REALTIME_MODEL=google/gemini-4-live`, `LIVEKIT_REALTIME_VOICE=Aoede`
+- `MODELO_URL`, `MODELO_NOMBRE`, `MODELO_API_KEY` (solo cuando `AGENT_MODE=pipeline`)
 
 ## Ejecutar en local con Docker (recomendado)
 
@@ -24,14 +26,14 @@ docker build -t banco-puente-agent ./agent
 docker run --rm --env-file .env \
   -v "$(pwd)/data:/data:ro" \
   -e GUIDES_LOCAL_PATH=/data/guias.json \
-  banco-puente-agent python -m src.main dev
+  banco-puente-agent python -m src.main start
 
 # Terminal 2: servidor local de tokens para web/ (sin desplegar AWS Lambda aún)
 docker run --rm --env-file .env -p 8787:8787 \
   banco-puente-agent python -m src.local_token_server
 ```
 
-Y en `web/.env.local` agrega `VITE_TOKEN_URL=http://localhost:8787/token` antes de correr `cd web && pnpm dev`.
+En `web/.env.local` define `VITE_TOKEN_URL=http://localhost:8787/token` y corre `cd web && pnpm dev`.
 
 ## Pruebas unitarias
 
