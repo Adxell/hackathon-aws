@@ -12,14 +12,28 @@ import {
 } from 'lucide-react'
 import { Tilt3DCard } from '@/components/bank/Tilt3DCard'
 import { buttonVariants } from '@/components/ui/button'
+import { useSesion } from '@/lib/sesion'
+import { cn } from '@/lib/utils'
+
+// One button pair for the hero: steps up on hover, presses on click (motion-safe only).
+const heroBoton =
+  'inline-flex min-h-12 items-center justify-center gap-2 rounded-full px-6 py-3 text-base font-semibold transition motion-safe:hover:-translate-y-0.5 motion-safe:active:translate-y-0 motion-safe:active:scale-[0.98]'
+
+const HERO_DATOS = [
+  { dato: 'Menos de 3 minutos', detalle: 'para abrir tu cuenta' },
+  { dato: '5 trámites guiados', detalle: 'cuenta, tarjeta, crédito y más' },
+  { dato: 'WCAG 2.2 AA', detalle: 'letra clara y teclado' },
+  { dato: 'Sin datos reales', detalle: 'todo es de prueba' },
+]
 
 const HomePage = () => {
+  const usuario = useSesion()
   return (
     <div className="bg-background">
-      {/* Full-viewport editorial hero mirroring the reference video's airy composition */}
+      {/* Hero: photo kept; copy names the product and buyer, and the real guided-step UI stands in for a mockup. */}
       <section
         aria-labelledby="hero-titulo"
-        className="relative isolate flex min-h-[100svh] flex-col justify-between overflow-hidden bg-secondary text-white"
+        className="relative isolate flex min-h-[100svh] flex-col overflow-hidden bg-secondary text-white"
       >
         <img
           src="/images/hero-editorial.jpg"
@@ -29,117 +43,91 @@ const HomePage = () => {
           fetchPriority="high"
           className="absolute inset-0 -z-20 h-full w-full object-cover object-[50%_18%]"
         />
-        {/* Light targeted scrims preserve the bright blue sky while ensuring WCAG AA text contrast */}
+        {/* Scrims darken only the text edges so the face stays bright and copy keeps AA contrast. */}
         <div
           aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-gradient-to-r from-[#0F172A]/65 via-transparent to-[#0F172A]/55"
+          className="absolute inset-0 -z-10 bg-gradient-to-r from-[#0F172A]/80 via-[#0F172A]/10 to-[#0F172A]/45"
         />
         <div
           aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-gradient-to-t from-[#0F172A]/70 via-transparent to-[#0F172A]/25"
+          className="absolute inset-0 -z-10 bg-gradient-to-t from-[#0F172A]/85 via-transparent to-[#0F172A]/30"
         />
+        {/* On phones the copy covers the photo, so it needs an even veil to stay readable. */}
+        <div aria-hidden="true" className="absolute inset-0 -z-10 bg-[#0F172A]/45 lg:hidden" />
 
-        <div className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 items-center gap-8 px-5 pt-28 pb-10 sm:px-8 lg:grid-cols-[1.05fr_auto_0.95fr] lg:px-12 lg:pt-24 lg:pb-12">
-          {/* Left column: bold editorial headline, single clean pill CTA, bottom proof */}
-          <div className="animate-hero-reveal flex h-full flex-col justify-between gap-10">
-            <div className="my-auto max-w-md space-y-4">
-              <h1
-                id="hero-titulo"
-                className="text-4xl font-bold leading-[1.04] tracking-[-0.03em] text-white drop-shadow-sm sm:text-5xl lg:text-[3.5rem]"
-              >
-                Un banco que sí se entiende.
-              </h1>
-              <p className="text-base font-medium text-white/95 drop-shadow-sm sm:text-lg">
-                Sin filas, sin letra pequeña y guiado paso a paso.
-              </p>
-              <div className="flex flex-wrap items-center gap-4 pt-2">
-                <Link
-                  to="/registro"
-                  className="inline-flex min-h-12 items-center justify-center gap-2 rounded-full bg-white px-6 py-3 text-base font-semibold text-secondary shadow-md transition-colors hover:bg-slate-100"
-                >
-                  Abrir cuenta gratis
+        <div className="mx-auto grid w-full max-w-[1440px] flex-1 grid-cols-1 items-center gap-10 px-5 pt-32 pb-10 sm:px-8 lg:grid-cols-[minmax(0,1fr)_340px] lg:px-12">
+          <div className="animate-hero-reveal max-w-xl space-y-6">
+            <p className="inline-flex items-center gap-2 rounded-full border border-white/30 bg-[#0F172A]/40 px-3.5 py-1 text-sm font-semibold text-white backdrop-blur-sm">
+              <ShieldCheck className="h-4 w-4 text-cyan-accent" aria-hidden="true" />
+              Banco ficticio de demostración
+            </p>
+            <h1
+              id="hero-titulo"
+              className="text-4xl font-bold leading-[1.04] tracking-[-0.03em] text-white sm:text-5xl lg:text-[3.75rem]"
+            >
+              La cuenta de ahorros que te guía paso a paso.
+            </h1>
+            <p className="max-w-lg text-lg leading-relaxed text-white/95">
+              Para quien prefiere hacer sus trámites con calma: un asistente de voz te muestra dónde tocar en
+              cada pantalla. Abres tu cuenta en menos de 3 minutos.
+            </p>
+            <div className="flex flex-wrap items-center gap-3 pt-1">
+              {usuario ? (
+                <Link to="/cuenta" className={cn(heroBoton, 'bg-white text-secondary hover:bg-slate-100')}>
+                  Ver mi resumen
                   <ArrowRight className="h-4 w-4" aria-hidden="true" />
                 </Link>
-                <Link
-                  to="/login"
-                  className="text-sm font-semibold text-white underline decoration-white/70 underline-offset-4 hover:text-cyan-accent"
-                >
-                  Entrar a mi cuenta
-                </Link>
-              </div>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-6 text-sm text-white/95">
-              <div>
-                <p className="flex items-center gap-1.5 text-base font-bold text-white">
-                  <Star className="h-4 w-4 fill-cyan-accent text-cyan-accent" aria-hidden="true" />
-                  WCAG 2.2 AA
-                </p>
-                <p className="text-xs text-white/85">Lectura clara y teclado</p>
-              </div>
-              <div>
-                <p className="flex items-center gap-1.5 text-base font-bold text-white">
-                  <ShieldCheck className="h-4 w-4 text-cyan-accent" aria-hidden="true" />
-                  100 % privado
-                </p>
-                <p className="text-xs text-white/85">Banco ficticio (demo)</p>
-              </div>
+              ) : (
+                <>
+                  <Link to="/registro" className={cn(heroBoton, 'bg-white text-secondary hover:bg-slate-100')}>
+                    Abrir mi cuenta
+                    <ArrowRight className="h-4 w-4" aria-hidden="true" />
+                  </Link>
+                  <Link to="/login" className={cn(heroBoton, 'border border-white/70 text-white hover:bg-white/10')}>
+                    Entrar a mi cuenta
+                  </Link>
+                </>
+              )}
             </div>
           </div>
 
-          {/* Center column: sleek vertical translucent phone frame with subtle 3D depth */}
-          <Tilt3DCard
-            maxTilt={7}
-            className="animate-hero-reveal-delay mx-auto hidden w-[300px] xl:w-[325px] lg:block"
+          {/* The product's own UI (the assistant guiding a step), not a generic phone mockup. */}
+          <div
+            role="img"
+            aria-label="Ejemplo del asistente: paso 2 de 5, escribe tu número de cédula en el campo resaltado"
+            className="animate-hero-reveal-delay hidden w-full rounded-2xl border border-white/20 bg-[#0F172A]/80 p-5 shadow-2xl backdrop-blur-md lg:block"
           >
-            <div
-              aria-label="Vista previa de cuenta de demostración"
-              className="flex h-[64vh] max-h-[540px] min-h-[430px] w-full flex-col justify-end rounded-[2.4rem] border-[1.5px] border-white/80 p-5 shadow-2xl [transform-style:preserve-3d]"
-            >
-              <div className="space-y-3 text-center [transform:translateZ(24px)]">
-                <p className="text-base font-semibold tracking-wide text-white drop-shadow">
-                  Cuenta Puente
-                </p>
-                <div className="rounded-2xl border border-white/35 bg-[#0F172A]/45 px-5 py-4 backdrop-blur-md">
-                  <p className="text-xs font-medium text-white/90">Disponible</p>
-                  <p className="mt-0.5 text-3xl font-bold tracking-tight tabular-nums text-white">
-                    $ 2.450.000
-                  </p>
-                </div>
-                <p className="text-[11px] font-medium text-white/90">
-                  Sin cuota • Banco ficticio de demostración
-                </p>
-              </div>
+            <div className="flex items-center justify-between text-sm">
+              <span className="flex items-center gap-2 font-semibold text-white">
+                <span className="h-2.5 w-2.5 rounded-full bg-cyan-accent" />
+                Asistente Puente
+              </span>
+              <span className="text-white/85">Paso 2 de 5</span>
             </div>
-          </Tilt3DCard>
-
-          {/* Right column: left-aligned editorial thumbnail, short copy, link, bottom stat */}
-          <div className="animate-hero-reveal-delay flex h-full flex-col justify-between gap-8 lg:pl-10">
-            <div className="my-auto max-w-[260px] space-y-3 lg:ml-auto">
-              <img
-                src="/images/bento-certificates.jpg"
-                alt="Familia revisando sus trámites bancarios en el celular"
-                width={400}
-                height={300}
-                className="h-24 w-28 rounded-xl border border-white/40 object-cover shadow-lg"
-              />
-              <p className="text-sm font-medium leading-relaxed text-white drop-shadow-sm">
-                Abre tu cuenta o descarga tus certificados en PDF en menos de 3 minutos, acompañado
-                paso a paso.
-              </p>
-              <a
-                href="#bento-tramites"
-                className="inline-block text-sm font-bold text-white underline decoration-white/75 underline-offset-4 hover:text-cyan-accent"
-              >
-                Ver trámites rápidos
-              </a>
+            <div className="mt-3 h-1.5 rounded-full bg-white/15">
+              <div className="h-full w-2/5 rounded-full bg-cyan-accent" />
             </div>
-
-            <div className="text-white lg:ml-auto lg:w-[260px]">
-              <p className="text-xl font-bold tracking-tight text-white">5 trámites guiados</p>
-              <p className="text-xs text-white/85">En lenguaje claro y sencillo</p>
+            <p className="mt-4 rounded-xl bg-white/10 px-4 py-3 text-base leading-snug text-white">
+              Escribe tu número de cédula en el campo resaltado. Yo te espero.
+            </p>
+            <div className="mt-4 rounded-xl bg-white p-3 text-secondary ring-4 ring-cyan-accent/70">
+              <span className="block text-sm font-semibold">Número de cédula</span>
+              <span className="mt-1 block rounded-md border border-slate-300 px-3 py-2 font-mono text-slate-600">
+                •••• ••••
+              </span>
             </div>
           </div>
+        </div>
+
+        <div className="mx-auto w-full max-w-[1440px] px-5 pb-10 sm:px-8 lg:px-12">
+          <ul className="animate-hero-reveal-delay grid grid-cols-2 gap-x-6 gap-y-5 border-t border-white/25 pt-6 lg:grid-cols-4">
+            {HERO_DATOS.map(({ dato, detalle }) => (
+              <li key={dato}>
+                <p className="text-lg font-bold text-white">{dato}</p>
+                <p className="text-base text-white/90">{detalle}</p>
+              </li>
+            ))}
+          </ul>
         </div>
       </section>
 
