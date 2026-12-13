@@ -58,7 +58,8 @@ Aplicación web bancaria **ficticia** diseñada para el **Reto 3: Impacto Social
 - Crear el rol (una sola vez):
   ```bash
   aws iam create-open-id-connect-provider --url https://token.actions.githubusercontent.com --client-id-list sts.amazonaws.com
-  # trust: sub = repo:Adxell/hackathon-aws:environment:production, aud = sts.amazonaws.com
+  # trust: aud = sts.amazonaws.com, sub = repo:Adxell@90437102/hackathon-aws@1493326763:environment:production
+  # (el repo usa "immutable subject": gh api repos/Adxell/hackathon-aws/actions/oidc/customization/sub)
   aws iam create-role --role-name banco-puente-github-deploy --assume-role-policy-document file://trust.json
   aws iam attach-role-policy --role-name banco-puente-github-deploy --policy-arn arn:aws:iam::aws:policy/AdministratorAccess
   ```
