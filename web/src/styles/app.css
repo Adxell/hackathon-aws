@@ -150,3 +150,124 @@
   animation: voice-wave 0.9s ease-in-out infinite;
   transform-origin: center;
 }
+
+/* Mobile voice aura: wobbling gradient ring; colors follow the dock glow (blue user / orange assistant). */
+.voice-aura {
+  --aura-a: #94a3b8;
+  --aura-b: #64748b;
+  --aura-c: #cbd5e1;
+  --aura-speed: 14s;
+  --aura-opacity: 0.45;
+  position: relative;
+  aspect-ratio: 1;
+  opacity: var(--aura-opacity);
+  transition: opacity 0.5s ease;
+}
+
+.voice-aura[data-state='listening'] {
+  --aura-a: #3b82f6;
+  --aura-b: #06b6d4;
+  --aura-c: #6366f1;
+  --aura-speed: 10s;
+  --aura-opacity: 0.8;
+}
+
+.voice-aura[data-state='user'] {
+  --aura-a: #3b82f6;
+  --aura-b: #38bdf8;
+  --aura-c: #6366f1;
+  --aura-speed: 4s;
+  --aura-opacity: 1;
+}
+
+.voice-aura[data-state='speaking'] {
+  --aura-a: #f97316;
+  --aura-b: #fbbf24;
+  --aura-c: #fb7185;
+  --aura-speed: 3.5s;
+  --aura-opacity: 1;
+}
+
+.voice-aura__ring,
+.voice-aura__glow {
+  position: absolute;
+  inset: 0;
+  border-radius: 50%;
+  border: 5px solid transparent;
+  background: conic-gradient(from 0deg, var(--aura-a), var(--aura-b), var(--aura-c), var(--aura-a)) border-box;
+  /* Gradient-border trick: keep only the border box, so each layer is a ring that wobbles with border-radius. */
+  -webkit-mask:
+    linear-gradient(#000 0 0) padding-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  mix-blend-mode: screen;
+  animation: aura-morph var(--aura-speed) linear infinite;
+}
+
+.voice-aura__ring {
+  filter: blur(0.6px);
+}
+
+.voice-aura__ring--2 {
+  inset: 5%;
+  border-width: 3px;
+  filter: blur(1.5px);
+  animation-name: aura-morph-alt;
+  animation-duration: calc(var(--aura-speed) * 1.3);
+  animation-direction: reverse;
+}
+
+.voice-aura__ring--3 {
+  inset: -4%;
+  border-width: 2px;
+  opacity: 0.75;
+  animation-name: aura-morph-alt;
+  animation-duration: calc(var(--aura-speed) * 0.85);
+}
+
+.voice-aura__glow {
+  inset: -2%;
+  border-width: 16px;
+  filter: blur(14px);
+  opacity: 0.55;
+}
+
+@keyframes aura-morph {
+  0% {
+    transform: rotate(0deg) scale(1);
+    border-radius: 42% 58% 55% 45% / 56% 44% 58% 42%;
+  }
+  25% {
+    border-radius: 58% 42% 44% 56% / 43% 58% 42% 57%;
+  }
+  50% {
+    transform: rotate(180deg) scale(1.05);
+    border-radius: 45% 55% 60% 40% / 58% 46% 54% 44%;
+  }
+  75% {
+    border-radius: 56% 44% 42% 58% / 44% 57% 45% 56%;
+  }
+  100% {
+    transform: rotate(360deg) scale(1);
+    border-radius: 42% 58% 55% 45% / 56% 44% 58% 42%;
+  }
+}
+
+@keyframes aura-morph-alt {
+  0% {
+    transform: rotate(40deg) scale(0.98);
+    border-radius: 57% 43% 46% 54% / 44% 59% 41% 56%;
+  }
+  33% {
+    border-radius: 44% 56% 58% 42% / 58% 42% 57% 43%;
+  }
+  66% {
+    transform: rotate(160deg) scale(1.03);
+    border-radius: 52% 48% 41% 59% / 46% 55% 45% 54%;
+  }
+  100% {
+    transform: rotate(400deg) scale(0.98);
+    border-radius: 57% 43% 46% 54% / 44% 59% 41% 56%;
+  }
+}
