@@ -4,8 +4,8 @@ import { formatCOP } from '@/lib/format'
 import { cn } from '@/lib/utils'
 
 // Geometry shared with .wallet-* in app.css: each raised card sits FAN_STEP px above the one in front.
-const FAN_STEP = 44
-const FAN_BASE = 40
+const FAN_STEP = 36
+const FAN_BASE = 28
 
 const esOro = (t: Tarjeta) => t.nombre.toLowerCase().includes('oro')
 
@@ -39,8 +39,8 @@ export const TarjetasWallet = ({ tarjetas }: { tarjetas: Tarjeta[] }) => {
 
   return (
     <div className="grid justify-items-center gap-5">
-      {/* Reserves room above the wallet for the raised fan, so it never covers the heading. */}
-      <div style={{ paddingTop: (n - 1) * FAN_STEP + FAN_BASE }}>
+      {/* Room for the fan is reserved only on touch screens, where it stays open (see .wallet-espacio). */}
+      <div className="wallet-espacio" style={{ '--reserva': `${(n - 1) * FAN_STEP + FAN_BASE}px` } as React.CSSProperties}>
         <div
           role="group"
           aria-label="Tu billetera: elige una tarjeta para ver sus detalles"

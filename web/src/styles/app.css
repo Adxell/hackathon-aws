@@ -302,15 +302,20 @@
 
 .wallet:hover .wallet-card,
 .wallet:focus-within .wallet-card {
-  transform: translateY(calc(-60px - (var(--n) - 1 - var(--i)) * 44px))
+  transform: translateY(calc(-48px - (var(--n) - 1 - var(--i)) * 36px))
     rotate(calc((var(--i) - (var(--n) - 1) / 2) * -2deg));
   transition-delay: calc((var(--n) - 1 - var(--i)) * 40ms);
 }
 
-/* Touch screens have no hover: keep the fan open so every card can be tapped. */
+/* Touch screens have no hover: keep the fan open so every card can be tapped, with room above it.
+   With a mouse the fan only rises while hovered, over the heading, so no blank space is reserved. */
 @media (hover: none) {
+  .wallet-espacio {
+    padding-top: var(--reserva);
+  }
+
   .wallet .wallet-card {
-    transform: translateY(calc(-60px - (var(--n) - 1 - var(--i)) * 44px))
+    transform: translateY(calc(-48px - (var(--n) - 1 - var(--i)) * 36px))
       rotate(calc((var(--i) - (var(--n) - 1) / 2) * -2deg));
   }
 }
