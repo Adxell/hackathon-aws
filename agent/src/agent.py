@@ -15,11 +15,28 @@ from .rpc_logic import build_requirements_result, validate_route
 logger = logging.getLogger(__name__)
 
 
-def _find_user_identity(room: Any) -> str | None:
+def find_user_identity(room: Any) -> str | None:
     participants = getattr(room, "remote_participants", None)
     if not participants:
         return None
     return next(iter(participants), None)
+
+
+async def send_guide_step_rpc(room: Any, payload: dict[str, Any]) -> str:
+    """Sends the `guiar_paso` RPC payload to the connected user participant."""
+    usuario = find_user_identity(room)
+    if not usuario:
+        return "sin_usuario"
+    try:
+        return await room.local_participant.perform_rpc(
+            destination_identity=usuario,
+            method="guiar_paso",
+            payload=json.dumps(payload, ensure_ascii=False),
+            response_timeout=8.0,
+        )
+    except Exception:
+        logger.exception("RPC guiar_paso failed for %s step %s", payload.get("proceso"), payload.get("paso"))
+        return "error"
 
 
 class AsistenteBanco(Agent):
@@ -50,34 +67,25 @@ class AsistenteBanco(Agent):
                 "Usa listar_procesos o consultar_requisitos para verificar."
             )
 
-        usuario = _find_user_identity(self.room)
-        if not usuario:
+        result = await send_guide_step_rpc(self.room, payload)
+        if result == "sin_usuario":
             return "No hay ningún usuario conectado en la sala todavía."
-
-        try:
-            result = await self.room.local_participant.perform_rpc(
-                destination_identity=usuario,
-                method="guiar_paso",
-                payload=json.dumps(payload, ensure_ascii=False),
-                response_timeout=8.0,
-            )
-        except Exception:
-            logger.exception("RPC guiar_paso failed for %s step %s", proceso, numero_paso)
-            return (
-                f"No pude resaltar el elemento en pantalla, pero indica en voz alta: {payload['texto']}"
-            )
-
+        if result == "error":
+            return f"No pude resaltar en pantalla, pero indica en una frase: {payload['texto']}"
         if result == "otra_pagina":
             return (
-                f"La persona está en otra página; se mostró un botón para ir a {payload['pagina']}. "
-                f"Invítala a tocar 'Ir a esta página' o pregúntale si desea que la lleves tú."
+                f"La persona está en otra página; apareció el botón para ir a {payload['pagina']}. "
+                "Invítala en una frase corta a tocar 'Ir a esta página' o pregúntale si la llevas tú."
             )
         if result == "no_encontrado":
             return (
                 f"El elemento '{payload['elemento']}' aún no aparece en pantalla. "
-                f"Pide a la persona completar el paso previo o revisar la pantalla actual."
+                "Pide en una frase completar el paso anterior."
             )
-        return f"Resaltado en pantalla (paso {payload['paso']} de {payload['total_pasos']}): {payload['texto']}. Espera a que la persona lo complete."
+        return (
+            f"OK. Resaltado paso {payload['paso']} de {payload['total_pasos']} ({proceso}): "
+            f"{payload['texto']}. Di solo esa instrucción en una frase corta."
+        )
 
     @function_tool()
     async def ir_a_pagina(self, ctx: RunContext, ruta: str) -> str:
@@ -86,7 +94,7 @@ class AsistenteBanco(Agent):
         if not valid:
             return f"La ruta '{ruta}' no es una página válida de Banco Puente."
 
-        usuario = _find_user_identity(self.room)
+        usuario = find_user_identity(self.room)
         if not usuario:
             return "No hay ningún usuario conectado en la sala todavía."
 
@@ -102,3 +110,23 @@ class AsistenteBanco(Agent):
             return f"No pude cambiar de página automáticamente. Pide a la persona ir a {valid}."
 
         return f"Navegación enviada a {valid}."
+
+    @function_tool()
+    async def cerrar_asistente(self, ctx: RunContext) -> str:
+        """Cierra el panel del asistente cuando la persona terminó y dice que no necesita más ayuda."""
+        usuario = find_user_identity(self.room)
+        if not usuario:
+            return "No hay ningún usuario conectado en la sala."
+
+        try:
+            await self.room.local_participant.perform_rpc(
+                destination_identity=usuario,
+                method="cerrar_asistente",
+                payload="{}",
+                response_timeout=5.0,
+            )
+        except Exception:
+            logger.exception("RPC cerrar_asistente failed")
+            return "No pude cerrar el panel automáticamente. Dile que puede cerrarlo con la X arriba a la derecha."
+
+        return "OK. El panel se cerrará al terminar tu despedida. Di una sola frase breve y amable de despedida."

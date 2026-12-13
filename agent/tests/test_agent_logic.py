@@ -13,12 +13,14 @@ REPO_ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(REPO_ROOT / "agent"))
 
 from src.guides_repo import GuidesRepository  # noqa: E402
+from src.local_token_server import build_token_response  # noqa: E402
 from src.prompts import SYSTEM_INSTRUCTIONS  # noqa: E402
 from src.rpc_logic import (  # noqa: E402
-    build_outside_action_instruction,
+    build_outside_action_speech,
+    build_repeat_speech,
     build_requirements_result,
-    build_step_completed_instruction,
-    build_step_help_instruction,
+    build_simpler_help_prompt,
+    build_step_completed_speech,
     parse_client_step_event,
     validate_route,
 )
@@ -120,30 +122,52 @@ class RpcLogicAndPrivacyTests(unittest.TestCase):
         self.assertIsNone(parse_client_step_event(json.dumps({"proceso": "iniciar_sesion", "paso": True})))
 
     def test_step_completed_adds_privacy_reminder_before_password_and_finishes_on_last_step(self) -> None:
-        before_password = build_step_completed_instruction(self.repo, "iniciar_sesion", 2)
-        self.assertIn("guiar_paso('iniciar_sesion', 3)", before_password)
-        self.assertIn("no diga", before_password.lower())
+        before_password = build_step_completed_speech(self.repo, "iniciar_sesion", 2)
+        self.assertIn("Paso 3:", before_password)
+        self.assertIn("nunca decirlo en voz alta", before_password.lower())
 
-        last_step = build_step_completed_instruction(self.repo, "iniciar_sesion", 4)
-        self.assertIn("último paso", last_step.lower())
-        self.assertNotIn("guiar_paso", last_step)
+        wrong_page = build_step_completed_speech(
+            self.repo, "iniciar_sesion", 1, rpc_result="otra_pagina"
+        )
+        self.assertIn("Ir a esta página", wrong_page)
+
+        last_step = build_step_completed_speech(self.repo, "iniciar_sesion", 4)
+        self.assertIn("terminaste", last_step.lower())
 
     def test_outside_action_and_help_prompts_reference_current_step_text(self) -> None:
-        outside = build_outside_action_instruction(self.repo, "descargar_certificados", 2)
+        outside = build_outside_action_speech(self.repo, "descargar_certificados", 2)
         self.assertIn("certificado", outside.lower())
 
-        simpler = build_step_help_instruction(self.repo, "mas_facil", "descargar_certificados", 2)
-        self.assertIn("más simples", simpler.lower())
+        user_input, simpler = build_simpler_help_prompt(self.repo, "descargar_certificados", 2)
+        self.assertTrue(user_input)
+        self.assertIn("cotidianas", simpler.lower())
 
-        repeat = build_step_help_instruction(self.repo, "repetir", "descargar_certificados", 2)
-        self.assertIn("repite despacio", repeat.lower())
+        repeat = build_repeat_speech(self.repo, "descargar_certificados", 2)
+        self.assertIn("te repito", repeat.lower())
 
     def test_system_instructions_enforce_privacy_and_fictional_bank_rules(self) -> None:
         lowered = SYSTEM_INSTRUCTIONS.lower()
         self.assertIn("ficticio", lowered)
         self.assertIn("consultar_requisitos", lowered)
         self.assertIn("guiar_paso", lowered)
+        self.assertIn("cerrar_asistente", lowered)
         self.assertIn("nunca lo diga en voz alta", lowered)
+
+    def test_local_token_server_validates_env_and_mints_room_payload(self) -> None:
+        with self.assertRaises(RuntimeError):
+            build_token_response(api_key="", api_secret="sec", livekit_url="wss://demo.livekit.cloud")
+        with self.assertRaises(RuntimeError):
+            build_token_response(api_key="key", api_secret="sec", livekit_url="https://invalid")
+
+        payload = build_token_response(
+            api_key="APIkey",
+            api_secret="APIsec",
+            livekit_url="wss://demo.livekit.cloud",
+            jwt_builder=lambda k, s, identity, room: f"jwt:{identity}:{room}",
+        )
+        self.assertEqual(payload["url"], "wss://demo.livekit.cloud")
+        self.assertTrue(payload["sala"].startswith("sala-"))
+        self.assertTrue(payload["token"].startswith("jwt:usuario-"))
 
 
 if __name__ == "__main__":

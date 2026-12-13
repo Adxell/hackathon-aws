@@ -19,11 +19,19 @@ Opcionales para usar tu propio modelo OpenAI-compatible:
 
 ```bash
 docker build -t banco-puente-agent ./agent
+
+# Terminal 1: agente de voz
 docker run --rm --env-file .env \
   -v "$(pwd)/data:/data:ro" \
   -e GUIDES_LOCAL_PATH=/data/guias.json \
   banco-puente-agent python -m src.main dev
+
+# Terminal 2: servidor local de tokens para web/ (sin desplegar AWS Lambda aún)
+docker run --rm --env-file .env -p 8787:8787 \
+  banco-puente-agent python -m src.local_token_server
 ```
+
+Y en `web/.env.local` agrega `VITE_TOKEN_URL=http://localhost:8787/token` antes de correr `cd web && pnpm dev`.
 
 ## Pruebas unitarias
 

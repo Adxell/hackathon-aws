@@ -1,7 +1,14 @@
 import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { vi } from 'vitest'
+import { AssistantPanel } from '@/components/assistant/AssistantPanel'
 import { parseGuideStepPayload, toStepCompletedPayload } from '@/lib/guide-protocol'
+import {
+  fetchLiveKitToken,
+  LiveKitAssistantSession,
+  type LiveKitSessionCallbacks,
+} from '@/lib/livekit-session'
 import { respondInLocalDemo } from '@/lib/local-demo'
 import { routeTree } from '@/routeTree.gen'
 
@@ -57,6 +64,36 @@ describe('guide protocol and local demo simulator', () => {
     expect(certFlow.step?.proceso).toBe('descargar_certificados')
     expect(certFlow.step?.paso).toBe(1)
   })
+
+  it('validates LiveKit token endpoint responses and handles errors cleanly', async () => {
+    const okFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({
+        token: 'jwt-demo',
+        sala: 'sala-1234',
+        url: 'wss://demo.livekit.cloud',
+      }),
+    })
+    const result = await fetchLiveKitToken('http://localhost:8787/token', okFetch as typeof fetch)
+    expect(result).toEqual({
+      token: 'jwt-demo',
+      sala: 'sala-1234',
+      url: 'wss://demo.livekit.cloud',
+    })
+
+    const badUrlFetch = vi.fn().mockResolvedValue({
+      ok: true,
+      json: async () => ({ token: 'jwt-demo', url: 'https://not-ws.example.com' }),
+    })
+    await expect(
+      fetchLiveKitToken('http://localhost:8787/token', badUrlFetch as typeof fetch),
+    ).rejects.toThrow(/inválida/i)
+
+    const errorFetch = vi.fn().mockResolvedValue({ ok: false, status: 500 })
+    await expect(
+      fetchLiveKitToken('http://localhost:8787/token', errorFetch as typeof fetch),
+    ).rejects.toThrow(/500/)
+  })
 })
 
 describe('AssistantPanel and Spotlight guided flow', () => {
@@ -64,14 +101,15 @@ describe('AssistantPanel and Spotlight guided flow', () => {
     const user = userEvent.setup()
     renderApp('/')
 
-    // Open slide-over assistant from floating help button
+    // Open slide-over assistant from floating help button (without quick-guide chip bar)
     await user.click(await screen.findByRole('button', { name: /abrir asistente puente/i }))
     const aside = screen.getByRole('complementary', { name: /asistente puente/i })
     expect(aside).toBeInTheDocument()
+    expect(within(aside).queryByText(/guías paso a paso/i)).not.toBeInTheDocument()
 
-    // Start "Iniciar sesión" process
-    const stepCard = within(aside).getByRole('region', { name: /paso actual/i })
-    await user.click(within(aside).getByRole('button', { name: /iniciar sesión/i }))
+    // Start "Iniciar sesión" process via chat
+    await user.type(within(aside).getByLabelText(/escribir mensaje/i), 'Quiero iniciar sesión{Enter}')
+    const stepCard = await within(aside).findByRole('region', { name: /paso actual/i })
     expect(within(stepCard).getByText(/paso 1 de 4/i)).toBeInTheDocument()
 
     // Step 1 focuses `inicio-ingresar` and completes on click -> navigates to /login
@@ -113,5 +151,222 @@ describe('AssistantPanel and Spotlight guided flow', () => {
     await waitFor(() => {
       expect(screen.getByRole('heading', { name: /un banco que sí se entiende/i })).toBeInTheDocument()
     })
+  })
+
+  it('advances typing steps with Enter without premature submit and via the callout continue button', async () => {
+    const user = userEvent.setup()
+    const rectSpy = vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({
+      x: 20,
+      y: 20,
+      left: 20,
+      top: 20,
+      right: 320,
+      bottom: 64,
+      width: 300,
+      height: 44,
+      toJSON: () => ({}),
+    })
+
+    try {
+      renderApp('/creditos/solicitar')
+      await user.click(await screen.findByRole('button', { name: /abrir asistente puente/i }))
+      const aside = screen.getByRole('complementary', { name: /asistente puente/i })
+
+      // Start credit guide via chat and navigate to Step 1
+      await user.type(
+        within(aside).getByLabelText(/escribir mensaje/i),
+        'Quiero solicitar crédito de libre inversión{Enter}',
+      )
+      const stepCard = await within(aside).findByRole('region', { name: /paso actual/i })
+      // Step 1 is on '/', navigate back via step card or trigger Step 2 directly via clicking home CTA
+      await user.click(within(stepCard).getByRole('button', { name: /ir a esta página/i }))
+      const creditBtn = await waitFor(() => {
+        const el = document.querySelector<HTMLElement>('[data-guia="inicio-creditos"]')
+        if (!el) throw new Error('missing inicio-creditos')
+        return el
+      })
+      await user.click(creditBtn)
+
+      await waitFor(() => expect(within(stepCard).getByText(/paso 2 de 5/i)).toBeInTheDocument())
+      const montoInput = await screen.findByLabelText(/¿cuánto dinero necesitas\?/i)
+
+      // Clicking "Listo, siguiente" while empty shows an inline warning instead of advancing
+      const continueBtn = await screen.findByRole('button', { name: /listo, siguiente/i })
+      await user.click(continueBtn)
+      expect(await screen.findByText(/primero escribe un dato/i)).toBeInTheDocument()
+      expect(within(stepCard).getByText(/paso 2 de 5/i)).toBeInTheDocument()
+
+      // Typing an amount and clicking "Listo, siguiente" advances to Step 3 cleanly
+      await user.type(montoInput, '4000000')
+      await user.click(continueBtn)
+      await waitFor(() => expect(within(stepCard).getByText(/paso 3 de 5/i)).toBeInTheDocument())
+      expect(screen.queryByText(/elige en cuántos meses quieres pagarlo/i)).not.toBeInTheDocument()
+
+      // Selecting a term on Step 3 advances to Step 4, and pressing Enter advances without premature submit
+      await user.click(screen.getByRole('combobox', { name: /plazo para pagar/i }))
+      await user.click(screen.getByRole('option', { name: /24 meses/i }))
+      await waitFor(() => expect(within(stepCard).getByText(/paso 4 de 5/i)).toBeInTheDocument())
+
+      const ingresosInput = screen.getByLabelText(/ingresos mensuales aproximados/i)
+      await user.type(ingresosInput, '2500000{Enter}')
+      await waitFor(() => expect(within(stepCard).getByText(/paso 5 de 5/i)).toBeInTheDocument())
+      expect(screen.getByRole('button', { name: /enviar solicitud de crédito/i })).toBeInTheDocument()
+    } finally {
+      rectSpy.mockRestore()
+    }
+  })
+
+  it('closes the assistant panel when the user says they do not need anything else', async () => {
+    const user = userEvent.setup()
+    renderApp('/')
+
+    await user.click(await screen.findByRole('button', { name: /abrir asistente puente/i }))
+    const aside = screen.getByRole('complementary', { name: /asistente puente/i })
+
+    await user.type(
+      within(aside).getByLabelText(/escribir mensaje/i),
+      'No gracias, ya terminé{Enter}',
+    )
+
+    await waitFor(
+      () => {
+        expect(screen.queryByRole('complementary', { name: /asistente puente/i })).not.toBeInTheDocument()
+      },
+      { timeout: 2500 },
+    )
+    expect(screen.getByRole('button', { name: /abrir asistente puente/i })).toBeInTheDocument()
+  })
+
+  it('shows live user speech in blue while speaking and switches to orange when assistant speaks', async () => {
+    let capturedCallbacks: LiveKitSessionCallbacks | null = null
+    const connectSpy = vi
+      .spyOn(LiveKitAssistantSession.prototype, 'connect')
+      .mockImplementation(async function (this: LiveKitAssistantSession) {
+        capturedCallbacks = (this as unknown as { callbacks: LiveKitSessionCallbacks }).callbacks
+        capturedCallbacks.onStatusChange('listening')
+      })
+    const micSpy = vi.spyOn(LiveKitAssistantSession.prototype, 'isMicEnabled').mockReturnValue(true)
+    const disconnectSpy = vi
+      .spyOn(LiveKitAssistantSession.prototype, 'disconnect')
+      .mockResolvedValue()
+
+    try {
+      const router = createRouter({
+        routeTree,
+        history: createMemoryHistory({ initialEntries: ['/'] }),
+      })
+      render(
+        <RouterProvider
+          router={router}
+          InnerWrap={({ children }) => (
+            <>
+              {children}
+              <AssistantPanel open onOpenChange={vi.fn()} tokenUrl="http://localhost:8787/token" />
+            </>
+          )}
+        />,
+      )
+
+      await waitFor(() => expect(capturedCallbacks).not.toBeNull())
+      const dock = await screen.findByTestId('voice-dock')
+
+      // User starts speaking -> live interim words appear in blue state
+      act(() => {
+        capturedCallbacks!.onStatusChange('user_speaking')
+        capturedCallbacks!.onTranscript({
+          segmentId: 'seg-user-1',
+          role: 'user',
+          text: 'hola, ¿me puedes...',
+          isFinal: false,
+        })
+      })
+      expect(dock).toHaveAttribute('data-voice-state', 'user_speaking')
+      expect(screen.getByTestId('voice-live-text')).toHaveTextContent('hola, ¿me puedes...')
+
+      // User finishes speaking -> finalized bubble moves to chat log
+      act(() => {
+        capturedCallbacks!.onTranscript({
+          segmentId: 'seg-user-1',
+          role: 'user',
+          text: 'hola, ¿me puedes ayudar?',
+          isFinal: true,
+        })
+      })
+      expect(screen.getByText('hola, ¿me puedes ayudar?')).toBeInTheDocument()
+
+      // Assistant starts speaking -> dock shifts to orange state
+      act(() => {
+        capturedCallbacks!.onStatusChange('speaking')
+      })
+      expect(dock).toHaveAttribute('data-voice-state', 'speaking')
+      expect(screen.getByTestId('voice-live-text')).toHaveTextContent(/está hablando/i)
+    } finally {
+      connectSpy.mockRestore()
+      micSpy.mockRestore()
+      disconnectSpy.mockRestore()
+    }
+  })
+
+  it('auto-closes in live mode after user says "No, eso sería todo." once goodbye finishes speaking', async () => {
+    let capturedCallbacks: LiveKitSessionCallbacks | null = null
+    const onOpenChange = vi.fn()
+    const connectSpy = vi
+      .spyOn(LiveKitAssistantSession.prototype, 'connect')
+      .mockImplementation(async function (this: LiveKitAssistantSession) {
+        capturedCallbacks = (this as unknown as { callbacks: LiveKitSessionCallbacks }).callbacks
+        capturedCallbacks.onStatusChange('listening')
+      })
+    const micSpy = vi.spyOn(LiveKitAssistantSession.prototype, 'isMicEnabled').mockReturnValue(true)
+    const disconnectSpy = vi
+      .spyOn(LiveKitAssistantSession.prototype, 'disconnect')
+      .mockResolvedValue()
+
+    try {
+      const router = createRouter({
+        routeTree,
+        history: createMemoryHistory({
+          initialEntries: ['/confirmacion?tramite=credito_libre_inversion&ref=CRD-9477'],
+        }),
+      })
+      render(
+        <RouterProvider
+          router={router}
+          InnerWrap={({ children }) => (
+            <>
+              {children}
+              <AssistantPanel
+                open
+                onOpenChange={onOpenChange}
+                tokenUrl="http://localhost:8787/token"
+              />
+            </>
+          )}
+        />,
+      )
+
+      await waitFor(() => expect(capturedCallbacks).not.toBeNull())
+
+      // User says "No, eso sería todo." without the LLM calling cerrar_asistente()
+      act(() => {
+        capturedCallbacks!.onTranscript({
+          segmentId: 'seg-farewell',
+          role: 'user',
+          text: 'No, eso sería todo.',
+          isFinal: true,
+        })
+        capturedCallbacks!.onStatusChange('speaking')
+      })
+      expect(onOpenChange).not.toHaveBeenCalled()
+
+      // Assistant finishes speaking its goodbye -> panel closes cleanly
+      act(() => {
+        capturedCallbacks!.onStatusChange('listening')
+      })
+      await waitFor(() => expect(onOpenChange).toHaveBeenCalledWith(false), { timeout: 2000 })
+    } finally {
+      connectSpy.mockRestore()
+      micSpy.mockRestore()
+      disconnectSpy.mockRestore()
+    }
   })
 })
