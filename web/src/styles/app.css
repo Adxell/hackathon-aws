@@ -1,3 +1,5 @@
+/* The dealt pairing (Figtree + DM Mono); url imports must come first. */
+@import url("https://fonts.googleapis.com/css2?family=Figtree:wght@400..700&family=DM+Mono:wght@400;500&display=swap");
 @import "tailwindcss";
 
 @theme inline {
@@ -26,43 +28,51 @@
 }
 
 :root {
-  /* Neobanco / Fintech Moderna palette */
-  --background: #ffffff;
-  --foreground: #0f172a;
-  --card: #f1f5f9;
-  --card-foreground: #0f172a;
-  /* Vibrant indigo: 6.29:1 contrast with white text (WCAG AA) */
-  --primary: #4f46e5;
+  /* tasteskill deal (software / fintech): palette cool-grey-cobalt, Figtree + DM Mono, radius sharp,
+     buttons pill. One neutral ground, one near-black ink, one cobalt accent (hue 267, never violet). */
+  --background: #eef0f3;
+  --foreground: #0b0c0e;
+  --card: #ffffff;
+  --card-foreground: #0b0c0e;
+  /* cobalt: 8.15:1 with white text, 7.14:1 on the ground */
+  --primary: #1f2de6;
   --primary-foreground: #ffffff;
-  /* Midnight navy: 17.85:1 contrast with white text (WCAG AAA) */
-  --secondary: #0f172a;
-  --secondary-foreground: #ffffff;
-  /* Electric cyan accent (used on dark surfaces / badges with #0F172A ink = 8.1:1) */
-  --cyan-accent: #06b6d4;
-  --accent: #e2e8f0;
-  --accent-foreground: #0f172a;
-  --muted: #f1f5f9;
-  /* #64748B passes WCAG AA on #FFFFFF (4.76:1); #475569 ensures >= 6.5:1 on #F1F5F9 cards */
-  --text-secondary: #64748b;
-  --muted-foreground: #475569;
+  /* the inverse ground (dark bands, the hero's float card): ink #eef0f3 on it is 17:1 */
+  --secondary: #0b0c0e;
+  --secondary-foreground: #eef0f3;
+  /* one accent only: on dark grounds use the inverse ink, cobalt is 2.4:1 there */
+  --cyan-accent: #1f2de6;
+  --accent: #e2e5ea;
+  --accent-foreground: #0b0c0e;
+  --muted: #e2e5ea;
+  /* grey text people read: 7:1 or more on the ground, white and the surface (tasteskill system.md, Type) */
+  --text-secondary: #454a54;
+  --muted-foreground: #454a54;
   --destructive: #b91c1c;
   --destructive-foreground: #ffffff;
-  --border: #e2e8f0;
-  --input: #cbd5e1;
-  --ring: #4f46e5;
-  --radius: 0.625rem;
+  /* hairline: the ink at ~13% */
+  --border: #d3d6db;
+  /* field edges 3:1 on the ground (WCAG 1.4.11) */
+  --input: #858a92;
+  --ring: #1f2de6;
+  /* sharp radius set: 4 / 6 / 8 */
+  --radius: 8px;
+  --font-display: "Figtree", system-ui, sans-serif;
+  --font-mono: "DM Mono", ui-monospace, monospace;
 }
 
 @layer base {
   html {
     font-size: 16px;
     scroll-behavior: smooth;
+    /* A focused control never lands under the fixed 72px header. */
+    scroll-padding-top: 88px;
   }
 
   body {
     background-color: var(--background);
     color: var(--foreground);
-    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    font-family: var(--font-display);
     font-size: 18px;
     line-height: 1.55;
     -webkit-font-smoothing: antialiased;
@@ -71,6 +81,14 @@
   *:focus-visible {
     outline: 3px solid var(--ring);
     outline-offset: 3px;
+  }
+
+  /* Headlines at weight 500 with tight tracking (the dealt pairing), never bold-and-big. */
+  h1,
+  h2,
+  h3 {
+    font-weight: 500;
+    letter-spacing: -0.025em;
   }
 
   @media (prefers-reduced-motion: reduce) {
@@ -274,14 +292,14 @@
 
 /* Wallet: cards rest in the pocket and fan upward on hover/keyboard focus (TarjetasWallet.tsx). */
 .wallet-back {
-  background: linear-gradient(160deg, #1e1b4b, #0f172a);
+  background: linear-gradient(160deg, #23262c, #0b0c0e);
   box-shadow: 0 18px 40px -18px rgb(15 23 42 / 0.6);
 }
 
 .wallet-pocket {
   z-index: 10;
   pointer-events: none;
-  background: linear-gradient(170deg, #312e81 0%, #1e1b4b 55%, #0f172a 100%);
+  background: linear-gradient(170deg, #2b2f36 0%, #17191d 55%, #0b0c0e 100%);
   box-shadow: 0 -6px 16px -8px rgb(0 0 0 / 0.55);
 }
 
@@ -324,4 +342,40 @@
   .wallet-card {
     transition: none;
   }
+}
+
+/* tasteskill layout (layout-v4.md): one .wrap for header, sections and footer (gutters 24 / 48 / 80, max 1280)
+   and sections of exactly one screen at desktop, padded 120 above and 72 below (96 / 48 on a phone). */
+.wrap {
+  width: min(100% - 48px, 1280px);
+  margin-inline: auto;
+}
+@media (min-width: 640px) {
+  .wrap {
+    width: min(100% - 96px, 1280px);
+  }
+}
+@media (min-width: 1024px) {
+  .wrap {
+    width: min(100% - 160px, 1280px);
+  }
+}
+.pantalla {
+  min-height: 100svh;
+  padding-block: 96px 48px;
+}
+@media (min-width: 1024px) {
+  .pantalla {
+    padding-block: 120px 72px;
+  }
+}
+
+/* The hero float card's dot breathes every 2.4 s (the split hero's one motion); still under reduced motion. */
+@keyframes respira {
+  50% {
+    opacity: 0.35;
+  }
+}
+.punto-vivo {
+  animation: respira 2.4s ease-in-out infinite;
 }

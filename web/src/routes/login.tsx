@@ -141,7 +141,7 @@ const LoginPage = () => {
           <span className="text-text-secondary">¿Aún no tienes cuenta?</span>
           <Link
             to="/registro"
-            className="font-medium text-primary underline underline-offset-4 hover:text-[#4338ca]"
+            className="font-medium text-primary underline underline-offset-4 hover:text-[#1823b8]"
           >
             Abrir cuenta gratis
           </Link>

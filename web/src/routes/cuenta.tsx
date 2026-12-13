@@ -14,7 +14,7 @@ import { conSesion, setSesion } from '@/lib/sesion'
 const fechaFormatter = new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeZone: 'UTC' })
 
 const StatTile = ({ label, value, detail }: { label: string; value: string; detail: string }) => (
-  <div className="rounded-2xl border border-border bg-white p-4">
+  <div className="rounded-lg border border-border bg-white p-4">
     <p className="text-sm text-muted-foreground">{label}</p>
     <p className="mt-1 text-2xl font-bold text-foreground [overflow-wrap:anywhere]">{value}</p>
     <p className="mt-1 text-sm text-muted-foreground">{detail}</p>
@@ -83,10 +83,10 @@ const CuentaPage = () => {
             <h2 id="resumen-titulo" className="sr-only">
               Resumen
             </h2>
-            <div className="flex flex-col justify-center rounded-2xl bg-secondary p-6 text-white">
-              <p className="text-base text-slate-200">Saldo disponible</p>
+            <div className="flex flex-col justify-center rounded-lg bg-foreground p-6 text-background">
+              <p className="text-base text-background/85">Saldo disponible</p>
               <p className="mt-1 text-5xl font-bold tracking-tight [overflow-wrap:anywhere]">{formatCOP(resumen.saldo)}</p>
-              <p className="mt-2 text-sm text-slate-200">Cuenta de ahorros · datos de prueba</p>
+              <p className="mt-2 text-sm text-background/85">Cuenta de ahorros · datos de prueba</p>
             </div>
             <div className="grid gap-4 sm:grid-cols-3">
               <StatTile label="Ingresos" value={`+${formatCOP(resumen.ingresos)}`} detail="Últimos 30 días" />
@@ -178,7 +178,7 @@ const CuentaPage = () => {
               ) : (
                 <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                   {creditos.map((c) => (
-                    <li key={c.id} className="rounded-2xl border border-border p-4">
+                    <li key={c.id} className="rounded-lg border border-border p-4">
                       <h3 className="font-semibold text-foreground">Crédito de {formatCOP(c.monto)}</h3>
                       <p className="mt-2 text-sm text-muted-foreground">Cuota mensual</p>
                       <p className="text-2xl font-bold text-foreground">{formatCOP(c.cuota)}</p>

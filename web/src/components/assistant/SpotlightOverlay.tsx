@@ -175,7 +175,7 @@ export const SpotlightOverlay = ({
       {/* Four dim panels around the cutout keep the highlighted control natively clickable. */}
       <div
         aria-hidden="true"
-        className="fixed bg-[#0F172A]/55 transition-all duration-150"
+        className="fixed bg-foreground/55 transition-all duration-150"
         style={{
           left: zoneRect.left,
           top: zoneRect.top,
@@ -185,7 +185,7 @@ export const SpotlightOverlay = ({
       />
       <div
         aria-hidden="true"
-        className="fixed bg-[#0F172A]/55 transition-all duration-150"
+        className="fixed bg-foreground/55 transition-all duration-150"
         style={{
           left: zoneRect.left,
           top: tBottom,
@@ -195,7 +195,7 @@ export const SpotlightOverlay = ({
       />
       <div
         aria-hidden="true"
-        className="fixed bg-[#0F172A]/55 transition-all duration-150"
+        className="fixed bg-foreground/55 transition-all duration-150"
         style={{
           left: zoneRect.left,
           top: targetRect.top,
@@ -205,7 +205,7 @@ export const SpotlightOverlay = ({
       />
       <div
         aria-hidden="true"
-        className="fixed bg-[#0F172A]/55 transition-all duration-150"
+        className="fixed bg-foreground/55 transition-all duration-150"
         style={{
           left: tRight,
           top: targetRect.top,
@@ -218,7 +218,7 @@ export const SpotlightOverlay = ({
       <div
         aria-hidden="true"
         data-testid="spotlight-ring"
-        className="spotlight-ring fixed rounded-xl transition-all duration-150"
+        className="spotlight-ring fixed rounded-lg transition-all duration-150"
         style={{
           left: targetRect.left,
           top: targetRect.top,
@@ -230,13 +230,13 @@ export const SpotlightOverlay = ({
       {/* Callout bubble repeating the instruction next to the element */}
       <div
         data-testid="spotlight-callout"
-        className="pointer-events-auto fixed max-w-[310px] rounded-2xl border-2 border-[#F59E0B] bg-secondary px-4 py-3 text-sm font-medium text-white shadow-2xl"
+        className="pointer-events-auto fixed max-w-[310px] rounded-lg border-2 border-background bg-foreground px-4 py-3 text-base font-medium text-background"
         style={{ left: tooltipLeft, top: tooltipTop }}
       >
-        <p className="text-[11px] font-bold uppercase tracking-wider text-cyan-accent">
+        <p className="text-sm font-medium text-background/85">
           Paso {step.paso} de {step.total_pasos}
         </p>
-        <p className="mt-1 leading-snug text-white">{step.texto}</p>
+        <p className="mt-1 leading-snug text-background">{step.texto}</p>
         {step.accion === 'escribir' ? (
           <div className="mt-2.5 flex flex-wrap items-center gap-2">
             <button
@@ -246,12 +246,12 @@ export const SpotlightOverlay = ({
                 event.preventDefault()
               }}
               onClick={handleContinueTypingStep}
-              className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[#06B6D4] px-3.5 py-1.5 text-xs font-bold text-[#0F172A] shadow-sm transition-colors hover:bg-[#22d3ee] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+              className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full bg-background px-3.5 py-1.5 text-sm font-medium text-foreground transition-colors hover:bg-background/90 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-background"
             >
               {step.paso < step.total_pasos ? 'Listo, siguiente' : 'Listo, terminar'}
               <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
             </button>
-            <span className="text-[11px] text-slate-300">o presiona Enter</span>
+            <span className="text-sm text-background/80">o presiona Enter</span>
           </div>
         ) : null}
         {inputHint ? (

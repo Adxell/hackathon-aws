@@ -3,22 +3,23 @@ import type * as React from 'react'
 import { cn } from '@/lib/utils'
 
 export const buttonVariants = cva(
-  'inline-flex shrink-0 items-center justify-center gap-2 rounded-md text-sm font-medium whitespace-nowrap transition-all cursor-pointer outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-50',
+  // One button pair (pill): no shadow; steps up on hover and presses on click, motion-safe only.
+  'inline-flex shrink-0 items-center justify-center gap-2 rounded-full text-base font-medium whitespace-nowrap transition cursor-pointer focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring disabled:pointer-events-none disabled:opacity-50 motion-safe:hover:-translate-y-px motion-safe:active:translate-y-0 motion-safe:active:scale-[0.98]',
   {
     variants: {
       variant: {
-        default: 'bg-primary text-primary-foreground shadow-xs hover:bg-[#4338ca]',
-        secondary: 'bg-secondary text-secondary-foreground shadow-xs hover:bg-[#1e293b]',
-        accent: 'bg-cyan-accent text-secondary font-semibold shadow-xs hover:bg-[#22d3ee]',
-        outline:
-          'border border-input bg-background text-secondary shadow-xs hover:bg-card hover:text-secondary',
-        ghost: 'text-foreground hover:bg-card',
-        destructive: 'bg-destructive text-destructive-foreground shadow-xs hover:bg-[#991b1b]',
+        default: 'bg-primary text-primary-foreground hover:bg-[#1823b8]',
+        // The pill look's secondary is tonal: the ink at 8% on the ground.
+        secondary: 'bg-foreground/8 text-foreground hover:bg-foreground/14',
+        accent: 'bg-primary text-primary-foreground hover:bg-[#1823b8]',
+        outline: 'bg-foreground/8 text-foreground hover:bg-foreground/14',
+        ghost: 'text-foreground hover:bg-foreground/8',
+        destructive: 'bg-destructive text-destructive-foreground hover:bg-[#991b1b]',
       },
       size: {
-        default: 'min-h-11 px-4 py-2 text-sm',
-        lg: 'min-h-11 px-6 py-2.5 text-base font-semibold',
-        sm: 'min-h-11 px-3.5 py-2 text-sm',
+        default: 'min-h-11 px-6 py-2',
+        lg: 'min-h-12 px-6 py-2.5',
+        sm: 'min-h-11 px-4 py-2',
       },
     },
     defaultVariants: {

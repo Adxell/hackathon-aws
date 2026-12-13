@@ -530,11 +530,11 @@ export const AssistantPanel = ({ open, onOpenChange, tokenUrl }: AssistantPanelP
           type="button"
           onClick={() => onOpenChange(true)}
           aria-label="Abrir Asistente Puente: ¿Te ayudo?"
-          className="fixed right-5 bottom-5 z-40 inline-flex min-h-14 cursor-pointer items-center gap-2.5 rounded-full bg-primary px-6 py-3.5 text-base font-bold text-white shadow-2xl ring-4 ring-primary/20 transition-transform hover:scale-[1.03] hover:bg-[#4338ca] focus-visible:ring-4 focus-visible:ring-cyan-accent"
+          className="fixed right-5 bottom-5 z-40 inline-flex min-h-14 cursor-pointer items-center gap-2.5 rounded-full bg-primary px-6 py-3.5 text-base font-medium text-white transition-transform motion-safe:hover:-translate-y-px hover:bg-[#1823b8] focus-visible:outline-3 focus-visible:outline-offset-2 focus-visible:outline-ring"
         >
           <span className="relative flex h-3 w-3" aria-hidden="true">
-            <span className="absolute inline-flex h-full w-full rounded-full bg-cyan-accent opacity-75" />
-            <span className="relative inline-flex h-3 w-3 rounded-full bg-cyan-accent" />
+            <span className="absolute inline-flex h-full w-full rounded-full bg-background opacity-75" />
+            <span className="relative inline-flex h-3 w-3 rounded-full bg-background" />
           </span>
           <MessageSquareHeart className="h-5 w-5" aria-hidden="true" />
           ¿Te ayudo?
@@ -547,7 +547,7 @@ export const AssistantPanel = ({ open, onOpenChange, tokenUrl }: AssistantPanelP
             // Live voice: only a floating aura in the corner (header, chat and dock are hidden).
             isLiveMode
               ? 'right-3 bottom-3 items-end lg:right-6 lg:bottom-6'
-              : 'right-0 bottom-0 left-0 h-[44svh] rounded-t-3xl border-t-2 border-border bg-background shadow-2xl lg:top-0 lg:left-auto lg:h-[100dvh] lg:w-[34vw] lg:min-w-[360px] lg:max-w-[460px] lg:rounded-none lg:border-t-0 lg:border-l',
+              : 'right-0 bottom-0 left-0 h-[44svh] rounded-t-3xl border-t-2 border-border bg-background lg:top-0 lg:left-auto lg:h-[100dvh] lg:w-[34vw] lg:min-w-[360px] lg:max-w-[460px] lg:rounded-none lg:border-t-0 lg:border-l',
           )}
         >
           {/* Panel header */}
@@ -565,12 +565,12 @@ export const AssistantPanel = ({ open, onOpenChange, tokenUrl }: AssistantPanelP
                 <h2 className="text-base font-bold leading-tight text-white">Asistente Puente</h2>
                 <p
                   className={cn(
-                    'text-xs font-medium transition-colors duration-300',
+                    'text-sm font-medium transition-colors duration-300',
                     isAgentSpeaking
-                      ? 'text-orange-300'
+                      ? 'text-background/85'
                       : isUserSpeaking
-                        ? 'text-sky-300'
-                        : 'text-cyan-accent',
+                        ? 'text-background/85'
+                        : 'text-background',
                   )}
                   role="status"
                   aria-live="polite"
@@ -589,10 +589,10 @@ export const AssistantPanel = ({ open, onOpenChange, tokenUrl }: AssistantPanelP
                     voiceReadout ? 'Silenciar lectura en voz alta' : 'Activar lectura en voz alta'
                   }
                   aria-pressed={voiceReadout}
-                  className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-slate-200 hover:bg-white/10 hover:text-white"
+                  className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-background/85 hover:bg-background/10 hover:text-background"
                 >
                   {voiceReadout ? (
-                    <Volume2 className="h-4 w-4 text-cyan-accent" aria-hidden="true" />
+                    <Volume2 className="h-4 w-4 text-background" aria-hidden="true" />
                   ) : (
                     <VolumeX className="h-4 w-4" aria-hidden="true" />
                   )}
@@ -602,7 +602,7 @@ export const AssistantPanel = ({ open, onOpenChange, tokenUrl }: AssistantPanelP
                 type="button"
                 onClick={() => onOpenChange(false)}
                 aria-label="Cerrar panel del asistente"
-                className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-slate-200 hover:bg-white/10 hover:text-white"
+                className="inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full text-background/85 hover:bg-background/10 hover:text-background"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -612,7 +612,7 @@ export const AssistantPanel = ({ open, onOpenChange, tokenUrl }: AssistantPanelP
           {statusDetail ? (
             <div
               role="alert"
-              className="mb-2 flex max-w-[min(28rem,calc(100vw-1.5rem))] items-center justify-between gap-2 rounded-xl border border-border bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-950"
+              className="mb-2 flex max-w-[min(28rem,calc(100vw-1.5rem))] items-center justify-between gap-2 rounded-lg border border-border bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-950"
             >
               <span>{statusDetail}</span>
               {status === 'error' ? (
@@ -659,7 +659,7 @@ export const AssistantPanel = ({ open, onOpenChange, tokenUrl }: AssistantPanelP
                   className="h-1.5 w-full overflow-hidden rounded-full bg-border"
                 >
                   <div
-                    className="h-full rounded-full bg-gradient-to-r from-[#4F46E5] to-[#06B6D4] transition-all duration-300"
+                    className="h-full rounded-full bg-primary transition-all duration-300"
                     style={{ width: `${progressPercent}%` }}
                   />
                 </div>
@@ -705,13 +705,13 @@ export const AssistantPanel = ({ open, onOpenChange, tokenUrl }: AssistantPanelP
                 onClick={() => void handleSpeakButton()}
                 aria-pressed={micEnabled}
                 aria-label={micEnabled ? 'Silenciar micrófono del asistente' : 'Activar micrófono del asistente'}
-                className="relative block cursor-pointer rounded-full bg-secondary/85 p-3 shadow-2xl backdrop-blur-sm disabled:cursor-wait"
+                className="relative block cursor-pointer rounded-full bg-secondary/85 p-3 disabled:cursor-wait"
               >
                 <VoiceAura state={micEnabled ? auraState : 'idle'} className="h-28 lg:h-32" />
                 {!micEnabled ? (
                   <MicOff
                     aria-hidden="true"
-                    className="absolute top-1/2 left-1/2 h-6 w-6 -translate-x-1/2 -translate-y-1/2 text-slate-200"
+                    className="absolute top-1/2 left-1/2 h-6 w-6 -translate-x-1/2 -translate-y-1/2 text-background/85"
                   />
                 ) : null}
               </button>
@@ -719,7 +719,7 @@ export const AssistantPanel = ({ open, onOpenChange, tokenUrl }: AssistantPanelP
                 type="button"
                 onClick={() => onOpenChange(false)}
                 aria-label="Cerrar asistente"
-                className="absolute top-0 right-0 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-secondary text-white shadow-lg"
+                className="absolute top-0 right-0 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-secondary text-white"
               >
                 <X className="h-5 w-5" aria-hidden="true" />
               </button>
@@ -760,7 +760,7 @@ export const AssistantPanel = ({ open, onOpenChange, tokenUrl }: AssistantPanelP
                 </span>
                 <div
                   className={cn(
-                    'max-w-[88%] whitespace-pre-line rounded-2xl px-3.5 py-2.5 text-sm leading-relaxed shadow-xs',
+                    'max-w-[88%] whitespace-pre-line rounded-lg px-3.5 py-2.5 text-sm leading-relaxed',
                     msg.role === 'user'
                       ? 'rounded-br-sm bg-primary text-white'
                       : 'rounded-bl-sm border border-border bg-card text-secondary',
@@ -803,14 +803,14 @@ export const AssistantPanel = ({ open, onOpenChange, tokenUrl }: AssistantPanelP
               <div
                 aria-live="polite"
                 className={cn(
-                  'mb-2.5 flex min-h-9 items-center gap-2.5 rounded-2xl border px-3.5 py-2 text-sm transition-all duration-300',
+                  'mb-2.5 flex min-h-9 items-center gap-2.5 rounded-lg border px-3.5 py-2 text-sm transition-all duration-300',
                   isAgentSpeaking
-                    ? 'border-orange-400/75 bg-orange-950/45 text-orange-100 shadow-[0_0_24px_-6px_rgba(249,115,22,0.65)]'
+                    ? 'border-background/70 bg-background/10 text-background'
                     : isUserSpeaking
-                      ? 'border-sky-400/80 bg-blue-950/55 text-sky-50 shadow-[0_0_24px_-6px_rgba(59,130,246,0.7)]'
+                      ? 'border-background bg-background/15 text-background'
                       : isBlueAmbient
-                        ? 'border-sky-400/35 bg-white/5 text-sky-200'
-                        : 'border-white/15 bg-white/5 text-slate-300',
+                        ? 'border-background/50 bg-background/5 text-background'
+                        : 'border-background/20 bg-background/5 text-background/85',
                 )}
               >
                 {isAgentSpeaking || isUserSpeaking ? (
@@ -818,21 +818,21 @@ export const AssistantPanel = ({ open, onOpenChange, tokenUrl }: AssistantPanelP
                     <span
                       className={cn(
                         'animate-voice-wave h-3 w-1 rounded-full',
-                        isAgentSpeaking ? 'bg-orange-400' : 'bg-sky-400',
+                        isAgentSpeaking ? 'bg-background/60' : 'bg-background',
                       )}
                       style={{ animationDelay: '0ms' }}
                     />
                     <span
                       className={cn(
                         'animate-voice-wave h-4 w-1 rounded-full',
-                        isAgentSpeaking ? 'bg-orange-300' : 'bg-sky-300',
+                        isAgentSpeaking ? 'bg-background/40' : 'bg-background/80',
                       )}
                       style={{ animationDelay: '160ms' }}
                     />
                     <span
                       className={cn(
                         'animate-voice-wave h-2.5 w-1 rounded-full',
-                        isAgentSpeaking ? 'bg-orange-400' : 'bg-sky-400',
+                        isAgentSpeaking ? 'bg-background/60' : 'bg-background',
                       )}
                       style={{ animationDelay: '320ms' }}
                     />
@@ -843,10 +843,10 @@ export const AssistantPanel = ({ open, onOpenChange, tokenUrl }: AssistantPanelP
                     className={cn(
                       'h-2 w-2 shrink-0 rounded-full',
                       status === 'thinking'
-                        ? 'bg-sky-400'
+                        ? 'bg-background'
                         : isBlueAmbient
-                          ? 'bg-sky-400/80'
-                          : 'bg-slate-400',
+                          ? 'bg-background/80'
+                          : 'bg-background/50',
                     )}
                   />
                 )}
@@ -870,13 +870,13 @@ export const AssistantPanel = ({ open, onOpenChange, tokenUrl }: AssistantPanelP
             <form
               action={handleSendMessage}
               className={cn(
-                'flex items-center gap-2 rounded-2xl border bg-[#162033] p-1.5 transition-all duration-300',
+                'flex items-center gap-2 rounded-lg border bg-background/10 p-1.5 transition-all duration-300',
                 isAgentSpeaking
-                  ? 'border-orange-400/70 shadow-[0_0_22px_-6px_rgba(249,115,22,0.55)]'
+                  ? 'border-background/70'
                   : isUserSpeaking
-                    ? 'border-sky-400/80 shadow-[0_0_22px_-6px_rgba(59,130,246,0.65)]'
+                    ? 'border-background'
                     : isBlueAmbient
-                      ? 'border-sky-400/40'
+                      ? 'border-background/50'
                       : 'border-white/15',
               )}
             >
@@ -894,12 +894,12 @@ export const AssistantPanel = ({ open, onOpenChange, tokenUrl }: AssistantPanelP
                 }
                 title={isLiveMode && micEnabled ? 'Silenciar micrófono' : 'Hablar por voz'}
                 className={cn(
-                  'inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-xl px-3 text-xs font-bold transition-colors disabled:opacity-50',
+                  'inline-flex h-10 shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-lg px-3 text-xs font-bold transition-colors disabled:opacity-50',
                   isLiveMode && micEnabled
                     ? isAgentSpeaking
-                      ? 'bg-orange-500/20 text-orange-200 hover:bg-orange-500/30'
-                      : 'bg-sky-500/20 text-sky-200 hover:bg-sky-500/30'
-                    : 'bg-primary text-white hover:bg-[#4338ca]',
+                      ? 'bg-background/10 text-background hover:bg-background/20'
+                      : 'bg-background/15 text-background hover:bg-background/25'
+                    : 'bg-primary text-white hover:bg-[#1823b8]',
                 )}
               >
                 {isLiveMode && micEnabled ? (
@@ -932,7 +932,7 @@ export const AssistantPanel = ({ open, onOpenChange, tokenUrl }: AssistantPanelP
                       : 'Escribir mensaje...'
                 }
                 autoComplete="off"
-                className="h-10 border-0 bg-transparent px-2 text-sm text-white shadow-none placeholder:text-slate-300 focus-visible:ring-0"
+                className="h-10 border-0 bg-transparent px-2 text-sm text-white shadow-none placeholder:text-background/70 focus-visible:ring-0"
               />
 
               <Button
@@ -940,10 +940,7 @@ export const AssistantPanel = ({ open, onOpenChange, tokenUrl }: AssistantPanelP
                 size="sm"
                 aria-label="Enviar mensaje"
                 className={cn(
-                  'h-10 shrink-0 rounded-xl px-3.5 text-white',
-                  isAgentSpeaking
-                    ? 'bg-orange-500 hover:bg-orange-600'
-                    : 'bg-primary hover:bg-[#4338ca]',
+                  'h-10 shrink-0 rounded-lg bg-primary px-3.5 text-white hover:bg-[#1823b8]',
                 )}
               >
                 <Send className="h-4 w-4" aria-hidden="true" />

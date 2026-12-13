@@ -4,7 +4,7 @@ import appCss from '@/styles/app.css?url'
 
 const RootDocument = () => {
   return (
-    <html lang="es">
+    <html lang="es" className="m-enter" data-type="software" data-radius="sharp" data-buttons="pill">
       <head>
         <HeadContent />
       </head>
@@ -23,7 +23,10 @@ export const Route = createRootRoute({
     meta: [
       { charSet: 'utf-8' },
       { name: 'viewport', content: 'width=device-width, initial-scale=1' },
-      { title: 'Banco Puente — Banca en línea accesible' },
+      { title: 'Banco Puente: cuenta de ahorros guiada paso a paso' },
+      { name: 'page-type', content: 'software' },
+      { name: 'site-kind', content: 'software' },
+      { name: 'theme-color', content: '#eef0f3' },
       {
         name: 'description',
         content:

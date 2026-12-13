@@ -6,7 +6,7 @@ export const Card = ({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
     <div
       data-slot="card"
       className={cn(
-        'flex flex-col gap-6 rounded-xl border border-border bg-background py-6 text-foreground shadow-xs',
+        'flex flex-col gap-6 rounded-lg border border-border bg-background py-6 text-foreground',
         className,
       )}
       {...props}

@@ -34,3 +34,7 @@ Thumbs.db
 
 # LiveKit Cloud agent config (project/agent IDs); CI passes --id from vars.LIVEKIT_AGENT_ID
 livekit.toml
+
+# taste-skill: gate state and history are local; the waivers are part of the design record.
+web/.taste-skill/*
+!web/.taste-skill/waivers.json

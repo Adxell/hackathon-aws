@@ -2,7 +2,6 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { CheckCircle2, CreditCard, FileUp, ShieldCheck } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Field, FieldDescription, FieldError } from '@/components/bank/FieldError'
-import { Tilt3DCard } from '@/components/bank/Tilt3DCard'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { CurrencyInput } from '@/components/ui/currency-input'
@@ -82,43 +81,17 @@ const SolicitarTarjetaPage = () => {
   }
 
   return (
-    <div className="bg-background">
-      <section
-        aria-labelledby="tarjetas-hero-titulo"
-        className="relative isolate overflow-hidden bg-secondary pt-28 pb-14 text-white lg:pt-28 lg:pb-16"
-      >
-        <img
-          src="/images/bento-account.jpg"
-          alt=""
-          aria-hidden="true"
-          width={1200}
-          height={1600}
-          className="absolute inset-0 -z-20 h-full w-full object-cover object-[50%_28%] opacity-35"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-gradient-to-r from-[#0F172A]/95 via-[#0F172A]/80 to-[#0F172A]/75"
-        />
+    <div>
+      {/* Page head on the ground: a label, the h1 and one line (no photograph under words, no scrim). */}
+      <div className="mb-10 max-w-3xl">
+        <p className="text-sm font-medium text-muted-foreground">Tarjeta de crédito Puente</p>
+        <h1 id="tarjetas-hero-titulo" className="mt-3 text-[clamp(34px,2.4vw+24px,56px)] leading-[1.05] tracking-[-0.03em]">
+          Solicitar tarjeta de crédito
+        </h1>
+        <p className="mt-4 text-xl text-muted-foreground">Completa estos tres datos sencillos. Sin cuota de manejo los primeros 6 meses (solicitud ficticia de demostración).</p>
+      </div>
 
-        <div className="mx-auto max-w-[1280px] px-5 sm:px-8">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-cyan-accent/15 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-cyan-accent">
-            <CreditCard className="h-3.5 w-3.5" aria-hidden="true" />
-            Tarjeta de crédito Puente
-          </span>
-          <h1
-            id="tarjetas-hero-titulo"
-            className="mt-4 max-w-2xl text-3xl font-extrabold leading-[1.08] tracking-[-0.03em] text-white sm:text-5xl"
-          >
-            Solicitar tarjeta de crédito
-          </h1>
-          <p className="mt-3 max-w-xl text-base text-slate-200 sm:text-lg">
-            Completa estos tres datos sencillos. Sin cuota de manejo los primeros 6 meses (solicitud
-            ficticia de demostración).
-          </p>
-        </div>
-      </section>
-
-      <div className="mx-auto grid max-w-[1280px] grid-cols-1 gap-6 px-5 py-10 sm:px-8 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <Card className="lg:col-span-7">
           <CardHeader>
             <CardTitle>Datos de tu solicitud</CardTitle>
@@ -205,7 +178,7 @@ const SolicitarTarjetaPage = () => {
                   }}
                   aria-invalid={Boolean(errors.documento)}
                   aria-describedby={errors.documento ? 'tarjeta-documento-error' : undefined}
-                  className="block w-full cursor-pointer rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground shadow-xs outline-none file:mr-3 file:rounded-md file:border-0 file:bg-card file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-secondary hover:file:bg-accent focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/35"
+                  className="block w-full cursor-pointer rounded-md border border-input bg-background px-3 py-2 text-sm text-foreground outline-none file:mr-3 file:rounded-md file:border-0 file:bg-card file:px-3 file:py-1.5 file:text-sm file:font-medium file:text-secondary hover:file:bg-accent focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/35"
                 />
 
                 <div className="flex flex-wrap items-center gap-3 pt-1">
@@ -242,46 +215,37 @@ const SolicitarTarjetaPage = () => {
           </CardContent>
         </Card>
 
-        <aside className="flex flex-col justify-between gap-6 rounded-2xl bg-secondary p-7 text-white sm:p-8 lg:col-span-5">
+        <aside className="flex flex-col justify-between gap-6 rounded-lg bg-foreground p-7 text-background sm:p-8 lg:col-span-5">
           <div className="space-y-5">
-            <Tilt3DCard maxTilt={15}>
-              <img
-                src="/images/card-credit.jpg"
-                alt="Ilustración 3D interactiva de la Tarjeta de crédito Puente"
-                width={1600}
-                height={900}
-                className="aspect-video w-full rounded-xl border border-white/20 object-cover shadow-2xl"
-              />
-            </Tilt3DCard>
             <div className="space-y-2">
-              <h2 className="text-xl font-semibold tracking-tight text-white">Requisitos claros</h2>
-              <p className="text-sm text-slate-200">
+              <h2 className="text-xl font-medium text-background">Requisitos claros</h2>
+              <p className="text-sm text-background/85">
                 Antes de llenar tus datos, revisa lo que necesitas para esta tarjeta de
                 demostración:
               </p>
             </div>
-            <ul className="space-y-2.5 text-sm text-slate-100 sm:text-base">
+            <ul className="space-y-2.5 text-sm text-background/85 sm:text-base">
               <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-cyan-accent" aria-hidden="true" />
+                <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-background" aria-hidden="true" />
                 Ser mayor de 18 años
               </li>
               <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-cyan-accent" aria-hidden="true" />
+                <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-background" aria-hidden="true" />
                 Cédula de ciudadanía vigente
               </li>
               <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-cyan-accent" aria-hidden="true" />
+                <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-background" aria-hidden="true" />
                 Ingresos mensuales desde $1.000.000 (valor de ejemplo)
               </li>
               <li className="flex items-start gap-2.5">
-                <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-cyan-accent" aria-hidden="true" />
+                <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-background" aria-hidden="true" />
                 Foto o copia de tu documento de identidad
               </li>
             </ul>
           </div>
 
-          <p className="flex items-center gap-2 border-t border-white/15 pt-5 text-xs text-slate-300">
-            <ShieldCheck className="h-4 w-4 shrink-0 text-cyan-accent" aria-hidden="true" />
+          <p className="flex items-center gap-2 border-t border-background/20 pt-5 text-sm text-background/85">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-background" aria-hidden="true" />
             Banco Puente es una entidad ficticia para demostración.
           </p>
         </aside>
