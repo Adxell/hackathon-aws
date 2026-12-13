@@ -33,6 +33,9 @@ const fakeBackend = ({ claveValida, sesion = false }: { claveValida: string; ses
           if (clave !== claveValida) return json(401, { detail: 'Cédula o contraseña incorrecta.' })
           logueado = true
           return json(200, usuario)
+        case '/api/auth/salir':
+          logueado = false
+          return json(204)
         case '/api/auth/registro':
           logueado = true
           return json(201, usuario)
@@ -140,7 +143,7 @@ describe('Banco Puente flows and data-guia contract', () => {
     const submitBtn = await screen.findByRole('button', { name: /^ingresar$/i })
     await user.click(submitBtn)
     expect(screen.getAllByRole('alert')).toHaveLength(2)
-    expect(backend.calls).toHaveLength(0)
+    expect(backend.calls.filter((c) => c.path !== '/api/yo')).toHaveLength(0)
 
     await user.type(screen.getByLabelText(/número de cédula/i), '10234567')
     await user.type(screen.getByLabelText(/^contraseña$/i), 'claveEquivocada')
@@ -153,6 +156,9 @@ describe('Banco Puente flows and data-guia contract', () => {
 
     await screen.findByRole('heading', { name: /hola, ana prueba/i })
     expect(router.state.location.pathname).toBe('/cuenta')
+    // Header swaps Ingresar/Abrir cuenta for a single Mi cuenta link once signed in.
+    expect(screen.getByRole('link', { name: /mi cuenta, ana prueba/i })).toHaveAttribute('href', '/cuenta')
+    expect(screen.queryByRole('link', { name: /^ingresar$/i })).not.toBeInTheDocument()
     expect(router.state.location.href).not.toContain('10234567')
     expect(router.state.location.href).not.toContain('miClaveSecreta')
     expect(backend.calls.filter((c) => c.path === '/api/auth/ingresar').at(-1)?.body).toEqual({
@@ -185,6 +191,17 @@ describe('Banco Puente flows and data-guia contract', () => {
       nombre: 'Ana Prueba',
       clave: 'corta-mas-larga',
     })
+  })
+
+  it('shows Mi cuenta for a returning session and Ingresar again after salir', async () => {
+    fakeBackend({ claveValida: 'x', sesion: true })
+    const user = userEvent.setup()
+    const { router } = renderAt('/')
+    await user.click(await screen.findByRole('link', { name: /mi cuenta, ana prueba/i }))
+    await screen.findByRole('heading', { name: /hola, ana prueba/i })
+    await user.click(screen.getByRole('button', { name: /cerrar sesión/i }))
+    expect(await screen.findByRole('link', { name: /^ingresar$/i })).toBeInTheDocument()
+    expect(router.state.location.pathname).toBe('/')
   })
 
   it('sends a signed-out visitor from /cuenta to /login', async () => {

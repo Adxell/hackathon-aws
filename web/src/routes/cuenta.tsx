@@ -9,6 +9,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { ApiError, api, type Movimiento, type Usuario } from '@/lib/api'
 import { formatCOP } from '@/lib/format'
+import { setSesion } from '@/lib/sesion'
 
 // Dates arrive as YYYY-MM-DD; formatting in UTC keeps the same calendar day everywhere.
 const fechaFormatter = new Intl.DateTimeFormat('es-CO', { dateStyle: 'medium', timeZone: 'UTC' })
@@ -55,6 +56,7 @@ const CuentaPage = () => {
 
   const salir = async () => {
     await api('/auth/salir', {}).catch(() => undefined)
+    setSesion(null)
     void navigate({ to: '/' })
   }
 
@@ -181,9 +183,13 @@ export const Route = createFileRoute('/cuenta')({
         api<Usuario>('/yo'),
         api<Movimiento[]>('/movimientos'),
       ])
+      setSesion(usuario)
       return { usuario, movimientos }
     } catch (error) {
-      if (error instanceof ApiError && error.status === 401) throw redirect({ to: '/login' })
+      if (error instanceof ApiError && error.status === 401) {
+        setSesion(null)
+        throw redirect({ to: '/login' })
+      }
       throw error
     }
   },

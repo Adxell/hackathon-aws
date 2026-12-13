@@ -8,7 +8,8 @@ import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { ApiError, api } from '@/lib/api'
+import { ApiError, api, type Usuario } from '@/lib/api'
+import { setSesion } from '@/lib/sesion'
 
 const DEMO_VERIFICATION_CODE = '123456'
 
@@ -66,7 +67,7 @@ const RegistroPage = () => {
     }
 
     try {
-      await api('/auth/registro', { cedula: cedula.trim(), nombre: nombre.trim(), clave })
+      setSesion(await api<Usuario>('/auth/registro', { cedula: cedula.trim(), nombre: nombre.trim(), clave }))
     } catch (error) {
       const message = error instanceof ApiError ? error.message : String(error)
       if (error instanceof ApiError && error.status === 409) {
