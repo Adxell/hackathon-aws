@@ -15,6 +15,7 @@ import {
 } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { SpotlightOverlay } from '@/components/assistant/SpotlightOverlay'
+import { VoiceAura, type VoiceAuraState } from '@/components/assistant/VoiceAura'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import type {
@@ -517,6 +518,14 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
         ? status
         : 'idle'
 
+  const auraState: VoiceAuraState = isAgentSpeaking
+    ? 'speaking'
+    : isUserSpeaking
+      ? 'user'
+      : isBlueAmbient
+        ? 'listening'
+        : 'idle'
+
   return (
     <>
       <SpotlightOverlay
@@ -688,12 +697,17 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
             </div>
           ) : null}
 
-          {/* Live transcript chat */}
+          {/* Mobile: voice aura replaces the visible chat */}
+          <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-secondary py-4 lg:hidden">
+            <VoiceAura state={auraState} className="h-[min(100%,10rem)]" />
+          </div>
+
+          {/* Live transcript chat (visually hidden on mobile, still announced by screen readers) */}
           <div
             role="log"
             aria-live="polite"
             aria-label="Transcripción de la conversación"
-            className="flex-1 space-y-3 overflow-y-auto px-4 py-4 lg:px-5"
+            className="flex-1 space-y-3 overflow-y-auto px-5 py-4 max-lg:sr-only"
           >
             {messages.length === 0 && isLiveMode ? (
               <p className="text-center text-sm text-text-secondary">

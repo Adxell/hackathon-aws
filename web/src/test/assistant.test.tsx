@@ -281,6 +281,10 @@ describe('AssistantPanel and Spotlight guided flow', () => {
         })
       })
       expect(dock).toHaveAttribute('data-voice-state', 'user_speaking')
+      // Mobile aura mirrors the dock: blue while the user speaks
+      expect(screen.getByTestId('voice-aura')).toHaveAttribute('data-state', 'user')
+      // Transcript stays in the DOM for screen readers even though mobile shows the aura
+      expect(screen.getByRole('log', { name: 'Transcripción de la conversación' })).toBeInTheDocument()
       expect(screen.getByTestId('voice-live-text')).toHaveTextContent('hola, ¿me puedes...')
 
       // User finishes speaking -> finalized bubble moves to chat log
@@ -300,6 +304,7 @@ describe('AssistantPanel and Spotlight guided flow', () => {
       })
       expect(dock).toHaveAttribute('data-voice-state', 'speaking')
       expect(screen.getByTestId('voice-live-text')).toHaveTextContent(/está hablando/i)
+      expect(screen.getByTestId('voice-aura')).toHaveAttribute('data-state', 'speaking')
     } finally {
       connectSpy.mockRestore()
       micSpy.mockRestore()
