@@ -162,7 +162,7 @@ describe('AssistantPanel and Spotlight guided flow', () => {
     await user.click(goButton)
 
     await waitFor(() => {
-      expect(screen.getByRole('heading', { name: /un banco que sí se entiende/i })).toBeInTheDocument()
+      expect(screen.getByRole('heading', { name: /la cuenta de ahorros que te guía paso a paso/i })).toBeInTheDocument()
     })
   })
 

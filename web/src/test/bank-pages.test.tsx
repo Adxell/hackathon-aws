@@ -230,7 +230,7 @@ describe('Banco Puente flows and data-guia contract', () => {
     expect(boton).toHaveFocus()
 
     await user.click(boton)
-    await user.click(screen.getByRole('link', { name: /mi resumen/i }))
+    await user.click(screen.getByRole('link', { name: 'Mi resumen' }))
     await screen.findByRole('heading', { name: /hola, ana prueba/i })
     expect(screen.queryByText(/cliente desde/i)).not.toBeInTheDocument() // panel closed on navigation
 
