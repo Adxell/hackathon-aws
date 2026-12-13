@@ -165,6 +165,9 @@ class SamTemplateInvariantTests(unittest.TestCase):
             "WebOriginAccessControl:",
             "WebDistribution:",
             "WebBucketPolicy:",
+            "Database:",
+            "ApiFunction:",
+            "MigrateFunction:",
         ):
             self.assertIn(required_resource, tpl)
 
@@ -177,6 +180,15 @@ class SamTemplateInvariantTests(unittest.TestCase):
         self.assertIn("parameter${SsmKeyPrefix}/api_key", tpl)
         self.assertIn("parameter${SsmKeyPrefix}/api_secret", tpl)
         self.assertNotIn("ssm:*", tpl)
+
+        # Backend database: private, encrypted, IAM auth, and no paid NAT path
+        self.assertIn("PubliclyAccessible: false", tpl)
+        self.assertIn("StorageEncrypted: true", tpl)
+        self.assertIn("EnableIAMDatabaseAuthentication: true", tpl)
+        self.assertIn("DBInstanceClass: db.t4g.micro", tpl)
+        self.assertNotIn("AWS::EC2::NatGateway", tpl)
+        self.assertNotIn("AWS::EC2::InternetGateway", tpl)
+        self.assertIn("SourceSecurityGroupId: !Ref BackendLambdaSecurityGroup", tpl)
 
         # SPA routing fallback on CloudFront
         self.assertIn("ErrorCode: 403", tpl)

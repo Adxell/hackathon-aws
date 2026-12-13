@@ -51,9 +51,30 @@ jobs:
       - run: python -m unittest discover -s infra/tests -v
       - run: python -m unittest discover -s agent/tests -v
 
+  test-backend:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: test
+          POSTGRES_DB: banco
+        ports: ['5432:5432']
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    defaults:
+      run:
+        working-directory: backend
+    steps:
+      - *checkout
+      - uses: astral-sh/setup-uv@v10.4.2
+      - run: uv run --frozen pytest -v
+        env:
+          DATABASE_URL: postgresql://postgres:test@localhost:5432/banco
+
   deploy:
     if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    needs: [test-web, test-python]
+    needs: [test-web, test-python, test-backend]
     runs-on: ubuntu-latest
     # The AWS role only trusts this environment (OIDC sub claim), so PRs can never deploy.
     environment: production
@@ -80,6 +101,7 @@ jobs:
       - uses: aws-actions/setup-sam@v2
         with:
           use-installer: true
+      - uses: astral-sh/setup-uv@v10.4.2
 
       - name: Deploy infrastructure (SAM)
         working-directory: infra
@@ -92,6 +114,15 @@ jobs:
             --parameter-overrides \
               "LiveKitUrl=${{ vars.LIVEKIT_URL }}" \
               "AllowedOrigin=${{ vars.ALLOWED_ORIGIN }}"
+
+      - name: Apply database migrations
+        run: |
+          fn=$(aws cloudformation describe-stacks --stack-name "$STACK_NAME" \
+            --query "Stacks[0].Outputs[?OutputKey=='MigrateFunctionName'].OutputValue" --output text)
+          aws lambda invoke --function-name "$fn" --cli-read-timeout 90 out.json --query FunctionError --output text > err.txt
+          cat out.json; echo
+          # FunctionError is "None" on success, "Unhandled" when the migration raised.
+          test "$(cat err.txt)" = "None"
 
       - name: Sync guides to DynamoDB
         run: |

@@ -47,6 +47,10 @@ Resources:
   TokenApi:
     Type: AWS::Serverless::HttpApi
     Properties:
+      # Basic brute-force/cost guard for login and token endpoints.
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 50
+        ThrottlingRateLimit: 20
       CorsConfiguration:
         AllowOrigins:
           - !Ref AllowedOrigin
@@ -90,6 +94,161 @@ Resources:
       LogGroupName: !Sub '/aws/lambda/${TokenFunction}'
       RetentionInDays: 7
 
+  # --- Backend: FastAPI on Lambda + RDS Postgres in a private VPC (no internet route, no NAT) ---
+  BackendVpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: 10.40.0.0/16
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags:
+        - Key: Name
+          Value: !Sub '${AWS::StackName}-backend'
+
+  PrivateSubnetA:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref BackendVpc
+      CidrBlock: 10.40.1.0/24
+      AvailabilityZone: !Select [0, !GetAZs '']
+
+  PrivateSubnetB:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref BackendVpc
+      CidrBlock: 10.40.2.0/24
+      AvailabilityZone: !Select [1, !GetAZs '']
+
+  BackendLambdaSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Banco Puente backend Lambdas
+      VpcId: !Ref BackendVpc
+
+  DatabaseSecurityGroup:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Postgres reachable only from backend Lambdas
+      VpcId: !Ref BackendVpc
+      SecurityGroupIngress:
+        - IpProtocol: tcp
+          FromPort: 5432
+          ToPort: 5432
+          SourceSecurityGroupId: !Ref BackendLambdaSecurityGroup
+
+  DatabaseSubnetGroup:
+    Type: AWS::RDS::DBSubnetGroup
+    Properties:
+      DBSubnetGroupDescription: Banco Puente private subnets
+      SubnetIds:
+        - !Ref PrivateSubnetA
+        - !Ref PrivateSubnetB
+
+  Database:
+    Type: AWS::RDS::DBInstance
+    DeletionPolicy: Snapshot
+    UpdateReplacePolicy: Snapshot
+    Properties:
+      Engine: postgres
+      EngineVersion: '16.13'
+      DBInstanceClass: db.t4g.micro
+      AllocatedStorage: '20'
+      StorageType: gp3
+      StorageEncrypted: true
+      MultiAZ: false
+      PubliclyAccessible: false
+      EnableIAMDatabaseAuthentication: true
+      DBName: banco
+      MasterUsername: banco_admin
+      MasterUserPassword: '{{resolve:secretsmanager:banco-puente/backend:SecretString:db_master_password}}'
+      BackupRetentionPeriod: 1
+      AutoMinorVersionUpgrade: true
+      DBSubnetGroupName: !Ref DatabaseSubnetGroup
+      VPCSecurityGroups:
+        - !Ref DatabaseSecurityGroup
+
+  ApiFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: makefile
+    Properties:
+      CodeUri: ../backend
+      Handler: run.sh
+      Description: Banco Puente FastAPI backend (auth) behind CloudFront /api/*
+      MemorySize: 512
+      Timeout: 25
+      Layers:
+        - !Sub 'arn:${AWS::Partition}:lambda:${AWS::Region}:753240598075:layer:LambdaAdapterLayerX86:30'
+      VpcConfig:
+        SecurityGroupIds:
+          - !Ref BackendLambdaSecurityGroup
+        SubnetIds:
+          - !Ref PrivateSubnetA
+          - !Ref PrivateSubnetB
+      Environment:
+        Variables:
+          AWS_LAMBDA_EXEC_WRAPPER: /opt/bootstrap
+          AWS_LWA_PORT: '8000'
+          AWS_LWA_READINESS_CHECK_PATH: /api/salud
+          DB_HOST: !GetAtt Database.Endpoint.Address
+          DB_PORT: !GetAtt Database.Endpoint.Port
+          DB_NAME: banco
+          DB_USER: app_api
+          # shortcut: JWT key resolved into the env at deploy (visible to account admins); read it from Secrets Manager at runtime if a VPC endpoint is added.
+          JWT_SECRET: '{{resolve:secretsmanager:banco-puente/backend:SecretString:jwt_secret}}'
+      Policies:
+        - VPCAccessPolicy: {}
+        - Statement:
+            - Sid: ConnectAsAppApiWithIamToken
+              Effect: Allow
+              Action: rds-db:connect
+              Resource: !Sub 'arn:${AWS::Partition}:rds-db:${AWS::Region}:${AWS::AccountId}:dbuser:${Database.DbiResourceId}/app_api'
+      Events:
+        Api:
+          Type: HttpApi
+          Properties:
+            ApiId: !Ref TokenApi
+            Path: /api/{proxy+}
+            Method: ANY
+
+  ApiFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${ApiFunction}'
+      RetentionInDays: 7
+
+  MigrateFunction:
+    Type: AWS::Serverless::Function
+    Metadata:
+      BuildMethod: makefile
+    Properties:
+      CodeUri: ../backend
+      Handler: app.migrate.handler
+      Description: Applies Banco Puente SQL migrations (invoked by CI after deploy)
+      Timeout: 60
+      VpcConfig:
+        SecurityGroupIds:
+          - !Ref BackendLambdaSecurityGroup
+        SubnetIds:
+          - !Ref PrivateSubnetA
+          - !Ref PrivateSubnetB
+      Environment:
+        Variables:
+          DB_HOST: !GetAtt Database.Endpoint.Address
+          DB_PORT: !GetAtt Database.Endpoint.Port
+          DB_NAME: banco
+          DB_MASTER_USER: banco_admin
+          # shortcut: master password resolved into this function's env only (no NAT/VPC endpoint to fetch it at runtime).
+          DB_MASTER_PASSWORD: '{{resolve:secretsmanager:banco-puente/backend:SecretString:db_master_password}}'
+      Policies:
+        - VPCAccessPolicy: {}
+
+  MigrateFunctionLogGroup:
+    Type: AWS::Logs::LogGroup
+    Properties:
+      LogGroupName: !Sub '/aws/lambda/${MigrateFunction}'
+      RetentionInDays: 7
+
   WebBucket:
     Type: AWS::S3::Bucket
     Properties:
@@ -126,6 +285,23 @@ Resources:
             OriginAccessControlId: !GetAtt WebOriginAccessControl.Id
             S3OriginConfig:
               OriginAccessIdentity: ''
+          - Id: BackendApiOrigin
+            DomainName: !Sub '${TokenApi}.execute-api.${AWS::Region}.${AWS::URLSuffix}'
+            CustomOriginConfig:
+              OriginProtocolPolicy: https-only
+              OriginSSLProtocols:
+                - TLSv1.2
+        # Same-origin /api/* keeps the session cookie first-party (no CORS, works with Safari ITP).
+        CacheBehaviors:
+          - PathPattern: /api/*
+            TargetOriginId: BackendApiOrigin
+            ViewerProtocolPolicy: https-only
+            AllowedMethods: [GET, HEAD, OPTIONS, PUT, POST, PATCH, DELETE]
+            CachedMethods: [GET, HEAD]
+            Compress: true
+            # AWS Managed CachingDisabled + AllViewerExceptHostHeader (forwards cookies, keeps API Gateway host)
+            CachePolicyId: 4135ea2d-6df8-44a3-9df3-4b5a84be39ad
+            OriginRequestPolicyId: b689b0a8-53d0-40ab-baf2-68738e2966ac
         DefaultCacheBehavior:
           TargetOriginId: WebS3Origin
           ViewerProtocolPolicy: redirect-to-https
@@ -168,6 +344,9 @@ Resources:
                 AWS:SourceArn: !Sub 'arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${WebDistribution}'
 
 Outputs:
+  MigrateFunctionName:
+    Description: Lambda that applies SQL migrations (invoke after each deploy)
+    Value: !Ref MigrateFunction
   TokenEndpointUrl:
     Description: POST endpoint returning LiveKit room tokens
     Value: !Sub 'https://${TokenApi}.execute-api.${AWS::Region}.amazonaws.com/token'
