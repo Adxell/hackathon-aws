@@ -1,8 +1,19 @@
 # Banco Puente — Asistente de Voz Accesible
 
-Aplicación web bancaria **ficticia** diseñada para el **Reto 3: Impacto Social**. Integra un asistente de voz en tiempo real en un panel deslizable a la derecha (hoja inferior en móvil) que guía paso a paso a la persona sobre la interfaz real del banco a la izquierda, resaltando dónde tocar o escribir con efecto *spotlight*, brillo ambiental azul/naranja y transcripción en vivo.
+Aplicación web bancaria **ficticia** diseñada para el **Reto 3: Impacto Social**. Integra un asistente de voz en tiempo real en un panel deslizable a la derecha (hoja inferior en móvil) que guía paso a paso a la persona sobre la interfaz real del banco a la izquierda, resaltando dónde tocar o escribir con efecto *spotlight* y transcripción en vivo.
 
 > **Aviso:** Banco Puente es una entidad ficticia creada únicamente para demostración. Los requisitos, trámites y certificados PDF son simulados y ningún dato personal sale del navegador.
+
+## Arquitectura
+
+![Arquitectura de Banco Puente: navegador, CloudFront, API Gateway, Lambdas, RDS y DynamoDB en AWS us-east-2, y el agente de voz en LiveKit Cloud](docs/arquitectura.svg)
+
+Diagrama editable: [`docs/arquitectura.excalidraw`](docs/arquitectura.excalidraw) (ábrelo en [excalidraw.com](https://excalidraw.com) con *Open*).
+
+- **Web:** CloudFront sirve la SPA desde S3 privado y envía `/api/*` (misma origen, cookie de sesión) a API Gateway.
+- **Backend:** FastAPI en Lambda dentro de una VPC privada sin NAT; RDS PostgreSQL con autenticación IAM y RLS. El mismo Lambda expone el MCP de solo lectura en `/api/mcp`.
+- **Voz:** el navegador pide un token a la Token Lambda (claves en SSM) y entra a una sala de LiveKit Cloud. El agente lee las guías de DynamoDB, consulta el MCP y usa LiveKit Inference; escala a cero.
+- **Privacidad:** el front solo avisa `{ proceso, paso }` al agente; cédula, claves, OTP e ingresos nunca viajan por RPC ni logs.
 
 ## Stack
 
