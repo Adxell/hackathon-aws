@@ -1,11 +1,11 @@
 import { createFileRoute, Link, useRouter } from '@tanstack/react-router'
-import { CreditCard, Sparkles } from 'lucide-react'
+import { Banknote, CreditCard, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { FieldDescription, FieldError } from '@/components/bank/FieldError'
 import { SubmitButton } from '@/components/bank/SubmitButton'
 import { TarjetasWallet } from '@/components/bank/TarjetasWallet'
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card'
-import { ApiError, api, type Movimiento, type Tarjeta, type Usuario } from '@/lib/api'
+import { ApiError, api, type Credito, type Movimiento, type Tarjeta, type Usuario } from '@/lib/api'
 import { formatCOP } from '@/lib/format'
 import { hoyEnBogota, resumirMovimientos } from '@/lib/resumen'
 import { conSesion, setSesion } from '@/lib/sesion'
@@ -22,7 +22,7 @@ const StatTile = ({ label, value, detail }: { label: string; value: string; deta
 )
 
 const CuentaPage = () => {
-  const { usuario, movimientos, tarjetas } = Route.useLoaderData()
+  const { usuario, movimientos, tarjetas, creditos } = Route.useLoaderData()
   const router = useRouter()
   const [aviso, setAviso] = useState('')
   const [seedError, setSeedError] = useState('')
@@ -161,6 +161,39 @@ const CuentaPage = () => {
 
           <Card>
             <CardHeader>
+              <h2 className="flex items-center gap-2 text-xl font-semibold text-secondary">
+                <Banknote className="h-5 w-5 text-primary" aria-hidden="true" />
+                Mis créditos
+              </h2>
+              <CardDescription>
+                Créditos de libre inversión de prueba, con tasa fija ficticia del 1,5% mensual.{' '}
+                <Link to="/creditos/solicitar" className="font-medium text-primary underline underline-offset-4">
+                  Solicitar un crédito
+                </Link>
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {creditos.length === 0 ? (
+                <p className="text-muted-foreground">Aún no tienes créditos.</p>
+              ) : (
+                <ul className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+                  {creditos.map((c) => (
+                    <li key={c.id} className="rounded-2xl border border-border p-4">
+                      <h3 className="font-semibold text-foreground">Crédito de {formatCOP(c.monto)}</h3>
+                      <p className="mt-2 text-sm text-muted-foreground">Cuota mensual</p>
+                      <p className="text-2xl font-bold text-foreground">{formatCOP(c.cuota)}</p>
+                      <p className="mt-1 text-sm text-muted-foreground">
+                        {c.plazo_meses} meses · Solicitado el {fechaFormatter.format(new Date(c.creado_en))}
+                      </p>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader>
               <h2 className="text-xl font-semibold text-secondary">Tus movimientos</h2>
               <CardDescription>Del más reciente al más antiguo.</CardDescription>
             </CardHeader>
@@ -208,13 +241,14 @@ const CuentaPage = () => {
 export const Route = createFileRoute('/cuenta')({
   loader: () =>
     conSesion(async () => {
-      const [usuario, movimientos, tarjetas] = await Promise.all([
+      const [usuario, movimientos, tarjetas, creditos] = await Promise.all([
         api<Usuario>('/yo'),
         api<Movimiento[]>('/movimientos'),
         api<Tarjeta[]>('/tarjetas'),
+        api<Credito[]>('/creditos'),
       ])
       setSesion(usuario)
-      return { usuario, movimientos, tarjetas }
+      return { usuario, movimientos, tarjetas, creditos }
     }),
   component: CuentaPage,
 })

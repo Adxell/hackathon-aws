@@ -3,7 +3,7 @@ from datetime import date
 
 from fastapi.testclient import TestClient
 
-from app.movimientos import _PRODUCTOS_TARJETA, SEED_SIZE, _generar, _generar_tarjetas, calcular_tarjeta
+from app.movimientos import _PRODUCTOS_TARJETA, SEED_SIZE, _generar, _generar_tarjetas, calcular_cuota, calcular_tarjeta
 
 
 def nuevo_cliente(app, cedula: str) -> TestClient:
@@ -98,6 +98,44 @@ def test_maximo_de_tarjetas(client: TestClient) -> None:
         assert ana.post("/api/tarjetas/solicitar", json={"ocupacion": "pensionado", "ingresos": 9_000_000}).status_code == 201
     quinta = ana.post("/api/tarjetas/solicitar", json={"ocupacion": "pensionado", "ingresos": 9_000_000})
     assert quinta.status_code == 409 and "máximo de 4" in quinta.json()["detail"]
+
+
+def test_solicitar_credito_lo_guarda_y_desembolsa(client: TestClient, conn) -> None:
+    pedido = {"monto": 5_000_000, "plazo_meses": 24}
+    assert client.post("/api/creditos/solicitar", json=pedido).status_code == 401
+    assert client.get("/api/creditos").status_code == 401
+
+    ana = nuevo_cliente(client.app, "16111111")
+    beto = nuevo_cliente(client.app, "16222222")
+    nuevo = ana.post("/api/creditos/solicitar", json={**pedido, "cuota": 1, "ingresos": 3_000_000})  # extra fields ignored
+    assert nuevo.status_code == 201
+    c = nuevo.json()
+    assert (c["monto"], c["plazo_meses"], c["cuota"]) == (5_000_000, 24, 249_621)  # server computes the cuota
+    assert ana.get("/api/creditos").json() == [c]
+    assert beto.get("/api/creditos").json() == []
+    desembolso = ana.get("/api/movimientos").json()
+    assert [(m["descripcion"], m["categoria"], m["monto"]) for m in desembolso] == [
+        ("Desembolso crédito de libre inversión", "Créditos", 5_000_000)
+    ]
+    columnas = {r["column_name"] for r in conn.execute(
+        "SELECT column_name FROM information_schema.columns WHERE table_name = 'creditos'").fetchall()}
+    assert "ingresos" not in columnas
+
+    for malo in ({"monto": 999_999, "plazo_meses": 12}, {"monto": 50_000_001, "plazo_meses": 12},
+                 {"monto": 2_000_000, "plazo_meses": 18}, {}):
+        assert ana.post("/api/creditos/solicitar", json=malo).status_code == 422
+
+    for _ in range(2):
+        assert ana.post("/api/creditos/solicitar", json=pedido).status_code == 201
+    cuarto = ana.post("/api/creditos/solicitar", json=pedido)
+    assert cuarto.status_code == 409 and "máximo de 3" in cuarto.json()["detail"]
+
+
+def test_calcular_cuota_coincide_con_el_simulador_web() -> None:
+    # Values from web estimateMonthlyPayment (1.5% monthly): both sides must show the same cuota.
+    assert calcular_cuota(5_000_000, 24) == 249_621
+    assert calcular_cuota(1_000_000, 12) == 91_680
+    assert calcular_cuota(50_000_000, 60) == 1_269_671
 
 
 def test_calcular_tarjeta_limites() -> None:

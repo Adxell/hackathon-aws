@@ -23,6 +23,7 @@ const fakeBackend = ({ claveValida, sesion = false }: { claveValida: string; ses
     new Response(data === undefined ? null : JSON.stringify(data), { status })
   const usuario = { id: 'u1', cedula: '10234567', nombre: 'Ana Prueba', creado_en: '2026-12-13T15:00:00Z' }
   let tarjetas: unknown[] = []
+  const creditos: unknown[] = []
   // Dates relative to today so the dashboard's 30-day window holds whenever the suite runs.
   const haceDias = (n: number) => new Date(Date.parse(`${hoyEnBogota()}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10)
 
@@ -48,6 +49,13 @@ const fakeBackend = ({ claveValida, sesion = false }: { claveValida: string; ses
           return json(200, usuario)
         case '/api/tarjetas/solicitar':
           return json(201, { id: 9, nombre: 'Tarjeta Puente Clásica', ultimos4: '4242', cupo: 3_600_000, usado: 0, disponible: 3_600_000, dia_corte: 15 })
+        case '/api/creditos/solicitar': {
+          const { monto, plazo_meses } = body as { monto: number; plazo_meses: number }
+          const credito = { id: creditos.length + 1, monto, plazo_meses, cuota: 458_400, creado_en: haceDias(0) }
+          creditos.push(credito)
+          movimientos = [{ id: 99, fecha: haceDias(0), descripcion: 'Desembolso crédito de libre inversión', categoria: 'Créditos', monto }, ...movimientos]
+          return json(201, credito)
+        }
         case '/api/movimientos/seed':
           movimientos = [
             { id: 2, fecha: haceDias(1), descripcion: 'Mercado del barrio', categoria: 'Mercado', monto: -50_000 },
@@ -63,6 +71,7 @@ const fakeBackend = ({ claveValida, sesion = false }: { claveValida: string; ses
       if (path === '/api/yo') return json(200, usuario)
       if (path === '/api/movimientos') return json(200, movimientos)
       if (path === '/api/tarjetas') return json(200, tarjetas)
+      if (path === '/api/creditos') return json(200, creditos)
       return json(500)
     }),
   )
@@ -303,6 +312,36 @@ describe('Banco Puente flows and data-guia contract', () => {
     renderAt('/tarjetas/solicitar')
     expect(await screen.findByRole('link', { name: /inicia sesión/i })).toHaveAttribute('href', '/login')
     expect(backend.calls.map((c) => c.path)).not.toContain('/api/tarjetas/solicitar')
+  })
+
+  it('registers a loan for a signed-in user without sending ingresos, and lists it on /cuenta', async () => {
+    const backend = fakeBackend({ claveValida: 'x', sesion: true })
+    const user = userEvent.setup()
+    renderAt('/creditos/solicitar')
+
+    await screen.findByText(/tus ingresos no salen de tu navegador/i)
+    await user.type(screen.getByLabelText(/cuánto dinero necesitas/i), '5000000')
+    screen.getByRole('combobox', { name: /plazo para pagar/i }).focus()
+    await user.keyboard('{ArrowDown}{Enter}')
+    await user.type(screen.getByLabelText(/ingresos mensuales/i), '2500000')
+    await user.click(screen.getByRole('button', { name: /enviar solicitud de crédito/i }))
+
+    await screen.findByRole('heading', { name: /tu crédito quedó registrado/i })
+    expect(screen.getByText('CRD-1')).toBeInTheDocument()
+    expect(backend.calls.find((c) => c.path === '/api/creditos/solicitar')?.body).toEqual({ monto: 5_000_000, plazo_meses: 12 })
+
+    await user.click(screen.getByRole('link', { name: /ver mis créditos/i }))
+    const seccion = (await screen.findByRole('heading', { name: /mis créditos/i })).closest('[data-slot="card"]') as HTMLElement
+    expect(within(seccion).getByRole('heading', { name: /crédito de \$\s?5\.000\.000/i })).toBeInTheDocument()
+    expect(within(seccion).getByText(/\$\s?458\.400/)).toBeInTheDocument()
+    expect(within(seccion).getByText(/12 meses · solicitado el/i)).toBeInTheDocument()
+  })
+
+  it('keeps the loan request as a demo for visitors and invites them to sign in', async () => {
+    const backend = fakeBackend({ claveValida: 'x' })
+    renderAt('/creditos/solicitar')
+    expect(await screen.findByRole('link', { name: /inicia sesión/i })).toHaveAttribute('href', '/login')
+    expect(backend.calls.map((c) => c.path)).not.toContain('/api/creditos/solicitar')
   })
 
   it('shows account data and changes the password on /perfil', async () => {

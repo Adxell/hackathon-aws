@@ -193,3 +193,4 @@ class AccountMcpConfigTest(unittest.TestCase):
         self.assertIn("nunca inventes cifras", SYSTEM_INSTRUCTIONS.lower())
         self.assertIn("consultar_saldo", SYSTEM_INSTRUCTIONS)
         self.assertIn("listar_tarjetas", SYSTEM_INSTRUCTIONS)
+        self.assertIn("listar_creditos", SYSTEM_INSTRUCTIONS)

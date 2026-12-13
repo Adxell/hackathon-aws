@@ -37,7 +37,9 @@ describe('WCAG 2.2 AA accessibility invariants across Banco Puente', () => {
             ? { id: 'u1', cedula: '10234567', nombre: 'Ana Prueba', creado_en: '2026-12-13T15:00:00Z' }
             : path === '/api/tarjetas'
               ? [{ id: 1, nombre: 'Tarjeta Puente Oro', ultimos4: '1234', cupo: 10, usado: 5, disponible: 5, dia_corte: 15 }]
-              : [{ id: 1, fecha: '2026-12-01', descripcion: 'Pago de nómina', categoria: 'Ingresos', monto: 1 }],
+              : path === '/api/creditos'
+                ? [{ id: 1, monto: 5_000_000, plazo_meses: 12, cuota: 458_400, creado_en: '2026-12-01' }]
+                : [{ id: 1, fecha: '2026-12-01', descripcion: 'Pago de nómina', categoria: 'Ingresos', monto: 1 }],
         ),
       ),
     )

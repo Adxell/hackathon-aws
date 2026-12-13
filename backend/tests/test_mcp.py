@@ -74,6 +74,12 @@ def test_herramientas_devuelven_solo_datos_propios(client: TestClient, conn, mcp
     propias = ana.get("/api/tarjetas").json()
     assert [(t["terminada_en"], t["disponible_cop"]) for t in tarjetas] == [(t["ultimos4"], t["disponible"]) for t in propias]
 
+    assert resultado(llamar(mcp_http, token, "listar_creditos")) == []
+    ana.post("/api/creditos/solicitar", json={"monto": 5_000_000, "plazo_meses": 24})
+    beto.post("/api/creditos/solicitar", json={"monto": 9_000_000, "plazo_meses": 12})
+    creditos = resultado(llamar(mcp_http, token, "listar_creditos"))
+    assert [(c["monto_cop"], c["plazo_meses"], c["cuota_mensual_cop"]) for c in creditos] == [(5_000_000, 24, 249_621)]
+
 
 def test_cambio_de_clave_revoca_el_token(client: TestClient, mcp_http: TestClient) -> None:
     ana = usuario("51111111")
@@ -93,6 +99,10 @@ def test_rls_aisla_aunque_la_consulta_no_filtre(client: TestClient, conn) -> Non
     assert [f["usuario_id"] for f in filas] == [ids[0]]
 
     filas = consultar_como_usuario(str(ids[0]), "SELECT DISTINCT usuario_id FROM tarjetas")
+    assert [f["usuario_id"] for f in filas] == [ids[0]]
+    for i in ids:
+        conn.execute("INSERT INTO creditos (usuario_id, monto, plazo_meses, cuota) VALUES (%s, 2000000, 12, 183000)", (i,))
+    filas = consultar_como_usuario(str(ids[0]), "SELECT DISTINCT usuario_id FROM creditos")
     assert [f["usuario_id"] for f in filas] == [ids[0]]
     with pytest.raises(psycopg.errors.InsufficientPrivilege):
         consultar_como_usuario(str(ids[0]), "DELETE FROM movimientos RETURNING id")

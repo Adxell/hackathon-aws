@@ -1,4 +1,4 @@
-"""Read-only MCP server for the voice assistant: the signed-in user's own movimientos and tarjetas only.
+"""Read-only MCP server for the voice assistant: the signed-in user's own movimientos, tarjetas and créditos only.
 
 Auth: Bearer token from POST /api/asistente/token (audience banco-puente-mcp, 30 min).
 Isolation: every query runs as the SELECT-only role mcp_lector with row-level security
@@ -138,6 +138,20 @@ def listar_tarjetas() -> list[dict]:
             "disponible_cop": f["disponible"],
             "dia_corte": f["dia_corte"],
         }
+        for f in filas
+    ]
+
+
+@mcp.tool()
+def listar_creditos() -> list[dict]:
+    """Créditos de libre inversión de la persona conectada: monto, plazo en meses, cuota mensual y fecha de solicitud."""
+    filas = consultar_como_usuario(
+        _usuario(),
+        "SELECT monto, plazo_meses, cuota, creado_en FROM creditos"
+        " WHERE usuario_id = NULLIF(current_setting('app.usuario_id', true), '')::uuid ORDER BY id",
+    )
+    return [
+        {"monto_cop": f["monto"], "plazo_meses": f["plazo_meses"], "cuota_mensual_cop": f["cuota"], "solicitado_el": f["creado_en"].isoformat()}
         for f in filas
     ]
 
