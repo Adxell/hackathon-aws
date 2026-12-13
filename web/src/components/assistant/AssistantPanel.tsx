@@ -543,18 +543,18 @@ export const AssistantPanel = ({ open, onOpenChange, tokenUrl }: AssistantPanelP
         <aside
           aria-label="Asistente Puente"
           className={cn(
-            'fixed right-0 bottom-0 left-0 z-40 flex h-[44svh] flex-col border-t-2 border-border bg-background shadow-2xl',
-            'rounded-t-3xl lg:top-0 lg:left-auto lg:h-[100dvh] lg:w-[34vw] lg:min-w-[360px] lg:max-w-[460px] lg:rounded-none lg:border-t-0 lg:border-l',
-            // Mobile live voice: only a floating aura in the corner (header, chat and dock hidden below).
-            isLiveMode &&
-              'max-lg:right-3 max-lg:bottom-3 max-lg:left-auto max-lg:h-auto max-lg:items-end max-lg:border-0 max-lg:bg-transparent max-lg:shadow-none',
+            'fixed z-40 flex flex-col',
+            // Live voice: only a floating aura in the corner (header, chat and dock are hidden).
+            isLiveMode
+              ? 'right-3 bottom-3 items-end lg:right-6 lg:bottom-6'
+              : 'right-0 bottom-0 left-0 h-[44svh] rounded-t-3xl border-t-2 border-border bg-background shadow-2xl lg:top-0 lg:left-auto lg:h-[100dvh] lg:w-[34vw] lg:min-w-[360px] lg:max-w-[460px] lg:rounded-none lg:border-t-0 lg:border-l',
           )}
         >
           {/* Panel header */}
           <div
             className={cn(
               'flex items-center justify-between gap-2 border-b border-border bg-secondary px-4 py-3 text-white lg:px-5 lg:py-4',
-              isLiveMode && 'max-lg:hidden',
+              isLiveMode && 'hidden',
             )}
           >
             <div className="flex items-center gap-2.5">
@@ -612,7 +612,7 @@ export const AssistantPanel = ({ open, onOpenChange, tokenUrl }: AssistantPanelP
           {statusDetail ? (
             <div
               role="alert"
-              className="flex items-center justify-between gap-2 border-b border-border bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-950 max-lg:mb-2 max-lg:max-w-[calc(100vw-1.5rem)] max-lg:rounded-xl max-lg:border lg:px-5"
+              className="mb-2 flex max-w-[min(28rem,calc(100vw-1.5rem))] items-center justify-between gap-2 rounded-xl border border-border bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-950"
             >
               <span>{statusDetail}</span>
               {status === 'error' ? (
@@ -637,7 +637,7 @@ export const AssistantPanel = ({ open, onOpenChange, tokenUrl }: AssistantPanelP
               aria-live="polite"
               className={cn(
                 'border-b border-border bg-card/80 px-4 py-3.5 lg:px-5',
-                isLiveMode && 'max-lg:hidden',
+                isLiveMode && 'hidden',
               )}
             >
               <div className="space-y-3">
@@ -693,9 +693,9 @@ export const AssistantPanel = ({ open, onOpenChange, tokenUrl }: AssistantPanelP
             </div>
           ) : null}
 
-          {/* Mobile: voice aura replaces the visible panel; in live mode it is the only visible control */}
+          {/* Live mode: the voice aura is the only visible control; demo mode shows it on mobile instead of the chat */}
           {isLiveMode ? (
-            <div className="relative p-1 lg:hidden">
+            <div className="relative p-1">
               <p className="sr-only" role="status" aria-live="polite">
                 {STATUS_LABELS[status]}
               </p>
@@ -707,7 +707,7 @@ export const AssistantPanel = ({ open, onOpenChange, tokenUrl }: AssistantPanelP
                 aria-label={micEnabled ? 'Silenciar micrófono del asistente' : 'Activar micrófono del asistente'}
                 className="relative block cursor-pointer rounded-full bg-secondary/85 p-3 shadow-2xl backdrop-blur-sm disabled:cursor-wait"
               >
-                <VoiceAura state={micEnabled ? auraState : 'idle'} className="h-28" />
+                <VoiceAura state={micEnabled ? auraState : 'idle'} className="h-28 lg:h-32" />
                 {!micEnabled ? (
                   <MicOff
                     aria-hidden="true"
@@ -730,12 +730,15 @@ export const AssistantPanel = ({ open, onOpenChange, tokenUrl }: AssistantPanelP
             </div>
           )}
 
-          {/* Live transcript chat (visually hidden on mobile, still announced by screen readers) */}
+          {/* Live transcript chat (visually hidden in live mode and on mobile, still announced by screen readers) */}
           <div
             role="log"
             aria-live="polite"
             aria-label="Transcripción de la conversación"
-            className="flex-1 space-y-3 overflow-y-auto px-5 py-4 max-lg:sr-only"
+            className={cn(
+              'flex-1 space-y-3 overflow-y-auto px-5 py-4',
+              isLiveMode ? 'sr-only' : 'max-lg:sr-only',
+            )}
           >
             {messages.length === 0 && isLiveMode ? (
               <p className="text-center text-sm text-text-secondary">
@@ -776,7 +779,7 @@ export const AssistantPanel = ({ open, onOpenChange, tokenUrl }: AssistantPanelP
             data-voice-state={voiceGlowState}
             className={cn(
               'relative isolate overflow-hidden border-t border-border bg-secondary px-4 pt-3.5 pb-4 text-white lg:px-5',
-              isLiveMode && 'max-lg:hidden',
+              isLiveMode && 'hidden',
             )}
           >
             {/* Ambient bottom glow: blue while user listens/speaks, warm orange while assistant speaks */}

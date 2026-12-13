@@ -28,6 +28,8 @@ export const BankShell = ({ children }: { children: React.ReactNode }) => {
   }, [])
 
   const overHero = hasDarkHero && !scrolled
+  // Live voice shows only a floating aura, so the page reserves space only for the demo side panel.
+  const reservePanelSpace = assistantOpen && !(import.meta.env.VITE_TOKEN_URL ?? '').trim()
 
   return (
     <div className="relative min-h-screen bg-background text-foreground">
@@ -35,7 +37,7 @@ export const BankShell = ({ children }: { children: React.ReactNode }) => {
         id="banco-zona"
         className={cn(
           'flex min-h-screen flex-col transition-[margin,padding] duration-200',
-          assistantOpen && 'pb-[44svh] lg:mr-[clamp(360px,34vw,460px)] lg:pb-0',
+          reservePanelSpace && 'pb-[44svh] lg:mr-[clamp(360px,34vw,460px)] lg:pb-0',
         )}
       >
         <a
@@ -48,7 +50,7 @@ export const BankShell = ({ children }: { children: React.ReactNode }) => {
         <header
           className={cn(
             'fixed top-0 right-0 left-0 z-30 transition-[background-color,color,right] duration-200',
-            assistantOpen && 'lg:right-[clamp(360px,34vw,460px)]',
+            reservePanelSpace && 'lg:right-[clamp(360px,34vw,460px)]',
             overHero
               ? 'bg-gradient-to-b from-[#0F172A]/50 to-transparent text-white'
               : 'border-b border-border/70 bg-background/92 text-secondary backdrop-blur-md',
