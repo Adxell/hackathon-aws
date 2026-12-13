@@ -101,14 +101,15 @@ describe('AssistantPanel and Spotlight guided flow', () => {
     const user = userEvent.setup()
     renderApp('/')
 
-    // Open slide-over assistant from floating help button
+    // Open slide-over assistant from floating help button (without quick-guide chip bar)
     await user.click(await screen.findByRole('button', { name: /abrir asistente puente/i }))
     const aside = screen.getByRole('complementary', { name: /asistente puente/i })
     expect(aside).toBeInTheDocument()
+    expect(within(aside).queryByText(/guías paso a paso/i)).not.toBeInTheDocument()
 
-    // Start "Iniciar sesión" process
-    const stepCard = within(aside).getByRole('region', { name: /paso actual/i })
-    await user.click(within(aside).getByRole('button', { name: /iniciar sesión/i }))
+    // Start "Iniciar sesión" process via chat
+    await user.type(within(aside).getByLabelText(/escribir mensaje/i), 'Quiero iniciar sesión{Enter}')
+    const stepCard = await within(aside).findByRole('region', { name: /paso actual/i })
     expect(within(stepCard).getByText(/paso 1 de 4/i)).toBeInTheDocument()
 
     // Step 1 focuses `inicio-ingresar` and completes on click -> navigates to /login
@@ -170,10 +171,13 @@ describe('AssistantPanel and Spotlight guided flow', () => {
       renderApp('/creditos/solicitar')
       await user.click(await screen.findByRole('button', { name: /abrir asistente puente/i }))
       const aside = screen.getByRole('complementary', { name: /asistente puente/i })
-      const stepCard = within(aside).getByRole('region', { name: /paso actual/i })
 
-      // Jump directly to credit guide and simulate entering amount on Step 2
-      await user.click(within(aside).getByRole('button', { name: /crédito de libre inversión/i }))
+      // Start credit guide via chat and navigate to Step 1
+      await user.type(
+        within(aside).getByLabelText(/escribir mensaje/i),
+        'Quiero solicitar crédito de libre inversión{Enter}',
+      )
+      const stepCard = await within(aside).findByRole('region', { name: /paso actual/i })
       // Step 1 is on '/', navigate back via step card or trigger Step 2 directly via clicking home CTA
       await user.click(within(stepCard).getByRole('button', { name: /ir a esta página/i }))
       const creditBtn = await waitFor(() => {
