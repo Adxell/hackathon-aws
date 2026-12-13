@@ -305,6 +305,14 @@ describe('AssistantPanel and Spotlight guided flow', () => {
       expect(dock).toHaveAttribute('data-voice-state', 'speaking')
       expect(screen.getByTestId('voice-live-text')).toHaveTextContent(/está hablando/i)
       expect(screen.getByTestId('voice-aura')).toHaveAttribute('data-state', 'speaking')
+
+      // Agent-driven navigation must keep the same live session (Effect Events, no reconnect)
+      act(() => {
+        capturedCallbacks!.onNavigate('/login')
+      })
+      await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
+      expect(connectSpy).toHaveBeenCalledTimes(1)
+      expect(disconnectSpy).not.toHaveBeenCalled()
     } finally {
       connectSpy.mockRestore()
       micSpy.mockRestore()

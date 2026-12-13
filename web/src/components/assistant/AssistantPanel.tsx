@@ -13,7 +13,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { SpotlightOverlay } from '@/components/assistant/SpotlightOverlay'
 import { VoiceAura, type VoiceAuraState } from '@/components/assistant/VoiceAura'
 import { Button } from '@/components/ui/button'
@@ -89,8 +89,6 @@ const createBrowserSpeechRecognition = (): BrowserSpeechRecognition | null => {
 export const AssistantPanel = ({ open, onOpenChange, tokenUrl }: AssistantPanelProps) => {
   const navigate = useNavigate()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
-  const pathnameRef = useRef(pathname)
-  pathnameRef.current = pathname
 
   const resolvedTokenUrl = (tokenUrl ?? import.meta.env.VITE_TOKEN_URL ?? '').trim()
   const isLiveMode = Boolean(resolvedTokenUrl)
@@ -110,46 +108,39 @@ export const AssistantPanel = ({ open, onOpenChange, tokenUrl }: AssistantPanelP
 
   const sessionRef = useRef<LiveKitAssistantSession | null>(null)
   const chatEndRef = useRef<HTMLDivElement>(null)
-  const onOpenChangeRef = useRef(onOpenChange)
-  onOpenChangeRef.current = onOpenChange
   const statusRef = useRef<AssistantConnectionStatus>(status)
-  const activeStepRef = useRef<GuideStepPayload | null>(activeStep)
-  activeStepRef.current = activeStep
   const finishedGuideRef = useRef(false)
   const pendingCloseRef = useRef(false)
   const closeTimerRef = useRef<number | null>(null)
 
-  const clearCloseTimer = useCallback(() => {
+  const clearCloseTimer = () => {
     if (closeTimerRef.current !== null) {
       window.clearTimeout(closeTimerRef.current)
       closeTimerRef.current = null
     }
     pendingCloseRef.current = false
-  }, [])
+  }
 
-  const schedulePanelClose = useCallback(
-    (delayMs: number) => {
-      if (closeTimerRef.current !== null) {
-        window.clearTimeout(closeTimerRef.current)
-      }
-      closeTimerRef.current = window.setTimeout(() => {
-        closeTimerRef.current = null
-        pendingCloseRef.current = false
-        finishedGuideRef.current = false
-        setActiveStep(null)
-        if (isLiveMode) setMessages([])
-        onOpenChangeRef.current(false)
-      }, delayMs)
-    },
-    [isLiveMode],
-  )
+  const schedulePanelClose = (delayMs: number) => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current)
+    }
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null
+      pendingCloseRef.current = false
+      finishedGuideRef.current = false
+      setActiveStep(null)
+      if (isLiveMode) setMessages([])
+      onOpenChange(false)
+    }, delayMs)
+  }
 
-  const armAutoCloseAfterGoodbye = useCallback(() => {
+  const armAutoCloseAfterGoodbye = () => {
     setActiveStep(null)
     pendingCloseRef.current = true
     setAnnouncement('Cerrando el asistente. Gracias por usar Banco Puente.')
     schedulePanelClose(5500)
-  }, [schedulePanelClose])
+  }
 
   const pushAssistantMessage = useCallback(
     (text: string) => {
@@ -160,7 +151,8 @@ export const AssistantPanel = ({ open, onOpenChange, tokenUrl }: AssistantPanelP
     [isLiveMode, voiceReadout],
   )
 
-  const upsertTranscriptMessage = useCallback(
+  // Effect Events: LiveKit callbacks always read the latest render values without reconnecting the session.
+  const onTranscript = useEffectEvent(
     (entry: { segmentId: string; role: 'assistant' | 'user'; text: string; isFinal: boolean }) => {
       if (entry.role === 'user') {
         if (!entry.isFinal) {
@@ -169,8 +161,8 @@ export const AssistantPanel = ({ open, onOpenChange, tokenUrl }: AssistantPanelP
         }
         setLiveUserSpeech('')
         // Deterministic auto-close fallback in case the voice model says goodbye without calling cerrar_asistente().
-        const allowShortNo = finishedGuideRef.current || pathnameRef.current === '/confirmacion'
-        if (!activeStepRef.current && isFarewellMessage(entry.text, allowShortNo)) {
+        const allowShortNo = finishedGuideRef.current || pathname === '/confirmacion'
+        if (!activeStep && isFarewellMessage(entry.text, allowShortNo)) {
           armAutoCloseAfterGoodbye()
         }
       } else {
@@ -193,12 +185,25 @@ export const AssistantPanel = ({ open, onOpenChange, tokenUrl }: AssistantPanelP
         setAnnouncement(entry.text)
       }
     },
-    [armAutoCloseAfterGoodbye, schedulePanelClose],
   )
+
+  const onGuideStep = useEffectEvent((step: GuideStepPayload) => {
+    finishedGuideRef.current = false
+    setActiveStep(step)
+    setAnnouncement(`Paso ${step.paso} de ${step.total_pasos}: ${step.texto}`)
+    if (pathname !== step.pagina) return 'otra_pagina' as const
+    const target = document.querySelector(`[data-guia="${step.elemento}"]`)
+    return target ? ('ok' as const) : ('no_encontrado' as const)
+  })
+
+  const onFarewellSpoken = useEffectEvent(() => schedulePanelClose(600))
+  const onCloseAssistant = useEffectEvent(() => armAutoCloseAfterGoodbye())
+  const onNavigate = useEffectEvent((ruta: string) => void navigate({ to: ruta }))
+  const resetCloseTimer = useEffectEvent(() => clearCloseTimer())
 
   // Connect to LiveKit when panel opens in live mode; disconnect cleanly on close to avoid idle rooms.
   useEffect(() => {
-    clearCloseTimer()
+    resetCloseTimer()
     if (!isLiveMode || !open) {
       if (sessionRef.current) {
         void sessionRef.current.disconnect()
@@ -243,27 +248,18 @@ export const AssistantPanel = ({ open, onOpenChange, tokenUrl }: AssistantPanelP
             }
             // Close right after the farewell finishes speaking so audio is never cut mid-sentence.
             if (pendingCloseRef.current && prevStatus === 'speaking' && nextStatus !== 'speaking') {
-              schedulePanelClose(600)
+              onFarewellSpoken()
             }
           },
           onTranscript: (entry) => {
-            if (!cancelled) upsertTranscriptMessage(entry)
+            if (!cancelled) onTranscript(entry)
           },
-          onGuideStep: (step) => {
-            if (cancelled) return 'no_encontrado'
-            finishedGuideRef.current = false
-            setActiveStep(step)
-            setAnnouncement(`Paso ${step.paso} de ${step.total_pasos}: ${step.texto}`)
-            if (pathnameRef.current !== step.pagina) return 'otra_pagina'
-            const target = document.querySelector(`[data-guia="${step.elemento}"]`)
-            return target ? 'ok' : 'no_encontrado'
-          },
+          onGuideStep: (step) => (cancelled ? 'no_encontrado' : onGuideStep(step)),
           onNavigate: (ruta) => {
-            if (!cancelled) void navigate({ to: ruta })
+            if (!cancelled) onNavigate(ruta)
           },
           onCloseAssistant: () => {
-            if (cancelled) return
-            armAutoCloseAfterGoodbye()
+            if (!cancelled) onCloseAssistant()
           },
         })
 
@@ -282,21 +278,11 @@ export const AssistantPanel = ({ open, onOpenChange, tokenUrl }: AssistantPanelP
 
     return () => {
       cancelled = true
-      clearCloseTimer()
+      resetCloseTimer()
       sessionRef.current = null
       if (activeSession) void activeSession.disconnect()
     }
-  }, [
-    isLiveMode,
-    open,
-    resolvedTokenUrl,
-    connectAttempt,
-    navigate,
-    upsertTranscriptMessage,
-    clearCloseTimer,
-    schedulePanelClose,
-    armAutoCloseAfterGoodbye,
-  ])
+  }, [isLiveMode, open, resolvedTokenUrl, connectAttempt])
 
   useEffect(() => {
     if (typeof chatEndRef.current?.scrollIntoView === 'function') {
@@ -421,8 +407,7 @@ export const AssistantPanel = ({ open, onOpenChange, tokenUrl }: AssistantPanelP
     [isLiveMode, pushAssistantMessage],
   )
 
-  const handleSendMessage = (event: React.SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault()
+  const handleSendMessage = () => {
     const trimmed = draft.trim()
     if (!trimmed) return
 
@@ -430,7 +415,7 @@ export const AssistantPanel = ({ open, onOpenChange, tokenUrl }: AssistantPanelP
     setMessages((prev) => [...prev, makeMessage('user', trimmed)])
 
     if (isLiveMode) {
-      const allowShortNo = finishedGuideRef.current || pathnameRef.current === '/confirmacion'
+      const allowShortNo = finishedGuideRef.current || pathname === '/confirmacion'
       if (!activeStep && isFarewellMessage(trimmed, allowShortNo)) {
         armAutoCloseAfterGoodbye()
       }
@@ -834,7 +819,7 @@ export const AssistantPanel = ({ open, onOpenChange, tokenUrl }: AssistantPanelP
             ) : null}
 
             <form
-              onSubmit={handleSendMessage}
+              action={handleSendMessage}
               className={cn(
                 'flex items-center gap-2 rounded-2xl border bg-[#162033] p-1.5 transition-all duration-300',
                 isAgentSpeaking

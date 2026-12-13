@@ -38,8 +38,7 @@ const SolicitarCreditoPage = () => {
       ? estimateMonthlyPayment(montoNum, plazoNum)
       : 0
 
-  const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault()
+  const handleSubmit = () => {
     const nextErrors: CreditoErrors = {}
 
     if (!Number.isFinite(montoNum) || montoNum < 1000000 || montoNum > 50000000) {
@@ -109,7 +108,7 @@ const SolicitarCreditoPage = () => {
           </CardHeader>
 
           <CardContent>
-            <form onSubmit={handleSubmit} noValidate className="grid gap-5">
+            <form action={handleSubmit} noValidate className="grid gap-5">
               <Field>
                 <Label htmlFor="credito-monto">¿Cuánto dinero necesitas?</Label>
                 <CurrencyInput

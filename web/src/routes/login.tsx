@@ -26,8 +26,7 @@ const LoginPage = () => {
   const [mostrarClave, setMostrarClave] = useState(false)
   const [errors, setErrors] = useState<LoginErrors>({})
 
-  const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault()
+  const handleSubmit = () => {
     const nextErrors: LoginErrors = {}
 
     if (!/^\d{6,10}$/.test(cedula.trim())) {
@@ -69,7 +68,7 @@ const LoginPage = () => {
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} noValidate className="grid gap-5">
+          <form action={handleSubmit} noValidate className="grid gap-5">
             <Field>
               <Label htmlFor="login-cedula">Número de cédula</Label>
               <Input

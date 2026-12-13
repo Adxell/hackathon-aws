@@ -29,8 +29,7 @@ const RegistroPage = () => {
   const [codigo, setCodigo] = useState('')
   const [errors, setErrors] = useState<RegistroErrors>({})
 
-  const handleContinuar = (event: React.SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault()
+  const handleContinuar = () => {
     const nextErrors: RegistroErrors = {}
 
     if (nombre.trim().length < 3) {
@@ -52,8 +51,7 @@ const RegistroPage = () => {
     setEtapa('verificacion')
   }
 
-  const handleConfirmar = (event: React.SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault()
+  const handleConfirmar = () => {
     if (codigo.trim() !== DEMO_VERIFICATION_CODE) {
       setErrors({
         codigo: `El código de prueba no coincide. Escribe ${DEMO_VERIFICATION_CODE}.`,
@@ -87,7 +85,7 @@ const RegistroPage = () => {
 
         <CardContent>
           {etapa === 'datos' ? (
-            <form onSubmit={handleContinuar} noValidate className="grid gap-5">
+            <form action={handleContinuar} noValidate className="grid gap-5">
               <Field>
                 <Label htmlFor="registro-nombre">Nombre completo</Label>
                 <Input
@@ -174,7 +172,7 @@ const RegistroPage = () => {
               </Button>
             </form>
           ) : (
-            <form onSubmit={handleConfirmar} noValidate className="grid gap-5">
+            <form action={handleConfirmar} noValidate className="grid gap-5">
               <div
                 role="status"
                 aria-live="polite"

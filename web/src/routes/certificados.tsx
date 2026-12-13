@@ -37,8 +37,7 @@ const CertificadosPage = () => {
 
   const selectedOption = CERTIFICATE_OPTIONS.find((item) => item.id === tipo)
 
-  const handleDescargar = (event: React.SubmitEvent<HTMLFormElement>) => {
-    event.preventDefault()
+  const handleDescargar = () => {
     const nextErrors: CertificadosErrors = {}
 
     if (!selectedOption) {
@@ -120,7 +119,7 @@ const CertificadosPage = () => {
           </CardHeader>
 
           <CardContent className="space-y-6">
-            <form onSubmit={handleDescargar} noValidate className="grid gap-5">
+            <form action={handleDescargar} noValidate className="grid gap-5">
               <Field>
                 <Label htmlFor="certificado-tipo">Tipo de certificado</Label>
                 <Select

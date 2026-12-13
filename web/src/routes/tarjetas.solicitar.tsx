@@ -41,6 +41,7 @@ const SolicitarTarjetaPage = () => {
     }
   }
 
+  // Stays on onSubmit: a React 19 form action resets the form and would clear the uncontrolled file input on validation errors.
   const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
     const nextErrors: TarjetaErrors = {}
