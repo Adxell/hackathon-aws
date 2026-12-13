@@ -2,12 +2,13 @@ import { createFileRoute, useNavigate } from '@tanstack/react-router'
 import { ShieldAlert } from 'lucide-react'
 import { useState } from 'react'
 import { Field, FieldDescription, FieldError } from '@/components/bank/FieldError'
+import { SubmitButton } from '@/components/bank/SubmitButton'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { makeDemoReference } from '@/lib/format'
+import { ApiError, api } from '@/lib/api'
 
 const DEMO_VERIFICATION_CODE = '123456'
 
@@ -15,6 +16,7 @@ interface RegistroErrors {
   nombre?: string
   cedula?: string
   celular?: string
+  clave?: string
   correo?: string
   codigo?: string
 }
@@ -25,6 +27,7 @@ const RegistroPage = () => {
   const [nombre, setNombre] = useState('')
   const [cedula, setCedula] = useState('')
   const [celular, setCelular] = useState('')
+  const [clave, setClave] = useState('')
   const [correo, setCorreo] = useState('')
   const [codigo, setCodigo] = useState('')
   const [errors, setErrors] = useState<RegistroErrors>({})
@@ -41,6 +44,9 @@ const RegistroPage = () => {
     if (!/^\d{10}$/.test(celular.trim())) {
       nextErrors.celular = 'Escribe un número de celular de 10 dígitos.'
     }
+    if (clave.length < 8 || clave.length > 128) {
+      nextErrors.clave = 'Crea una contraseña de al menos 8 caracteres.'
+    }
     if (correo.trim() && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo.trim())) {
       nextErrors.correo = 'Escribe un correo válido o déjalo vacío.'
     }
@@ -51,7 +57,7 @@ const RegistroPage = () => {
     setEtapa('verificacion')
   }
 
-  const handleConfirmar = () => {
+  const handleConfirmar = async () => {
     if (codigo.trim() !== DEMO_VERIFICATION_CODE) {
       setErrors({
         codigo: `El código de prueba no coincide. Escribe ${DEMO_VERIFICATION_CODE}.`,
@@ -59,11 +65,22 @@ const RegistroPage = () => {
       return
     }
 
+    try {
+      await api('/auth/registro', { cedula: cedula.trim(), nombre: nombre.trim(), clave })
+    } catch (error) {
+      const message = error instanceof ApiError ? error.message : String(error)
+      if (error instanceof ApiError && error.status === 409) {
+        // The cédula is taken: send the person back to the field they need to change.
+        setEtapa('datos')
+        setErrors({ cedula: `${message} Si es tuya, inicia sesión.` })
+      } else {
+        setErrors({ codigo: message })
+      }
+      return
+    }
     setErrors({})
-    void navigate({
-      to: '/confirmacion',
-      search: { tramite: 'cuenta_ahorros', ref: makeDemoReference('CTA') },
-    })
+    setClave('')
+    void navigate({ to: '/cuenta' })
   }
 
   return (
@@ -94,6 +111,7 @@ const RegistroPage = () => {
                   data-guia="registro-nombre"
                   autoComplete="name"
                   minLength={3}
+                  maxLength={80}
                   required
                   value={nombre}
                   onChange={(e) => setNombre(e.target.value)}
@@ -149,6 +167,28 @@ const RegistroPage = () => {
                   10 números, sin espacios.
                 </FieldDescription>
                 <FieldError id="registro-celular-error" message={errors.celular} />
+              </Field>
+
+              <Field>
+                <Label htmlFor="registro-clave">Crea una contraseña</Label>
+                <Input
+                  id="registro-clave"
+                  name="clave"
+                  type="password"
+                  data-guia="registro-clave"
+                  autoComplete="new-password"
+                  minLength={8}
+                  maxLength={128}
+                  required
+                  value={clave}
+                  onChange={(e) => setClave(e.target.value)}
+                  aria-invalid={Boolean(errors.clave)}
+                  aria-describedby={errors.clave ? 'registro-clave-error' : 'registro-clave-ayuda'}
+                />
+                <FieldDescription id="registro-clave-ayuda">
+                  Mínimo 8 caracteres. Escríbela con el teclado; nunca la digas en voz alta.
+                </FieldDescription>
+                <FieldError id="registro-clave-error" message={errors.clave} />
               </Field>
 
               <Field>
@@ -222,14 +262,13 @@ const RegistroPage = () => {
                 >
                   Volver
                 </Button>
-                <Button
-                  type="submit"
-                  size="lg"
+                <SubmitButton
+                  pendingLabel="Abriendo tu cuenta…"
                   data-guia="registro-confirmar"
                   className="sm:flex-1"
                 >
                   Confirmar apertura
-                </Button>
+                </SubmitButton>
               </div>
             </form>
           )}

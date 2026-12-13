@@ -8,6 +8,57 @@ import { buildDemoCertificatePdf, CERTIFICATE_OPTIONS } from '@/lib/certificate-
 import { estimateMonthlyPayment } from '@/lib/format'
 import { routeTree } from '@/routeTree.gen'
 
+interface FakeCall {
+  path: string
+  body: unknown
+}
+
+/** In-memory stand-in for the FastAPI backend so route tests exercise the real fetch flow. */
+const fakeBackend = ({ claveValida, sesion = false }: { claveValida: string; sesion?: boolean }) => {
+  const calls: FakeCall[] = []
+  let logueado = sesion
+  let movimientos: unknown[] = []
+  const json = (status: number, data?: unknown) =>
+    new Response(data === undefined ? null : JSON.stringify(data), { status })
+  const usuario = { id: 'u1', cedula: '10234567', nombre: 'Ana Prueba' }
+
+  vi.stubGlobal(
+    'fetch',
+    vi.fn(async (path: string, init?: RequestInit) => {
+      const body: unknown = init?.body ? JSON.parse(String(init.body)) : undefined
+      calls.push({ path, body })
+      const { clave, clave_actual } = (body ?? {}) as { clave?: string; clave_actual?: string }
+      switch (path) {
+        case '/api/auth/ingresar':
+          if (clave !== claveValida) return json(401, { detail: 'Cédula o contraseña incorrecta.' })
+          logueado = true
+          return json(200, usuario)
+        case '/api/auth/registro':
+          logueado = true
+          return json(201, usuario)
+        case '/api/auth/clave':
+          if (clave_actual !== claveValida) return json(401, { detail: 'La contraseña actual no es correcta.' })
+          return json(200, usuario)
+        case '/api/movimientos/seed':
+          movimientos = [
+            { id: 2, fecha: '2026-12-12', descripcion: 'Mercado del barrio', categoria: 'Mercado', monto: -50_000 },
+            { id: 1, fecha: '2026-12-01', descripcion: 'Pago de nómina', categoria: 'Ingresos', monto: 1_800_000 },
+          ]
+          return json(200, movimientos)
+      }
+      if (!logueado) return json(401, { detail: 'Inicia sesión para continuar.' })
+      if (path === '/api/yo') return json(200, usuario)
+      if (path === '/api/movimientos') return json(200, movimientos)
+      return json(500)
+    }),
+  )
+  return { calls }
+}
+
+afterEach(() => {
+  vi.unstubAllGlobals()
+})
+
 const renderAt = (initialPath: string) => {
   const router = createRouter({
     routeTree,
@@ -64,6 +115,7 @@ describe('Banco Puente flows and data-guia contract', () => {
         await user.type(screen.getByLabelText(/nombre completo/i), 'María Gómez')
         await user.type(screen.getByLabelText(/número de cédula/i), '52123456')
         await user.type(screen.getByLabelText(/número de celular/i), '3001234567')
+        await user.type(screen.getByLabelText(/crea una contraseña/i), 'clave-segura-1')
         await user.click(screen.getByRole('button', { name: /continuar/i }))
 
         const stage2Ids = expectedIds.filter((id) => id.endsWith('codigo') || id.endsWith('confirmar'))
@@ -80,22 +132,90 @@ describe('Banco Puente flows and data-guia contract', () => {
     }
   })
 
-  it('validates login fields and navigates to confirmation without leaking credentials in URL', async () => {
+  it('logs in through the API, shows API errors and never puts credentials in the URL', async () => {
+    const backend = fakeBackend({ claveValida: 'miClaveSecreta' })
     const user = userEvent.setup()
     const { router } = renderAt('/login')
 
     const submitBtn = await screen.findByRole('button', { name: /^ingresar$/i })
     await user.click(submitBtn)
     expect(screen.getAllByRole('alert')).toHaveLength(2)
+    expect(backend.calls).toHaveLength(0)
 
     await user.type(screen.getByLabelText(/número de cédula/i), '10234567')
+    await user.type(screen.getByLabelText(/^contraseña$/i), 'claveEquivocada')
+    await user.click(submitBtn)
+    expect(await screen.findByText(/cédula o contraseña incorrecta/i)).toBeInTheDocument()
+
+    await user.clear(screen.getByLabelText(/^contraseña$/i))
     await user.type(screen.getByLabelText(/^contraseña$/i), 'miClaveSecreta')
     await user.click(submitBtn)
 
-    await screen.findByRole('heading', { name: /bienvenido a tu cuenta/i })
-    expect(router.state.location.pathname).toBe('/confirmacion')
+    await screen.findByRole('heading', { name: /hola, ana prueba/i })
+    expect(router.state.location.pathname).toBe('/cuenta')
     expect(router.state.location.href).not.toContain('10234567')
     expect(router.state.location.href).not.toContain('miClaveSecreta')
+    expect(backend.calls.filter((c) => c.path === '/api/auth/ingresar').at(-1)?.body).toEqual({
+      cedula: '10234567',
+      clave: 'miClaveSecreta',
+    })
+  })
+
+  it('registers through the API after the demo code and lands on /cuenta', async () => {
+    const backend = fakeBackend({ claveValida: 'clave-segura-1' })
+    const user = userEvent.setup()
+    const { router } = renderAt('/registro')
+
+    await user.type(await screen.findByLabelText(/nombre completo/i), 'Ana Prueba')
+    await user.type(screen.getByLabelText(/número de cédula/i), '10234567')
+    await user.type(screen.getByLabelText(/número de celular/i), '3001234567')
+    await user.type(screen.getByLabelText(/crea una contraseña/i), 'corta')
+    await user.click(screen.getByRole('button', { name: /continuar/i }))
+    expect(await screen.findByText(/al menos 8 caracteres/i)).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText(/crea una contraseña/i), '-mas-larga')
+    await user.click(screen.getByRole('button', { name: /continuar/i }))
+    await user.type(await screen.findByLabelText(/código de verificación/i), '123456')
+    await user.click(screen.getByRole('button', { name: /confirmar apertura/i }))
+
+    await screen.findByRole('heading', { name: /hola, ana prueba/i })
+    expect(router.state.location.pathname).toBe('/cuenta')
+    expect(backend.calls.find((c) => c.path === '/api/auth/registro')?.body).toEqual({
+      cedula: '10234567',
+      nombre: 'Ana Prueba',
+      clave: 'corta-mas-larga',
+    })
+  })
+
+  it('sends a signed-out visitor from /cuenta to /login', async () => {
+    fakeBackend({ claveValida: 'x', sesion: false })
+    const { router } = renderAt('/cuenta')
+    await screen.findByRole('heading', { name: /inicia sesión/i })
+    expect(router.state.location.pathname).toBe('/login')
+  })
+
+  it('seeds demo transactions and changes the password from /cuenta', async () => {
+    const backend = fakeBackend({ claveValida: 'clave-segura-1', sesion: true })
+    const user = userEvent.setup()
+    renderAt('/cuenta')
+
+    expect(await screen.findByText(/aún no tienes movimientos/i)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /generar movimientos de prueba/i }))
+    expect(await screen.findByRole('cell', { name: /pago de nómina/i })).toBeInTheDocument()
+    expect(screen.getByText(/creamos 2 movimientos/i)).toBeInTheDocument()
+    expect(screen.getByText(/1\.750\.000/)).toBeInTheDocument()
+
+    await user.type(screen.getByLabelText(/contraseña actual/i), 'equivocada')
+    await user.type(screen.getByLabelText(/nueva contraseña/i), 'nueva-clave-2')
+    await user.click(screen.getByRole('button', { name: /^cambiar contraseña$/i }))
+    expect(await screen.findByText(/contraseña actual no es correcta/i)).toBeInTheDocument()
+
+    await user.clear(screen.getByLabelText(/contraseña actual/i))
+    await user.type(screen.getByLabelText(/contraseña actual/i), 'clave-segura-1')
+    await user.click(screen.getByRole('button', { name: /^cambiar contraseña$/i }))
+    expect(await screen.findByText(/tu contraseña se cambió/i)).toBeInTheDocument()
+    expect(screen.getByLabelText(/contraseña actual/i)).toHaveValue('')
+    expect(backend.calls.map((c) => c.path)).toContain('/api/movimientos/seed')
   })
 
   it('supports simulated document upload and custom keyboard Select on credit card request', async () => {

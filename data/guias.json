@@ -82,19 +82,26 @@
       {
         "n": 5,
         "pagina": "/registro",
+        "elemento": "registro-clave",
+        "accion": "escribir",
+        "texto": "Crea una contraseña de al menos ocho caracteres y escríbela en el cuadro que está brillando. No la digas en voz alta."
+      },
+      {
+        "n": 6,
+        "pagina": "/registro",
         "elemento": "registro-continuar",
         "accion": "clic",
         "texto": "Toca el botón Continuar para recibir tu código de verificación de prueba."
       },
       {
-        "n": 6,
+        "n": 7,
         "pagina": "/registro",
         "elemento": "registro-codigo",
         "accion": "escribir",
         "texto": "Escribe el código de seis números que aparece en el aviso de prueba. No lo digas en voz alta."
       },
       {
-        "n": 7,
+        "n": 8,
         "pagina": "/registro",
         "elemento": "registro-confirmar",
         "accion": "clic",
