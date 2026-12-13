@@ -67,7 +67,7 @@ jobs:
         working-directory: backend
     steps:
       - *checkout
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
       - run: uv run --frozen pytest -v
         env:
           DATABASE_URL: postgresql://postgres:test@localhost:5432/banco
@@ -101,7 +101,7 @@ jobs:
       - uses: aws-actions/setup-sam@v2
         with:
           use-installer: true
-      - uses: astral-sh/setup-uv@v10
+      - uses: astral-sh/setup-uv@v10.4.2
 
       - name: Deploy infrastructure (SAM)
         working-directory: infra
