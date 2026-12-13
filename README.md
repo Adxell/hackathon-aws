@@ -8,7 +8,8 @@ Aplicación web bancaria **ficticia** diseñada para el **Reto 3: Impacto Social
 
 - **Frontend (`web/`):** React 19 + TypeScript + TanStack Start (SPA mode para S3 + CloudFront) + Tailwind CSS v4 + shadcn/ui + `livekit-client` (cargado bajo demanda con `import()`).
 - **Agente de voz (`agent/`):** Python 3.12 + LiveKit Agents 1.x + **Gemini 4 Live** (`google/gemini-4-live`, audio-a-audio nativo con respaldo `AGENT_MODE=pipeline`) + DynamoDB (`Guias`).
-- **Infraestructura (`infra/`):** AWS SAM / CloudFormation (DynamoDB `Guias`, API Gateway + Lambda de token con SSM Parameter Store, S3 privado + CloudFront OAC). El agente de voz corre en **LiveKit Cloud**.
+- **Backend (`backend/`):** FastAPI (Python 3.12, gestionado con **uv**) en Lambda + Lambda Web Adapter, con **RDS Postgres 16** privado (IAM auth, sin NAT). Registro, ingreso y cambio de clave con Argon2id y sesión en cookie `httpOnly`.
+- **Infraestructura (`infra/`):** AWS SAM / CloudFormation (DynamoDB `Guias`, API Gateway + Lambdas de token y backend, VPC privada + RDS, S3 privado + CloudFront OAC con `/api/*` hacia el backend). El agente de voz corre en **LiveKit Cloud**.
 - **Catálogo único (`data/`):** `data/guias.json` define los 5 procesos guiados (`iniciar_sesion`, `cuenta_ahorros`, `tarjeta_credito`, `credito_libre_inversion`, `descargar_certificados`) y sus selectores `data-guia`.
 
 ## Ejecutar en local
@@ -19,6 +20,15 @@ Aplicación web bancaria **ficticia** diseñada para el **Reto 3: Impacto Social
    ```
 2. **Frontend + Agente de voz en vivo (LiveKit Cloud):**
    Consulta los pasos en [agent/README.md](agent/README.md) usando tu `.env` y `web/.env.local` (`VITE_TOKEN_URL=http://localhost:8787/token`).
+3. **Backend (FastAPI + Postgres en Docker):**
+   ```bash
+   docker run -d --name bp-pg -e POSTGRES_PASSWORD=dev -e POSTGRES_DB=banco -p 127.0.0.1:55432:5432 postgres:16
+   cd backend
+   export DATABASE_URL=postgresql://postgres:dev@127.0.0.1:55432/banco JWT_SECRET=$(openssl rand -hex 32) COOKIE_SECURE=0
+   uv run python -m app.migrate          # aplica migrations/*.sql
+   uv run uvicorn app.main:app --reload  # http://127.0.0.1:8000/api/salud
+   uv run pytest                         # pruebas contra ese Postgres
+   ```
 
 ## Despliegue (AWS SAM + S3/CloudFront, agente en LiveKit Cloud)
 
@@ -27,20 +37,26 @@ Aplicación web bancaria **ficticia** diseñada para el **Reto 3: Impacto Social
    aws ssm put-parameter --name /banco/livekit/api_key --type SecureString --value "<API_KEY>"
    aws ssm put-parameter --name /banco/livekit/api_secret --type SecureString --value "<API_SECRET>"
    ```
-2. Despliega la infraestructura base:
+2. Crea el secreto del backend (una vez; clave maestra de RDS y llave JWT, valores aleatorios):
+   ```bash
+   aws secretsmanager create-secret --name banco-puente/backend --secret-string \
+     "{\"db_master_password\":\"$(openssl rand -hex 24)\",\"jwt_secret\":\"$(openssl rand -hex 32)\"}"
+   ```
+3. Despliega la infraestructura (necesita `uv` y Python 3.12; uv lo provee: `export PATH="$(dirname $(uv python find 3.12)):$PATH"`):
    ```bash
    cp infra/samconfig.toml.example infra/samconfig.toml
-   cd infra && sam build --use-container && sam deploy
+   cd infra && sam build && sam deploy
+   aws lambda invoke --function-name "$(aws cloudformation describe-stacks --stack-name banco-puente --query "Stacks[0].Outputs[?OutputKey=='MigrateFunctionName'].OutputValue" --output text)" out.json && cat out.json
    ```
-3. Carga el catálogo de guías en DynamoDB:
+4. Carga el catálogo de guías en DynamoDB:
    ```bash
    python3 data/seed_dynamodb.py --table Guias --region us-east-2
    ```
-4. Publica el frontend:
+5. Publica el frontend:
    ```bash
    ./scripts/deploy-web.sh banco-puente
    ```
-5. **Agente de voz en LiveKit Cloud** (despliegue usado en la demo; `agent/livekit.toml` es local e ignorado por git, CI usa `vars.LIVEKIT_AGENT_ID`). El agente lee `Guias` con un usuario IAM de solo lectura (`dynamodb:Scan`/`GetItem`) cuyas claves van como secretos de LiveKit, nunca en git:
+6. **Agente de voz en LiveKit Cloud** (despliegue usado en la demo; `agent/livekit.toml` es local e ignorado por git, CI usa `vars.LIVEKIT_AGENT_ID`). El agente lee `Guias` con un usuario IAM de solo lectura (`dynamodb:Scan`/`GetItem`) cuyas claves van como secretos de LiveKit, nunca en git:
    ```bash
    cd agent
    lk agent deploy                 # publicar cambios
@@ -50,7 +66,7 @@ Aplicación web bancaria **ficticia** diseñada para el **Reto 3: Impacto Social
 
 ## CI/CD (GitHub Actions)
 
-`.github/workflows/ci-cd.yml`: cada PR corre `typecheck`, `test` y `build` del frontend más las pruebas Python. Al hacer merge a `main`, si pasan, despliega SAM, sincroniza `Guias`, publica la web y el agente en LiveKit Cloud.
+`.github/workflows/ci-cd.yml`: cada PR corre `typecheck`, `test` y `build` del frontend, las pruebas Python y las del backend contra un Postgres de servicio. Al hacer merge a `main`, si pasan, despliega SAM, aplica las migraciones, sincroniza `Guias`, publica la web y el agente en LiveKit Cloud.
 
 - AWS se autentica por **OIDC** (sin claves guardadas) con el rol `banco-puente-github-deploy`, que solo confía en el environment `production` de este repo; ese environment solo acepta la rama `main`.
 - Environment `production` → *variables:* `AWS_REGION`, `AWS_ROLE_ARN`, `LIVEKIT_URL`, `LIVEKIT_AGENT_ID`, `ALLOWED_ORIGIN`; *secrets:* `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`.
@@ -70,6 +86,7 @@ python3 data/validate_guias.py
 python3 -m unittest discover -s agent/tests -v
 python3 -m unittest discover -s infra/tests -v
 cd web && pnpm test && pnpm typecheck && pnpm build
+cd backend && uv run pytest   # requiere DATABASE_URL (ver "Ejecutar en local")
 ```
 
 ## Checklist WCAG 2.2 AA (verificación manual con lector de pantalla)
