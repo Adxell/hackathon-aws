@@ -8,6 +8,7 @@ import {
   type TextStreamReader,
   Track,
 } from 'livekit-client'
+import { api } from '@/lib/api'
 import {
   type AssistantConnectionStatus,
   type GuideStepPayload,
@@ -47,13 +48,25 @@ export interface LiveKitSessionCallbacks {
   onCloseAssistant?: () => void
 }
 
+/** Read-only token that lets the assistant answer about the signed-in user's own movimientos. */
+export async function fetchAssistantDataToken(): Promise<string | undefined> {
+  try {
+    const { token } = await api<{ token: string }>('/asistente/token', {})
+    return token
+  } catch {
+    return undefined // Signed out (401) or backend unavailable: the assistant still guides, without account data.
+  }
+}
+
 export async function fetchLiveKitToken(
   tokenUrl: string,
   fetchFn: typeof fetch = fetch,
+  mcpToken?: string,
 ): Promise<TokenResponse> {
   const response = await fetchFn(tokenUrl, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(mcpToken ? { mcp_token: mcpToken } : {}),
   })
   if (!response.ok) {
     throw new Error(`No se pudo obtener acceso a la sala de voz (HTTP ${response.status}).`)
@@ -91,7 +104,7 @@ export class LiveKitAssistantSession {
   async connect(): Promise<void> {
     this.callbacks.onStatusChange('connecting')
 
-    const { token, url } = await fetchLiveKitToken(this.tokenUrl)
+    const { token, url } = await fetchLiveKitToken(this.tokenUrl, fetch, await fetchAssistantDataToken())
     const room = new Room({ adaptiveStream: true, dynacast: true })
     this.room = room
 

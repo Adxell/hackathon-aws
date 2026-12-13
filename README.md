@@ -9,6 +9,7 @@ Aplicación web bancaria **ficticia** diseñada para el **Reto 3: Impacto Social
 - **Frontend (`web/`):** React 19 + TypeScript + TanStack Start (SPA mode para S3 + CloudFront) + Tailwind CSS v4 + shadcn/ui + `livekit-client` (cargado bajo demanda con `import()`).
 - **Agente de voz (`agent/`):** Python 3.12 + LiveKit Agents 1.x + **Gemini 4 Live** (`google/gemini-4-live`, audio-a-audio nativo con respaldo `AGENT_MODE=pipeline`) + DynamoDB (`Guias`).
 - **Backend (`backend/`):** FastAPI (Python 3.12, gestionado con **uv**) en Lambda + Lambda Web Adapter, con **RDS Postgres 16** privado (IAM auth, sin NAT). Registro, ingreso y cambio de clave con Argon2id y sesión en cookie `httpOnly`.
+- **MCP de solo lectura (`backend/app/mcp_server.py`, `/api/mcp/`):** el asistente de voz consulta saldo, movimientos y resumen por categoría **solo de la persona conectada**. La web pide `POST /api/asistente/token` (JWT de 30 min, audiencia distinta a la cookie), el Lambda de token lo pone en un atributo del participante y el agente lo envía como `Bearer`. Cada consulta corre con el rol `mcp_lector` (solo `SELECT`) y *row-level security* por usuario; cambiar la contraseña revoca el token.
 - **Infraestructura (`infra/`):** AWS SAM / CloudFormation (DynamoDB `Guias`, API Gateway + Lambdas de token y backend, VPC privada + RDS, S3 privado + CloudFront OAC con `/api/*` hacia el backend). El agente de voz corre en **LiveKit Cloud**.
 - **Catálogo único (`data/`):** `data/guias.json` define los 5 procesos guiados (`iniciar_sesion`, `cuenta_ahorros`, `tarjeta_credito`, `credito_libre_inversion`, `descargar_certificados`) y sus selectores `data-guia`.
 
@@ -63,6 +64,7 @@ Aplicación web bancaria **ficticia** diseñada para el **Reto 3: Impacto Social
    lk agent deploy                 # publicar cambios
    lk agent status && lk agent logs
    lk agent update-secrets --secrets "CLAVE=valor"
+   lk agent update-secrets --secrets "BANCO_MCP_URL=https://<tu-cloudfront>/api/mcp/"   # una vez, para las herramientas de cuenta
    ```
 
 ## CI/CD (GitHub Actions)

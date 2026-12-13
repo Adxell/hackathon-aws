@@ -11,6 +11,8 @@ from app.db import get_conn
 from app.security import (
     COOKIE_NAME,
     SESSION_SECONDS,
+    MCP_SECONDS,
+    create_mcp_token,
     create_session_token,
     hash_password,
     read_session_token,
@@ -125,3 +127,9 @@ def cambiar_clave(body: CambioClaveIn, user: CurrentUser, response: Response, co
     ).fetchone()
     _set_session(response, row)
     return _to_out(row)
+
+
+@router.post("/asistente/token")
+def token_asistente(user: CurrentUser) -> dict:
+    """Short-lived read-only token the web hands to the voice assistant for the MCP server."""
+    return {"token": create_mcp_token(str(user["id"]), user["clave_version"]), "expira_en": MCP_SECONDS}

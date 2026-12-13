@@ -5,6 +5,7 @@ import { vi } from 'vitest'
 import { AssistantPanel } from '@/components/assistant/AssistantPanel'
 import { parseGuideStepPayload, toStepCompletedPayload } from '@/lib/guide-protocol'
 import {
+  fetchAssistantDataToken,
   fetchLiveKitToken,
   LiveKitAssistantSession,
   type LiveKitSessionCallbacks,
@@ -80,6 +81,10 @@ describe('guide protocol and local demo simulator', () => {
       sala: 'sala-1234',
       url: 'wss://demo.livekit.cloud',
     })
+    expect(okFetch.mock.calls[0]?.[1]?.body).toBe('{}')
+
+    await fetchLiveKitToken('http://localhost:8787/token', okFetch as typeof fetch, 'a.b.c')
+    expect(JSON.parse(okFetch.mock.calls[1]?.[1]?.body)).toEqual({ mcp_token: 'a.b.c' })
 
     const badUrlFetch = vi.fn().mockResolvedValue({
       ok: true,
@@ -93,6 +98,14 @@ describe('guide protocol and local demo simulator', () => {
     await expect(
       fetchLiveKitToken('http://localhost:8787/token', errorFetch as typeof fetch),
     ).rejects.toThrow(/500/)
+  })
+
+  it('gets the assistant data token only for a signed-in user', async () => {
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ token: 'a.b.c', expira_en: 1800 })))
+    expect(await fetchAssistantDataToken()).toBe('a.b.c')
+    vi.stubGlobal('fetch', vi.fn(async () => Response.json({ detail: 'Inicia sesión' }, { status: 401 })))
+    expect(await fetchAssistantDataToken()).toBeUndefined()
+    vi.unstubAllGlobals()
   })
 })
 

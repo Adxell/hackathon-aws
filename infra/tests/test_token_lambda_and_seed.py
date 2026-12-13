@@ -93,7 +93,7 @@ class TokenLambdaTests(unittest.TestCase):
             mock.patch.object(
                 token_handler,
                 "_mint_livekit_jwt",
-                side_effect=lambda k, s, identity, room: f"jwt:{identity}:{room}",
+                side_effect=lambda k, s, identity, room, mcp_token=None: f"jwt:{identity}:{room}",
             ) as mock_mint,
         ):
             r1 = token_handler.handler({"requestContext": {"http": {"method": "POST"}}}, None)
@@ -111,6 +111,24 @@ class TokenLambdaTests(unittest.TestCase):
         self.assertTrue(b1["sala"].startswith("sala-"))
         self.assertNotEqual(b1["sala"], b2["sala"])
         self.assertNotIn("lk_api_secret_test", r1["body"])
+
+    def test_mcp_token_is_optional_validated_and_passed_to_the_room_token(self) -> None:
+        jwt_like = "aaa.bbb.ccc"
+        ev = lambda body: {"requestContext": {"http": {"method": "POST"}}, "body": body}  # noqa: E731
+        with (
+            mock.patch.dict(os.environ, {"LIVEKIT_URL": "wss://demo.livekit.cloud"}, clear=False),
+            mock.patch.object(token_handler, "_get_livekit_credentials", return_value=("k", "s")),
+            mock.patch.object(token_handler, "_mint_livekit_jwt", return_value="jwt") as mint,
+        ):
+            self.assertEqual(token_handler.handler(ev(json.dumps({"mcp_token": jwt_like})), None)["statusCode"], 200)
+            self.assertEqual(mint.call_args.kwargs["mcp_token"], jwt_like)
+            self.assertEqual(token_handler.handler(ev(""), None)["statusCode"], 200)
+            self.assertIsNone(mint.call_args.kwargs["mcp_token"])
+            for bad in ("{no json", json.dumps({"mcp_token": "x" * 10}), json.dumps({"mcp_token": 5}),
+                        json.dumps({"mcp_token": "a.b.c" + "d" * 3000})):
+                resp = token_handler.handler(ev(bad), None)
+                self.assertEqual(resp["statusCode"], 400, bad[:30])
+                self.assertNotIn("Traceback", resp["body"])
 
     def test_ssm_error_does_not_leak_exception_text(self) -> None:
         with (

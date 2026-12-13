@@ -8,10 +8,11 @@ from typing import Any
 
 from dotenv import load_dotenv
 from livekit import agents, rtc
-from livekit.agents import AgentSession, JobContext, WorkerOptions, inference
+from livekit.agents import AgentSession, JobContext, WorkerOptions, inference, mcp
 from livekit.plugins import openai, silero
 
 from .agent import AsistenteBanco, send_guide_step_rpc
+from .cuenta_mcp import account_mcp_config
 from .guides_repo import GuidesRepository
 from .prompts import GREETING_TEXT
 from .rpc_logic import (
@@ -65,7 +66,7 @@ def _build_tts() -> Any:
     return inference.TTS(**kwargs)
 
 
-def _build_session(vad: Any) -> tuple[AgentSession, bool]:
+def _build_session(vad: Any, tools: list[Any]) -> tuple[AgentSession, bool]:
     mode = os.environ.get("AGENT_MODE", "realtime").strip().lower()
     if mode != "pipeline":
         model = os.environ.get("LIVEKIT_REALTIME_MODEL", "google/gemini-4-live").strip()
@@ -74,6 +75,7 @@ def _build_session(vad: Any) -> tuple[AgentSession, bool]:
         return (
             AgentSession(
                 llm=inference.RealtimeModel(model=model, voice=voice),
+                tools=tools,
             ),
             True,
         )
@@ -95,6 +97,7 @@ def _build_session(vad: Any) -> tuple[AgentSession, bool]:
             min_interruption_words=2,
             false_interruption_timeout=1.2,
             resume_false_interruption=True,
+            tools=tools,
         ),
         False,
     )
@@ -129,7 +132,20 @@ async def entrypoint(ctx: JobContext) -> None:
 
     repo = GuidesRepository.from_env()
     vad = ctx.proc.userdata.get("vad") or silero.VAD.load()
-    session, is_realtime = _build_session(vad)
+
+    participant = await ctx.wait_for_participant()
+    tools: list[Any] = []
+    config = account_mcp_config(participant.attributes, os.environ.get("BANCO_MCP_URL"))
+    if config:
+        url, headers = config
+        tools.append(
+            mcp.MCPToolset(
+                id="cuenta",
+                mcp_server=mcp.MCPServerHTTP(url, headers=headers, transport_type="streamable_http"),
+            )
+        )
+    logger.info("Account data tools: %s", "enabled" if config else "disabled (no signed-in user)")
+    session, is_realtime = _build_session(vad, tools)
 
     @ctx.room.local_participant.register_rpc_method("paso_completado")
     async def on_step_completed(data: rtc.RpcInvocationData) -> str:

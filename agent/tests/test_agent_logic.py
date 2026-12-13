@@ -172,3 +172,23 @@ class RpcLogicAndPrivacyTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class AccountMcpConfigTest(unittest.TestCase):
+    def test_only_signed_in_participants_get_account_tools(self) -> None:
+        from src.cuenta_mcp import MCP_TOKEN_ATTRIBUTE, account_mcp_config
+
+        url = "https://banco.example/api/mcp/"
+        self.assertEqual(
+            account_mcp_config({MCP_TOKEN_ATTRIBUTE: "a.b.c"}, url),
+            (url, {"Authorization": "Bearer a.b.c"}),
+        )
+        self.assertIsNone(account_mcp_config({}, url))
+        self.assertIsNone(account_mcp_config({MCP_TOKEN_ATTRIBUTE: "  "}, url))
+        self.assertIsNone(account_mcp_config({MCP_TOKEN_ATTRIBUTE: "a.b.c"}, None))
+        # Never send the bearer token over plain HTTP.
+        self.assertIsNone(account_mcp_config({MCP_TOKEN_ATTRIBUTE: "a.b.c"}, "http://banco.example/api/mcp/"))
+
+    def test_prompt_forbids_inventing_balances(self) -> None:
+        self.assertIn("nunca inventes cifras", SYSTEM_INSTRUCTIONS)
+        self.assertIn("consultar_saldo", SYSTEM_INSTRUCTIONS)

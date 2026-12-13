@@ -10,6 +10,9 @@ from argon2.exceptions import InvalidHashError, VerificationError
 COOKIE_NAME = "bp_sesion"
 SESSION_SECONDS = 8 * 60 * 60
 _AUDIENCE = "banco-puente-web"
+MCP_AUDIENCE = "banco-puente-mcp"
+MCP_SCOPE = "movimientos:leer"
+MCP_SECONDS = 30 * 60  # Matches the LiveKit room token TTL.
 _hasher = PasswordHasher()
 # Verified against unknown cédulas so login timing does not reveal which accounts exist.
 _DUMMY_HASH = _hasher.hash("banco-puente-dummy-password")
@@ -33,14 +36,32 @@ def verify_password(password_hash: str | None, password: str) -> bool:
         return False
 
 
-def create_session_token(user_id: str, clave_version: int) -> str:
+def _create(user_id: str, clave_version: int, audience: str, seconds: int, **extra) -> str:
     now = int(time.time())
-    claims = {"sub": user_id, "cv": clave_version, "aud": _AUDIENCE, "iat": now, "exp": now + SESSION_SECONDS}
+    claims = {"sub": user_id, "cv": clave_version, "aud": audience, "iat": now, "exp": now + seconds, **extra}
     return jwt.encode(claims, _secret(), algorithm="HS256")
 
 
-def read_session_token(token: str) -> dict | None:
+def _read(token: str, audience: str) -> dict | None:
     try:
-        return jwt.decode(token, _secret(), algorithms=["HS256"], audience=_AUDIENCE)
+        return jwt.decode(token, _secret(), algorithms=["HS256"], audience=audience)
     except jwt.PyJWTError:
         return None
+
+
+def create_session_token(user_id: str, clave_version: int) -> str:
+    return _create(user_id, clave_version, _AUDIENCE, SESSION_SECONDS)
+
+
+def read_session_token(token: str) -> dict | None:
+    return _read(token, _AUDIENCE)
+
+
+def create_mcp_token(user_id: str, clave_version: int) -> str:
+    """Read-only token the voice assistant forwards to the MCP server; a different audience,
+    so it can never be used as a web session cookie (and vice versa)."""
+    return _create(user_id, clave_version, MCP_AUDIENCE, MCP_SECONDS, scope=MCP_SCOPE)
+
+
+def read_mcp_token(token: str) -> dict | None:
+    return _read(token, MCP_AUDIENCE)
