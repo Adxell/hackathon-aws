@@ -70,6 +70,10 @@ def test_herramientas_devuelven_solo_datos_propios(client: TestClient, conn, mcp
     assert sum(r["cantidad"] for r in resumen) == 30
     assert beto.get("/api/movimientos").json()  # Beto has rows the tools never returned
 
+    tarjetas = resultado(llamar(mcp_http, token, "listar_tarjetas"))
+    propias = ana.get("/api/tarjetas").json()
+    assert [(t["terminada_en"], t["disponible_cop"]) for t in tarjetas] == [(t["ultimos4"], t["disponible"]) for t in propias]
+
 
 def test_cambio_de_clave_revoca_el_token(client: TestClient, mcp_http: TestClient) -> None:
     ana = usuario("51111111")
@@ -88,6 +92,8 @@ def test_rls_aisla_aunque_la_consulta_no_filtre(client: TestClient, conn) -> Non
     filas = consultar_como_usuario(str(ids[0]), "SELECT DISTINCT usuario_id FROM movimientos")
     assert [f["usuario_id"] for f in filas] == [ids[0]]
 
+    filas = consultar_como_usuario(str(ids[0]), "SELECT DISTINCT usuario_id FROM tarjetas")
+    assert [f["usuario_id"] for f in filas] == [ids[0]]
     with pytest.raises(psycopg.errors.InsufficientPrivilege):
         consultar_como_usuario(str(ids[0]), "DELETE FROM movimientos RETURNING id")
     with pytest.raises(psycopg.errors.InsufficientPrivilege):

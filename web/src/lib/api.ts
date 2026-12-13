@@ -13,6 +13,17 @@ export interface Usuario {
   id: string
   cedula: string
   nombre: string
+  creado_en: string
+}
+
+export interface Tarjeta {
+  id: number
+  nombre: string
+  ultimos4: string
+  cupo: number
+  usado: number
+  disponible: number
+  dia_corte: number
 }
 
 export interface Movimiento {

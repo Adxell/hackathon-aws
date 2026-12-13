@@ -190,5 +190,6 @@ class AccountMcpConfigTest(unittest.TestCase):
         self.assertIsNone(account_mcp_config({MCP_TOKEN_ATTRIBUTE: "a.b.c"}, "http://banco.example/api/mcp/"))
 
     def test_prompt_forbids_inventing_balances(self) -> None:
-        self.assertIn("nunca inventes cifras", SYSTEM_INSTRUCTIONS)
+        self.assertIn("nunca inventes cifras", SYSTEM_INSTRUCTIONS.lower())
         self.assertIn("consultar_saldo", SYSTEM_INSTRUCTIONS)
+        self.assertIn("listar_tarjetas", SYSTEM_INSTRUCTIONS)

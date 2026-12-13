@@ -1,4 +1,4 @@
-"""Movimientos del usuario actual y generación de movimientos de prueba."""
+"""Movimientos y tarjetas del usuario actual, y generación de datos de prueba."""
 
 import random
 from datetime import date, timedelta
@@ -26,6 +26,20 @@ _PLANTILLAS = [
 ]
 
 
+# (nombre, cupo) of the fictional card products; the seed gives each user one or two of them.
+_PRODUCTOS_TARJETA = [("Tarjeta Puente Clásica", 2_500_000), ("Tarjeta Puente Oro", 6_000_000)]
+
+
+class TarjetaOut(BaseModel):
+    id: int
+    nombre: str
+    ultimos4: str
+    cupo: int
+    usado: int
+    disponible: int
+    dia_corte: int
+
+
 class MovimientoOut(BaseModel):
     id: int
     fecha: date
@@ -45,6 +59,14 @@ def _generar(hoy: date, rng: random.Random) -> list[tuple[date, str, str, int]]:
     return filas
 
 
+def _generar_tarjetas(rng: random.Random) -> list[tuple[str, str, int, int, int]]:
+    productos = _PRODUCTOS_TARJETA[: rng.randint(1, len(_PRODUCTOS_TARJETA))]
+    return [
+        (nombre, f"{rng.randint(0, 9999):04d}", cupo, rng.randint(cupo // 1000, cupo * 7 // 1000) * 100, rng.choice((5, 15, 25)))
+        for nombre, cupo in productos
+    ]
+
+
 def _listar(conn, usuario_id) -> list[MovimientoOut]:
     rows = conn.execute(
         "SELECT id, fecha, descripcion, categoria, monto FROM movimientos"
@@ -59,16 +81,33 @@ def listar(user: CurrentUser, conn: Conn) -> list[MovimientoOut]:
     return _listar(conn, user["id"])
 
 
+@router.get("/tarjetas")
+def listar_tarjetas(user: CurrentUser, conn: Conn) -> list[TarjetaOut]:
+    rows = conn.execute(
+        "SELECT id, nombre, ultimos4, cupo, usado, cupo - usado AS disponible, dia_corte"
+        " FROM tarjetas WHERE usuario_id = %s ORDER BY id",
+        (user["id"],),
+    ).fetchall()
+    return [TarjetaOut(**r) for r in rows]
+
+
 @router.post("/movimientos/seed")
 def seed(user: CurrentUser, conn: Conn) -> list[MovimientoOut]:
-    """Replaces the current user's movimientos with a fresh random set (only theirs)."""
-    filas = _generar(date.today(), random.Random())
+    """Replaces the current user's movimientos and tarjetas with a fresh random set (only theirs)."""
+    rng = random.Random()
+    filas = _generar(date.today(), rng)
     with conn.transaction():
         conn.execute("DELETE FROM movimientos WHERE usuario_id = %s", (user["id"],))
+        conn.execute("DELETE FROM tarjetas WHERE usuario_id = %s", (user["id"],))
         with conn.cursor() as cur:
             cur.executemany(
                 "INSERT INTO movimientos (usuario_id, fecha, descripcion, categoria, monto)"
                 " VALUES (%s, %s, %s, %s, %s)",
                 [(user["id"], *f) for f in filas],
+            )
+            cur.executemany(
+                "INSERT INTO tarjetas (usuario_id, nombre, ultimos4, cupo, usado, dia_corte)"
+                " VALUES (%s, %s, %s, %s, %s, %s)",
+                [(user["id"], *t) for t in _generar_tarjetas(rng)],
             )
     return _listar(conn, user["id"])

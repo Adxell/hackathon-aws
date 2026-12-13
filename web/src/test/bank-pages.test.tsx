@@ -1,11 +1,12 @@
 import { createMemoryHistory, createRouter, RouterProvider } from '@tanstack/react-router'
-import { render, screen, waitFor } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { vi } from 'vitest'
 import guias from '../../../data/guias.json'
 import { formatCurrencyDisplay, parseCurrencyDigits } from '@/components/ui/currency-input'
 import { buildDemoCertificatePdf, CERTIFICATE_OPTIONS } from '@/lib/certificate-pdf'
 import { estimateMonthlyPayment } from '@/lib/format'
+import { hoyEnBogota } from '@/lib/resumen'
 import { routeTree } from '@/routeTree.gen'
 
 interface FakeCall {
@@ -20,7 +21,10 @@ const fakeBackend = ({ claveValida, sesion = false }: { claveValida: string; ses
   let movimientos: unknown[] = []
   const json = (status: number, data?: unknown) =>
     new Response(data === undefined ? null : JSON.stringify(data), { status })
-  const usuario = { id: 'u1', cedula: '10234567', nombre: 'Ana Prueba' }
+  const usuario = { id: 'u1', cedula: '10234567', nombre: 'Ana Prueba', creado_en: '2026-12-13T15:00:00Z' }
+  let tarjetas: unknown[] = []
+  // Dates relative to today so the dashboard's 30-day window holds whenever the suite runs.
+  const haceDias = (n: number) => new Date(Date.parse(`${hoyEnBogota()}T00:00:00Z`) - n * 86_400_000).toISOString().slice(0, 10)
 
   vi.stubGlobal(
     'fetch',
@@ -44,14 +48,18 @@ const fakeBackend = ({ claveValida, sesion = false }: { claveValida: string; ses
           return json(200, usuario)
         case '/api/movimientos/seed':
           movimientos = [
-            { id: 2, fecha: '2026-12-12', descripcion: 'Mercado del barrio', categoria: 'Mercado', monto: -50_000 },
-            { id: 1, fecha: '2026-12-01', descripcion: 'Pago de nómina', categoria: 'Ingresos', monto: 1_800_000 },
+            { id: 2, fecha: haceDias(1), descripcion: 'Mercado del barrio', categoria: 'Mercado', monto: -50_000 },
+            { id: 1, fecha: haceDias(12), descripcion: 'Pago de nómina', categoria: 'Ingresos', monto: 1_800_000 },
+          ]
+          tarjetas = [
+            { id: 1, nombre: 'Tarjeta Puente Oro', ultimos4: '1234', cupo: 6_000_000, usado: 1_500_000, disponible: 4_500_000, dia_corte: 15 },
           ]
           return json(200, movimientos)
       }
       if (!logueado) return json(401, { detail: 'Inicia sesión para continuar.' })
       if (path === '/api/yo') return json(200, usuario)
       if (path === '/api/movimientos') return json(200, movimientos)
+      if (path === '/api/tarjetas') return json(200, tarjetas)
       return json(500)
     }),
   )
@@ -156,8 +164,8 @@ describe('Banco Puente flows and data-guia contract', () => {
 
     await screen.findByRole('heading', { name: /hola, ana prueba/i })
     expect(router.state.location.pathname).toBe('/cuenta')
-    // Header swaps Ingresar/Abrir cuenta for a single Mi cuenta link once signed in.
-    expect(screen.getByRole('link', { name: /mi cuenta, ana prueba/i })).toHaveAttribute('href', '/cuenta')
+    // Header swaps Ingresar/Abrir cuenta for a single Mi cuenta button once signed in.
+    expect(screen.getByRole('button', { name: /^mi cuenta$/i })).toHaveAttribute('aria-expanded', 'false')
     expect(screen.queryByRole('link', { name: /^ingresar$/i })).not.toBeInTheDocument()
     expect(router.state.location.href).not.toContain('10234567')
     expect(router.state.location.href).not.toContain('miClaveSecreta')
@@ -193,12 +201,28 @@ describe('Banco Puente flows and data-guia contract', () => {
     })
   })
 
-  it('shows Mi cuenta for a returning session and Ingresar again after salir', async () => {
+  it('opens the Mi cuenta panel with account data, closes on Escape, and signs out from it', async () => {
     fakeBackend({ claveValida: 'x', sesion: true })
     const user = userEvent.setup()
     const { router } = renderAt('/')
-    await user.click(await screen.findByRole('link', { name: /mi cuenta, ana prueba/i }))
+
+    const boton = await screen.findByRole('button', { name: /^mi cuenta$/i })
+    await user.click(boton)
+    expect(boton).toHaveAttribute('aria-expanded', 'true')
+    expect(screen.getByText('•••• 4567')).toBeInTheDocument()
+    expect(screen.getByText(/13 de diciembre de 2026/i)).toBeInTheDocument()
+    expect(screen.queryByText('10234567')).not.toBeInTheDocument() // full cédula never shown
+
+    await user.keyboard('{Escape}')
+    expect(boton).toHaveAttribute('aria-expanded', 'false')
+    expect(boton).toHaveFocus()
+
+    await user.click(boton)
+    await user.click(screen.getByRole('link', { name: /mi resumen/i }))
     await screen.findByRole('heading', { name: /hola, ana prueba/i })
+    expect(screen.queryByText(/cliente desde/i)).not.toBeInTheDocument() // panel closed on navigation
+
+    await user.click(screen.getByRole('button', { name: /^mi cuenta$/i }))
     await user.click(screen.getByRole('button', { name: /cerrar sesión/i }))
     expect(await screen.findByRole('link', { name: /^ingresar$/i })).toBeInTheDocument()
     expect(router.state.location.pathname).toBe('/')
@@ -211,16 +235,40 @@ describe('Banco Puente flows and data-guia contract', () => {
     expect(router.state.location.pathname).toBe('/login')
   })
 
-  it('seeds demo transactions and changes the password from /cuenta', async () => {
+  it('fills the /cuenta dashboard, spending ranking and cards after generating demo data', async () => {
     const backend = fakeBackend({ claveValida: 'clave-segura-1', sesion: true })
     const user = userEvent.setup()
     renderAt('/cuenta')
 
-    expect(await screen.findByText(/aún no tienes movimientos/i)).toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /generar movimientos de prueba/i }))
+    expect(await screen.findByText(/aún no tienes movimientos ni tarjetas/i)).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /generar datos de prueba/i }))
     expect(await screen.findByRole('cell', { name: /pago de nómina/i })).toBeInTheDocument()
-    expect(screen.getByText(/creamos 2 movimientos/i)).toBeInTheDocument()
-    expect(screen.getByText(/1\.750\.000/)).toBeInTheDocument()
+    expect(screen.getByText(/creamos 2 movimientos y tus tarjetas/i)).toBeInTheDocument()
+
+    const resumen = within(screen.getByRole('region', { name: 'Resumen' }))
+    expect(resumen.getByText('Saldo disponible').nextElementSibling).toHaveTextContent(/1\.750\.000/)
+    expect(resumen.getByText('Ingresos').nextElementSibling).toHaveTextContent(/\+\$\s?1\.800\.000/)
+    expect(resumen.getByText('Gastos').nextElementSibling).toHaveTextContent(/−\$\s?50\.000/)
+    expect(resumen.getByText('Cupo disponible').nextElementSibling).toHaveTextContent(/4\.500\.000/)
+
+    // Only spending is ranked: the salary (income) never shows up as a category bar.
+    const ranking = within(screen.getByRole('list', { name: /gastos por categoría/i }))
+    expect(ranking.getAllByRole('listitem')).toHaveLength(1)
+    expect(ranking.getByText('Mercado')).toBeInTheDocument()
+    expect(ranking.getByText('(100%)')).toBeInTheDocument()
+
+    expect(screen.getByRole('heading', { name: /tarjeta puente oro terminada en 1234/i })).toBeInTheDocument()
+    expect(screen.getByText(/usado \$\s?1\.500\.000 de \$\s?6\.000\.000 \(25%\) · corte el día 15/i)).toBeInTheDocument()
+    expect(backend.calls.map((c) => c.path)).toContain('/api/movimientos/seed')
+  })
+
+  it('shows account data and changes the password on /perfil', async () => {
+    fakeBackend({ claveValida: 'clave-segura-1', sesion: true })
+    const user = userEvent.setup()
+    renderAt('/perfil')
+
+    await screen.findByRole('heading', { name: /datos de tu cuenta/i })
+    expect(screen.getByText('Cliente desde').nextElementSibling).toHaveTextContent(/13 de diciembre de 2026/i)
 
     await user.type(screen.getByLabelText(/contraseña actual/i), 'equivocada')
     await user.type(screen.getByLabelText(/nueva contraseña/i), 'nueva-clave-2')
@@ -232,7 +280,6 @@ describe('Banco Puente flows and data-guia contract', () => {
     await user.click(screen.getByRole('button', { name: /^cambiar contraseña$/i }))
     expect(await screen.findByText(/tu contraseña se cambió/i)).toBeInTheDocument()
     expect(screen.getByLabelText(/contraseña actual/i)).toHaveValue('')
-    expect(backend.calls.map((c) => c.path)).toContain('/api/movimientos/seed')
   })
 
   it('supports simulated document upload and custom keyboard Select on credit card request', async () => {
