@@ -15,3 +15,9 @@ if (typeof window.matchMedia !== 'function') {
       dispatchEvent: () => false,
     }) as MediaQueryList
 }
+
+// The header's session store is module state; reset it so one test's login never leaks into the next.
+afterEach(async () => {
+  const { setSesion } = await import('@/lib/sesion')
+  setSesion(undefined)
+})

@@ -13,7 +13,8 @@ import {
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { ApiError, api } from '@/lib/api'
+import { ApiError, api, type Usuario } from '@/lib/api'
+import { setSesion } from '@/lib/sesion'
 
 interface LoginErrors {
   cedula?: string
@@ -42,7 +43,7 @@ const LoginPage = () => {
     if (Object.keys(nextErrors).length > 0) return
 
     try {
-      await api('/auth/ingresar', { cedula: cedula.trim(), clave })
+      setSesion(await api<Usuario>('/auth/ingresar', { cedula: cedula.trim(), clave }))
     } catch (error) {
       setErrors({ clave: error instanceof ApiError ? error.message : String(error) })
       return
