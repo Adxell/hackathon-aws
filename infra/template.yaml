@@ -1,9 +1,9 @@
 AWSTemplateFormatVersion: '2010-09-09'
 Transform: AWS::Serverless-2016-10-31
 Description: >
-  Banco Puente — Full serverless & voice stack: DynamoDB Guias table, LiveKit Token HTTP API + Lambda
-  reading SSM Parameter Store, private S3 + CloudFront OAC hosting for the SPA frontend, and ECR + ECS
-  Fargate voice agent (AgentDesiredCount defaults to 0 for cost safety).
+  Banco Puente — Serverless stack: DynamoDB Guias table, LiveKit Token HTTP API + Lambda reading SSM
+  Parameter Store, and private S3 + CloudFront OAC hosting for the SPA frontend. The voice agent runs on
+  LiveKit Cloud.
 
 Parameters:
   LiveKitUrl:
@@ -21,45 +21,6 @@ Parameters:
     Type: String
     Default: /banco/livekit
     Description: SSM Parameter Store SecureString prefix containing api_key and api_secret
-  AgentDesiredCount:
-    Type: Number
-    Default: 0
-    MinValue: 0
-    MaxValue: 4
-    Description: Number of running ECS Fargate voice agent tasks (keep 0 when not demoing)
-  AgentMode:
-    Type: String
-    Default: realtime
-    AllowedValues:
-      - realtime
-      - pipeline
-    Description: Voice agent mode (realtime uses Gemini 4 Live; pipeline uses STT + LLM + TTS)
-  LiveKitRealtimeModel:
-    Type: String
-    Default: google/gemini-4-live
-    Description: LiveKit Inference realtime model identifier
-  LiveKitRealtimeVoice:
-    Type: String
-    Default: Aoede
-    Description: Voice name for the realtime model
-  AgentImageTag:
-    Type: String
-    Default: latest
-    Description: Docker image tag pushed to the ECR AgentRepository
-  AgentVpcId:
-    Type: String
-    Default: ''
-    Description: Optional VPC ID for ECS Fargate service (leave empty to deploy only cluster/task definition)
-  AgentSubnetIds:
-    Type: CommaDelimitedList
-    Default: ''
-    Description: Optional public subnet IDs for ECS Fargate (AssignPublicIp=ENABLED avoids NAT Gateway cost)
-
-Conditions:
-  DeployAgentService: !And
-    - !Not [!Equals [!Ref AgentVpcId, '']]
-    - !Not [!Equals [!Join ['', !Ref AgentSubnetIds], '']]
-
 Globals:
   Function:
     Runtime: python3.12
@@ -206,159 +167,6 @@ Resources:
               StringEquals:
                 AWS:SourceArn: !Sub 'arn:${AWS::Partition}:cloudfront::${AWS::AccountId}:distribution/${WebDistribution}'
 
-  AgentRepository:
-    Type: AWS::ECR::Repository
-    Properties:
-      RepositoryName: !Sub '${AWS::StackName}-agent'
-      ImageScanningConfiguration:
-        ScanOnPush: true
-      LifecyclePolicy:
-        LifecyclePolicyText: |
-          {
-            "rules": [
-              {
-                "rulePriority": 1,
-                "description": "Keep only the 3 most recent images to minimize ECR storage cost",
-                "selection": {
-                  "tagStatus": "any",
-                  "countType": "imageCountMoreThan",
-                  "countNumber": 3
-                },
-                "action": { "type": "expire" }
-              }
-            ]
-          }
-
-  AgentCluster:
-    Type: AWS::ECS::Cluster
-    Properties:
-      ClusterName: !Sub '${AWS::StackName}-agent-cluster'
-
-  AgentLogGroup:
-    Type: AWS::Logs::LogGroup
-    Properties:
-      LogGroupName: !Sub '/ecs/${AWS::StackName}-agent'
-      RetentionInDays: 7
-
-  AgentExecutionRole:
-    Type: AWS::IAM::Role
-    Properties:
-      AssumeRolePolicyDocument:
-        Version: '2012-10-17'
-        Statement:
-          - Effect: Allow
-            Principal:
-              Service: ecs-tasks.amazonaws.com
-            Action: sts:AssumeRole
-      ManagedPolicyArns:
-        - arn:aws:iam::aws:policy/service-role/AmazonECSTaskExecutionRolePolicy
-      Policies:
-        - PolicyName: ReadLiveKitSecretsForContainerStart
-          PolicyDocument:
-            Version: '2012-10-17'
-            Statement:
-              - Sid: ReadLiveKitSsmSecrets
-                Effect: Allow
-                Action:
-                  - ssm:GetParameters
-                Resource:
-                  - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${SsmKeyPrefix}/api_key'
-                  - !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${SsmKeyPrefix}/api_secret'
-
-  AgentTaskRole:
-    Type: AWS::IAM::Role
-    Properties:
-      AssumeRolePolicyDocument:
-        Version: '2012-10-17'
-        Statement:
-          - Effect: Allow
-            Principal:
-              Service: ecs-tasks.amazonaws.com
-            Action: sts:AssumeRole
-      Policies:
-        - PolicyName: ReadGuiasDynamoDbOnly
-          PolicyDocument:
-            Version: '2012-10-17'
-            Statement:
-              - Sid: ReadGuiasCatalog
-                Effect: Allow
-                Action:
-                  - dynamodb:GetItem
-                  - dynamodb:Scan
-                Resource:
-                  - !GetAtt GuiasTable.Arn
-
-  AgentTaskDefinition:
-    Type: AWS::ECS::TaskDefinition
-    Properties:
-      Family: !Sub '${AWS::StackName}-agent'
-      Cpu: '512'
-      Memory: '1024'
-      NetworkMode: awsvpc
-      RequiresCompatibilities:
-        - FARGATE
-      ExecutionRoleArn: !GetAtt AgentExecutionRole.Arn
-      TaskRoleArn: !GetAtt AgentTaskRole.Arn
-      ContainerDefinitions:
-        - Name: banco-puente-agent
-          Image: !Sub '${AWS::AccountId}.dkr.ecr.${AWS::Region}.amazonaws.com/${AgentRepository}:${AgentImageTag}'
-          Essential: true
-          Command:
-            - python
-            - -m
-            - src.main
-            - start
-          Environment:
-            - Name: LIVEKIT_URL
-              Value: !Ref LiveKitUrl
-            - Name: AGENT_MODE
-              Value: !Ref AgentMode
-            - Name: LIVEKIT_REALTIME_MODEL
-              Value: !Ref LiveKitRealtimeModel
-            - Name: LIVEKIT_REALTIME_VOICE
-              Value: !Ref LiveKitRealtimeVoice
-            - Name: GUIDES_TABLE
-              Value: !Ref GuiasTable
-            - Name: AWS_REGION
-              Value: !Ref AWS::Region
-          Secrets:
-            - Name: LIVEKIT_API_KEY
-              ValueFrom: !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${SsmKeyPrefix}/api_key'
-            - Name: LIVEKIT_API_SECRET
-              ValueFrom: !Sub 'arn:${AWS::Partition}:ssm:${AWS::Region}:${AWS::AccountId}:parameter${SsmKeyPrefix}/api_secret'
-          LogConfiguration:
-            LogDriver: awslogs
-            Options:
-              awslogs-group: !Ref AgentLogGroup
-              awslogs-region: !Ref AWS::Region
-              awslogs-stream-prefix: agent
-
-  AgentSecurityGroup:
-    Type: AWS::EC2::SecurityGroup
-    Condition: DeployAgentService
-    Properties:
-      GroupDescription: Outbound-only security group for Banco Puente LiveKit voice agent
-      VpcId: !Ref AgentVpcId
-      SecurityGroupEgress:
-        - IpProtocol: -1
-          CidrIp: 0.0.0.0/0
-
-  AgentService:
-    Type: AWS::ECS::Service
-    Condition: DeployAgentService
-    Properties:
-      ServiceName: !Sub '${AWS::StackName}-agent'
-      Cluster: !Ref AgentCluster
-      TaskDefinition: !Ref AgentTaskDefinition
-      LaunchType: FARGATE
-      DesiredCount: !Ref AgentDesiredCount
-      NetworkConfiguration:
-        AwsvpcConfiguration:
-          AssignPublicIp: ENABLED
-          SecurityGroups:
-            - !Ref AgentSecurityGroup
-          Subnets: !Ref AgentSubnetIds
-
 Outputs:
   TokenEndpointUrl:
     Description: POST endpoint returning LiveKit room tokens
@@ -375,13 +183,3 @@ Outputs:
   GuidesTableName:
     Description: DynamoDB table storing product guides
     Value: !Ref GuiasTable
-  AgentRepositoryUri:
-    Description: ECR repository URI for the voice agent Docker image
-    Value: !GetAtt AgentRepository.RepositoryUri
-  AgentClusterName:
-    Description: ECS Cluster hosting the voice agent
-    Value: !Ref AgentCluster
-  AgentServiceName:
-    Condition: DeployAgentService
-    Description: ECS Fargate service name (scale to 0 when not demoing)
-    Value: !GetAtt AgentService.Name

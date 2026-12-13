@@ -8,7 +8,7 @@ Aplicación web bancaria **ficticia** diseñada para el **Reto 3: Impacto Social
 
 - **Frontend (`web/`):** React 19 + TypeScript + TanStack Start (SPA mode para S3 + CloudFront) + Tailwind CSS v4 + shadcn/ui + `livekit-client` (cargado bajo demanda con `import()`).
 - **Agente de voz (`agent/`):** Python 3.12 + LiveKit Agents 1.x + **Gemini 4 Live** (`google/gemini-4-live`, audio-a-audio nativo con respaldo `AGENT_MODE=pipeline`) + DynamoDB (`Guias`).
-- **Infraestructura (`infra/`):** AWS SAM / CloudFormation (DynamoDB `Guias`, API Gateway + Lambda de token con SSM Parameter Store, S3 privado + CloudFront OAC, ECR + ECS Fargate con `AgentDesiredCount=0` por defecto).
+- **Infraestructura (`infra/`):** AWS SAM / CloudFormation (DynamoDB `Guias`, API Gateway + Lambda de token con SSM Parameter Store, S3 privado + CloudFront OAC). El agente de voz corre en **LiveKit Cloud**.
 - **Catálogo único (`data/`):** `data/guias.json` define los 5 procesos guiados (`iniciar_sesion`, `cuenta_ahorros`, `tarjeta_credito`, `credito_libre_inversion`, `descargar_certificados`) y sus selectores `data-guia`.
 
 ## Ejecutar en local
@@ -20,14 +20,14 @@ Aplicación web bancaria **ficticia** diseñada para el **Reto 3: Impacto Social
 2. **Frontend + Agente de voz en vivo (LiveKit Cloud):**
    Consulta los pasos en [agent/README.md](agent/README.md) usando tu `.env` y `web/.env.local` (`VITE_TOKEN_URL=http://localhost:8787/token`).
 
-## Despliegue en AWS (SAM + S3/CloudFront + ECS Fargate)
+## Despliegue (AWS SAM + S3/CloudFront, agente en LiveKit Cloud)
 
 1. Guarda los secretos de LiveKit en **SSM Parameter Store** (`SecureString`):
    ```bash
    aws ssm put-parameter --name /banco/livekit/api_key --type SecureString --value "<API_KEY>"
    aws ssm put-parameter --name /banco/livekit/api_secret --type SecureString --value "<API_SECRET>"
    ```
-2. Despliega la infraestructura base (por defecto `AgentDesiredCount=0` para $0 en Fargate):
+2. Despliega la infraestructura base:
    ```bash
    cp infra/samconfig.toml.example infra/samconfig.toml
    cd infra && sam build --use-container && sam deploy
@@ -47,7 +47,6 @@ Aplicación web bancaria **ficticia** diseñada para el **Reto 3: Impacto Social
    lk agent status && lk agent logs
    lk agent update-secrets --secrets "CLAVE=valor"
    ```
-   *Alternativa en ECS Fargate:* pasa `AgentVpcId`/`AgentSubnetIds` en `sam deploy`, ejecuta `./scripts/deploy-agent.sh banco-puente` y enciende/apaga con `./scripts/set-agent-count.sh 1|0 banco-puente`.
 
 ## CI/CD (GitHub Actions)
 
