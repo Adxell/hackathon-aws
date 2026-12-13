@@ -14,6 +14,7 @@ import { Route as CertificadosRouteImport } from './routes/certificados'
 import { Route as ConfirmacionRouteImport } from './routes/confirmacion'
 import { Route as CuentaRouteImport } from './routes/cuenta'
 import { Route as LoginRouteImport } from './routes/login'
+import { Route as PerfilRouteImport } from './routes/perfil'
 import { Route as RegistroRouteImport } from './routes/registro'
 import { Route as CreditosSolicitarRouteImport } from './routes/creditos.solicitar'
 import { Route as TarjetasSolicitarRouteImport } from './routes/tarjetas.solicitar'
@@ -43,6 +44,11 @@ const LoginRoute = LoginRouteImport.update({
   path: '/login',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PerfilRoute = PerfilRouteImport.update({
+  id: '/perfil',
+  path: '/perfil',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const RegistroRoute = RegistroRouteImport.update({
   id: '/registro',
   path: '/registro',
@@ -65,6 +71,7 @@ export interface FileRoutesByFullPath {
   '/confirmacion': typeof ConfirmacionRoute
   '/cuenta': typeof CuentaRoute
   '/login': typeof LoginRoute
+  '/perfil': typeof PerfilRoute
   '/registro': typeof RegistroRoute
   '/creditos/solicitar': typeof CreditosSolicitarRoute
   '/tarjetas/solicitar': typeof TarjetasSolicitarRoute
@@ -75,6 +82,7 @@ export interface FileRoutesByTo {
   '/confirmacion': typeof ConfirmacionRoute
   '/cuenta': typeof CuentaRoute
   '/login': typeof LoginRoute
+  '/perfil': typeof PerfilRoute
   '/registro': typeof RegistroRoute
   '/creditos/solicitar': typeof CreditosSolicitarRoute
   '/tarjetas/solicitar': typeof TarjetasSolicitarRoute
@@ -86,6 +94,7 @@ export interface FileRoutesById {
   '/confirmacion': typeof ConfirmacionRoute
   '/cuenta': typeof CuentaRoute
   '/login': typeof LoginRoute
+  '/perfil': typeof PerfilRoute
   '/registro': typeof RegistroRoute
   '/creditos/solicitar': typeof CreditosSolicitarRoute
   '/tarjetas/solicitar': typeof TarjetasSolicitarRoute
@@ -98,6 +107,7 @@ export interface FileRouteTypes {
     | '/confirmacion'
     | '/cuenta'
     | '/login'
+    | '/perfil'
     | '/registro'
     | '/creditos/solicitar'
     | '/tarjetas/solicitar'
@@ -108,6 +118,7 @@ export interface FileRouteTypes {
     | '/confirmacion'
     | '/cuenta'
     | '/login'
+    | '/perfil'
     | '/registro'
     | '/creditos/solicitar'
     | '/tarjetas/solicitar'
@@ -118,6 +129,7 @@ export interface FileRouteTypes {
     | '/confirmacion'
     | '/cuenta'
     | '/login'
+    | '/perfil'
     | '/registro'
     | '/creditos/solicitar'
     | '/tarjetas/solicitar'
@@ -129,6 +141,7 @@ export interface RootRouteChildren {
   ConfirmacionRoute: typeof ConfirmacionRoute
   CuentaRoute: typeof CuentaRoute
   LoginRoute: typeof LoginRoute
+  PerfilRoute: typeof PerfilRoute
   RegistroRoute: typeof RegistroRoute
   CreditosSolicitarRoute: typeof CreditosSolicitarRoute
   TarjetasSolicitarRoute: typeof TarjetasSolicitarRoute
@@ -171,6 +184,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof LoginRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/perfil': {
+      id: '/perfil'
+      path: '/perfil'
+      fullPath: '/perfil'
+      preLoaderRoute: typeof PerfilRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/registro': {
       id: '/registro'
       path: '/registro'
@@ -201,6 +221,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConfirmacionRoute: ConfirmacionRoute,
   CuentaRoute: CuentaRoute,
   LoginRoute: LoginRoute,
+  PerfilRoute: PerfilRoute,
   RegistroRoute: RegistroRoute,
   CreditosSolicitarRoute: CreditosSolicitarRoute,
   TarjetasSolicitarRoute: TarjetasSolicitarRoute,

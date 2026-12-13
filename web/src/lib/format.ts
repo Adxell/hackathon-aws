@@ -20,3 +20,15 @@ export function makeDemoReference(prefix: string): string {
   const suffix = Math.floor(1000 + Math.random() * 9000)
   return `${prefix}-${suffix}`
 }
+
+const fechaLarga = new Intl.DateTimeFormat('es-CO', { dateStyle: 'long', timeZone: 'America/Bogota' })
+
+/** "13 de diciembre de 2026" for an ISO timestamp, in Colombia's time zone. */
+export function formatFechaLarga(iso: string): string {
+  return fechaLarga.format(new Date(iso))
+}
+
+/** Shows only the last 4 digits of a cédula, e.g. "•••• 4567". */
+export function enmascararCedula(cedula: string): string {
+  return `•••• ${cedula.slice(-4)}`
+}

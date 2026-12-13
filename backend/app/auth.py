@@ -1,6 +1,7 @@
 """Registro, ingreso, salida, cambio de clave y usuario actual."""
 
 import os
+from datetime import datetime
 from typing import Annotated
 
 import psycopg
@@ -46,10 +47,11 @@ class UsuarioOut(BaseModel):
     id: str
     cedula: str
     nombre: str
+    creado_en: datetime
 
 
 def _to_out(row: dict) -> UsuarioOut:
-    return UsuarioOut(id=str(row["id"]), cedula=row["cedula"], nombre=row["nombre"])
+    return UsuarioOut(id=str(row["id"]), cedula=row["cedula"], nombre=row["nombre"], creado_en=row["creado_en"])
 
 
 def _set_session(response: Response, row: dict) -> None:
@@ -68,7 +70,7 @@ def current_user(conn: Conn, bp_sesion: Annotated[str | None, Cookie()] = None) 
     claims = read_session_token(bp_sesion) if bp_sesion else None
     if claims:
         row = conn.execute(
-            "SELECT id, cedula, nombre, clave_hash, clave_version FROM usuarios WHERE id = %s",
+            "SELECT id, cedula, nombre, creado_en, clave_hash, clave_version FROM usuarios WHERE id = %s",
             (claims["sub"],),
         ).fetchone()
         # A password change bumps clave_version, which invalidates every older session.
@@ -85,7 +87,7 @@ def registro(body: RegistroIn, response: Response, conn: Conn) -> UsuarioOut:
     try:
         row = conn.execute(
             "INSERT INTO usuarios (cedula, nombre, clave_hash) VALUES (%s, %s, %s) "
-            "RETURNING id, cedula, nombre, clave_version",
+            "RETURNING id, cedula, nombre, creado_en, clave_version",
             (body.cedula, body.nombre.strip(), hash_password(body.clave)),
         ).fetchone()
     except psycopg.errors.UniqueViolation:
@@ -97,7 +99,7 @@ def registro(body: RegistroIn, response: Response, conn: Conn) -> UsuarioOut:
 @router.post("/auth/ingresar")
 def ingresar(body: IngresoIn, response: Response, conn: Conn) -> UsuarioOut:
     row = conn.execute(
-        "SELECT id, cedula, nombre, clave_hash, clave_version FROM usuarios WHERE cedula = %s",
+        "SELECT id, cedula, nombre, creado_en, clave_hash, clave_version FROM usuarios WHERE cedula = %s",
         (body.cedula,),
     ).fetchone()
     if not verify_password(row["clave_hash"] if row else None, body.clave):
@@ -122,7 +124,7 @@ def cambiar_clave(body: CambioClaveIn, user: CurrentUser, response: Response, co
         raise HTTPException(status.HTTP_401_UNAUTHORIZED, "La contraseña actual no es correcta.")
     row = conn.execute(
         "UPDATE usuarios SET clave_hash = %s, clave_version = clave_version + 1 WHERE id = %s "
-        "RETURNING id, cedula, nombre, clave_version",
+        "RETURNING id, cedula, nombre, creado_en, clave_version",
         (hash_password(body.clave_nueva), user["id"]),
     ).fetchone()
     _set_session(response, row)

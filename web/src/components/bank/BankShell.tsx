@@ -1,8 +1,9 @@
 import { Link, useRouterState } from '@tanstack/react-router'
-import { ShieldCheck, UserRound } from 'lucide-react'
+import { ShieldCheck } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import type * as React from 'react'
 import { AssistantPanel } from '@/components/assistant/AssistantPanel'
+import { MiCuentaMenu } from '@/components/bank/MiCuentaMenu'
 import { cargarSesionSiHaceFalta, useSesion } from '@/lib/sesion'
 import { cn } from '@/lib/utils'
 
@@ -99,15 +100,7 @@ export const BankShell = ({ children }: { children: React.ReactNode }) => {
 
           <div className="flex items-center justify-end gap-2.5">
             {usuario ? (
-              <Link to="/cuenta" aria-label={`Mi cuenta, ${usuario.nombre}`} className={cn(
-                'inline-flex min-h-11 items-center justify-center gap-2 rounded-full px-4 py-2 text-sm font-semibold shadow-sm transition-colors',
-                overHero
-                  ? 'bg-white text-secondary hover:bg-slate-100'
-                  : 'bg-primary text-white hover:bg-[#4338ca]',
-              )}>
-                <UserRound className="h-4 w-4" aria-hidden="true" />
-                Mi cuenta
-              </Link>
+              <MiCuentaMenu usuario={usuario} overHero={overHero} />
             ) : (
               <>
               <Link

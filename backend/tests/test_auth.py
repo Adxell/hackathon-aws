@@ -1,3 +1,5 @@
+from datetime import date
+
 from fastapi.testclient import TestClient
 
 from app import migrate
@@ -18,7 +20,8 @@ def test_registro_crea_sesion_y_guarda_hash(client: TestClient, conn) -> None:
     for flag in ("httponly", "secure", "path=/api", "samesite=lax"):
         assert flag in cookie
 
-    assert client.get("/api/yo").json()["nombre"] == "Ana Prueba"
+    yo = client.get("/api/yo").json()
+    assert yo["nombre"] == "Ana Prueba" and yo["creado_en"].startswith(str(date.today().year))
     stored = conn.execute("SELECT clave_hash FROM usuarios").fetchone()["clave_hash"]
     assert stored.startswith("$argon2id$") and NUEVO["clave"] not in stored
 

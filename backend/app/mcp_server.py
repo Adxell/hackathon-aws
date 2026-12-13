@@ -1,4 +1,4 @@
-"""Read-only MCP server for the voice assistant: the signed-in user's own movimientos only.
+"""Read-only MCP server for the voice assistant: the signed-in user's own movimientos and tarjetas only.
 
 Auth: Bearer token from POST /api/asistente/token (audience banco-puente-mcp, 30 min).
 Isolation: every query runs as the SELECT-only role mcp_lector with row-level security
@@ -119,6 +119,27 @@ def resumen_por_categoria(dias: int = 30) -> list[dict]:
         (desde,),
     )
     return [{"categoria": f["categoria"], "total_cop": f["total"], "cantidad": f["cantidad"]} for f in filas]
+
+
+@mcp.tool()
+def listar_tarjetas() -> list[dict]:
+    """Tarjetas de crédito de la persona conectada: nombre, últimos 4 dígitos, cupo, usado, disponible y día de corte."""
+    filas = consultar_como_usuario(
+        _usuario(),
+        "SELECT nombre, ultimos4, cupo, usado, cupo - usado AS disponible, dia_corte FROM tarjetas"
+        " WHERE usuario_id = NULLIF(current_setting('app.usuario_id', true), '')::uuid ORDER BY id",
+    )
+    return [
+        {
+            "nombre": f["nombre"],
+            "terminada_en": f["ultimos4"],
+            "cupo_cop": f["cupo"],
+            "usado_cop": f["usado"],
+            "disponible_cop": f["disponible"],
+            "dia_corte": f["dia_corte"],
+        }
+        for f in filas
+    ]
 
 
 # Bearer-token auth only (no cookies), so DNS-rebinding protection adds nothing behind API Gateway's Host.
