@@ -42,7 +42,7 @@ interface AssistantPanelProps {
   tokenUrl?: string
 }
 
-function makeMessage(role: 'assistant' | 'user', text: string, id?: string): ChatMessage {
+const makeMessage = (role: 'assistant' | 'user', text: string, id?: string): ChatMessage => {
   return {
     id: id ?? `${role}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     role,
@@ -76,7 +76,7 @@ interface BrowserSpeechRecognition {
   stop: () => void
 }
 
-function createBrowserSpeechRecognition(): BrowserSpeechRecognition | null {
+const createBrowserSpeechRecognition = (): BrowserSpeechRecognition | null => {
   if (typeof window === 'undefined') return null
   const win = window as unknown as {
     SpeechRecognition?: new () => BrowserSpeechRecognition
@@ -86,7 +86,7 @@ function createBrowserSpeechRecognition(): BrowserSpeechRecognition | null {
   return Ctor ? new Ctor() : null
 }
 
-export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelProps) {
+export const AssistantPanel = ({ open, onOpenChange, tokenUrl }: AssistantPanelProps) => {
   const navigate = useNavigate()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const pathnameRef = useRef(pathname)
@@ -421,7 +421,7 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
     [isLiveMode, pushAssistantMessage],
   )
 
-  function handleSendMessage(event: React.SubmitEvent<HTMLFormElement>) {
+  const handleSendMessage = (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
     const trimmed = draft.trim()
     if (!trimmed) return
@@ -448,7 +448,7 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
     }
   }
 
-  function handleRepeatStep() {
+  const handleRepeatStep = () => {
     if (!activeStep) return
     if (isLiveMode) {
       void sessionRef.current?.notifyStepHelp({
@@ -463,7 +463,7 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
     speakInBrowser(activeStep.texto)
   }
 
-  function handleSimplerStep() {
+  const handleSimplerStep = () => {
     if (!activeStep) return
     if (isLiveMode) {
       void sessionRef.current?.notifyStepHelp({
@@ -478,7 +478,7 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
     if (voiceReadout) speakInBrowser(text)
   }
 
-  async function handleSpeakButton() {
+  const handleSpeakButton = async () => {
     if (!isLiveMode) {
       pushAssistantMessage(
         'Estás en el modo simulador local (VITE_TOKEN_URL vacío). Configura web/.env.local con tu servidor de token local para hablar en vivo por voz.',

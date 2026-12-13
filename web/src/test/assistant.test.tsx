@@ -12,7 +12,7 @@ import {
 import { respondInLocalDemo } from '@/lib/local-demo'
 import { routeTree } from '@/routeTree.gen'
 
-function renderApp(initialPath = '/') {
+const renderApp = (initialPath = '/') => {
   const router = createRouter({
     routeTree,
     history: createMemoryHistory({ initialEntries: [initialPath] }),

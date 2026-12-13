@@ -9,10 +9,6 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { makeDemoReference } from '@/lib/format'
 
-export const Route = createFileRoute('/registro')({
-  component: RegistroPage,
-})
-
 const DEMO_VERIFICATION_CODE = '123456'
 
 interface RegistroErrors {
@@ -23,7 +19,7 @@ interface RegistroErrors {
   codigo?: string
 }
 
-function RegistroPage() {
+const RegistroPage = () => {
   const navigate = useNavigate()
   const [etapa, setEtapa] = useState<'datos' | 'verificacion'>('datos')
   const [nombre, setNombre] = useState('')
@@ -33,7 +29,7 @@ function RegistroPage() {
   const [codigo, setCodigo] = useState('')
   const [errors, setErrors] = useState<RegistroErrors>({})
 
-  function handleContinuar(event: React.SubmitEvent<HTMLFormElement>) {
+  const handleContinuar = (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
     const nextErrors: RegistroErrors = {}
 
@@ -56,7 +52,7 @@ function RegistroPage() {
     setEtapa('verificacion')
   }
 
-  function handleConfirmar(event: React.SubmitEvent<HTMLFormElement>) {
+  const handleConfirmar = (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
     if (codigo.trim() !== DEMO_VERIFICATION_CODE) {
       setErrors({
@@ -244,3 +240,7 @@ function RegistroPage() {
     </div>
   )
 }
+
+export const Route = createFileRoute('/registro')({
+  component: RegistroPage,
+})

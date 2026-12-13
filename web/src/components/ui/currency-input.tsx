@@ -3,12 +3,12 @@ import { cn } from '@/lib/utils'
 
 const MAX_DIGITS = 11
 
-export function parseCurrencyDigits(raw: string): string {
+export const parseCurrencyDigits = (raw: string): string => {
   const digits = raw.replace(/\D/g, '').replace(/^0+(?=\d)/, '')
   return digits.slice(0, MAX_DIGITS)
 }
 
-export function formatCurrencyDisplay(digits: string): string {
+export const formatCurrencyDisplay = (digits: string): string => {
   if (!digits) return ''
   const grouped = digits.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
   return `$${grouped}`
@@ -22,14 +22,14 @@ export interface CurrencyInputProps
 }
 
 /** Pill-shaped currency input with live `$` thousands formatting and tabular numerals. */
-export function CurrencyInput({
+export const CurrencyInput = ({
   value,
   onValueChange,
   currencyCode = 'COP',
   placeholder = '$0',
   className,
   ...props
-}: CurrencyInputProps) {
+}: CurrencyInputProps) => {
   const displayValue = formatCurrencyDisplay(value)
 
   return (

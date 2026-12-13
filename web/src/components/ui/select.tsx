@@ -23,7 +23,7 @@ export interface SelectProps {
 }
 
 /** Custom accessible listbox select matching shadcn/ui's rounded popover with right-aligned checkmark. */
-export function Select({
+export const Select = ({
   id,
   name,
   value,
@@ -36,7 +36,7 @@ export function Select({
   'data-guia': dataGuia,
   'aria-invalid': ariaInvalid,
   'aria-describedby': ariaDescribedBy,
-}: SelectProps) {
+}: SelectProps) => {
   const [open, setOpen] = useState(false)
   const [activeIndex, setActiveIndex] = useState(-1)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -48,7 +48,7 @@ export function Select({
 
   useEffect(() => {
     if (!open) return
-    function handleOutside(event: MouseEvent) {
+    const handleOutside = (event: MouseEvent) => {
       if (containerRef.current && !containerRef.current.contains(event.target as Node)) {
         setOpen(false)
       }
@@ -57,13 +57,13 @@ export function Select({
     return () => document.removeEventListener('mousedown', handleOutside)
   }, [open])
 
-  function openMenu() {
+  const openMenu = () => {
     if (disabled) return
     setActiveIndex(selectedIndex >= 0 ? selectedIndex : 0)
     setOpen(true)
   }
 
-  function selectOption(option: SelectOption) {
+  const selectOption = (option: SelectOption) => {
     onValueChange(option.value)
     setOpen(false)
     // Emit a bubbling `change` event on the [data-guia] trigger so guided steps detect selection uniformly.
@@ -71,7 +71,7 @@ export function Select({
     triggerRef.current?.focus()
   }
 
-  function handleKeyDown(event: React.KeyboardEvent<HTMLButtonElement>) {
+  const handleKeyDown = (event: React.KeyboardEvent<HTMLButtonElement>) => {
     if (disabled) return
 
     if (event.key === 'Escape') {

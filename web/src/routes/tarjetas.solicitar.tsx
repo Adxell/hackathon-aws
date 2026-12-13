@@ -10,10 +10,6 @@ import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { makeDemoReference } from '@/lib/format'
 
-export const Route = createFileRoute('/tarjetas/solicitar')({
-  component: SolicitarTarjetaPage,
-})
-
 interface TarjetaErrors {
   ocupacion?: string
   ingresos?: string
@@ -27,7 +23,7 @@ const OCUPACION_OPTIONS = [
   { value: 'estudiante', label: 'Estudiante' },
 ] as const
 
-function SolicitarTarjetaPage() {
+const SolicitarTarjetaPage = () => {
   const navigate = useNavigate()
   const fileInputRef = useRef<HTMLInputElement>(null)
   const [ocupacion, setOcupacion] = useState('')
@@ -35,7 +31,7 @@ function SolicitarTarjetaPage() {
   const [documentoNombre, setDocumentoNombre] = useState('')
   const [errors, setErrors] = useState<TarjetaErrors>({})
 
-  function handleDemoDocument() {
+  const handleDemoDocument = () => {
     setDocumentoNombre('cedula-ejemplo-demo.pdf (simulado)')
     setErrors((prev) => ({ ...prev, documento: undefined }))
     // Notify guide controller when the user picks the simulated document button instead of a real OS file.
@@ -45,7 +41,7 @@ function SolicitarTarjetaPage() {
     }
   }
 
-  function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
+  const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
     const nextErrors: TarjetaErrors = {}
 
@@ -259,3 +255,7 @@ function SolicitarTarjetaPage() {
     </div>
   )
 }
+
+export const Route = createFileRoute('/tarjetas/solicitar')({
+  component: SolicitarTarjetaPage,
+})

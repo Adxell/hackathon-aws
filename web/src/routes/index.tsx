@@ -13,11 +13,7 @@ import {
 import { Tilt3DCard } from '@/components/bank/Tilt3DCard'
 import { buttonVariants } from '@/components/ui/button'
 
-export const Route = createFileRoute('/')({
-  component: HomePage,
-})
-
-function HomePage() {
+const HomePage = () => {
   return (
     <div className="bg-background">
       {/* Full-viewport editorial hero mirroring the reference video's airy composition */}
@@ -741,3 +737,7 @@ function HomePage() {
     </div>
   )
 }
+
+export const Route = createFileRoute('/')({
+  component: HomePage,
+})

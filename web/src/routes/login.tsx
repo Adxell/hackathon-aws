@@ -14,23 +14,19 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { makeDemoReference } from '@/lib/format'
 
-export const Route = createFileRoute('/login')({
-  component: LoginPage,
-})
-
 interface LoginErrors {
   cedula?: string
   clave?: string
 }
 
-function LoginPage() {
+const LoginPage = () => {
   const navigate = useNavigate()
   const [cedula, setCedula] = useState('')
   const [clave, setClave] = useState('')
   const [mostrarClave, setMostrarClave] = useState(false)
   const [errors, setErrors] = useState<LoginErrors>({})
 
-  function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
+  const handleSubmit = (event: React.SubmitEvent<HTMLFormElement>) => {
     event.preventDefault()
     const nextErrors: LoginErrors = {}
 
@@ -149,3 +145,7 @@ function LoginPage() {
     </div>
   )
 }
+
+export const Route = createFileRoute('/login')({
+  component: LoginPage,
+})

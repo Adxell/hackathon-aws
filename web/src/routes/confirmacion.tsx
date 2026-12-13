@@ -28,15 +28,7 @@ interface ConfirmacionSearch {
   ref?: string
 }
 
-export const Route = createFileRoute('/confirmacion')({
-  validateSearch: (search: Record<string, unknown>): ConfirmacionSearch => ({
-    tramite: typeof search.tramite === 'string' ? search.tramite : undefined,
-    ref: typeof search.ref === 'string' ? search.ref : undefined,
-  }),
-  component: ConfirmacionPage,
-})
-
-function ConfirmacionPage() {
+const ConfirmacionPage = () => {
   const { tramite, ref } = Route.useSearch()
   const copy = (tramite && TRAMITE_COPY[tramite]) || {
     titulo: '¡Listo! Tu solicitud fue enviada',
@@ -78,3 +70,11 @@ function ConfirmacionPage() {
     </div>
   )
 }
+
+export const Route = createFileRoute('/confirmacion')({
+  validateSearch: (search: Record<string, unknown>): ConfirmacionSearch => ({
+    tramite: typeof search.tramite === 'string' ? search.tramite : undefined,
+    ref: typeof search.ref === 'string' ? search.ref : undefined,
+  }),
+  component: ConfirmacionPage,
+})

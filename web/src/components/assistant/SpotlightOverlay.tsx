@@ -24,7 +24,7 @@ interface SpotlightOverlayProps {
 
 const PAD = 6
 
-function clamp(value: number, min: number, max: number): number {
+const clamp = (value: number, min: number, max: number): number => {
   return Math.max(min, Math.min(max, value))
 }
 
@@ -32,12 +32,12 @@ function clamp(value: number, min: number, max: number): number {
  * Dims only the left bank zone around the active `[data-guia]` target, keeping the highlighted
  * control 100% natively interactive and leaving the right assistant panel completely clear.
  */
-export function SpotlightOverlay({
+export const SpotlightOverlay = ({
   step,
   currentPathname,
   onStepCompleted,
   onOutsideAction,
-}: SpotlightOverlayProps) {
+}: SpotlightOverlayProps) => {
   const [targetRect, setTargetRect] = useState<Rect | null>(null)
   const [zoneRect, setZoneRect] = useState<Rect | null>(null)
   const [inputHint, setInputHint] = useState<string | null>(null)
@@ -158,7 +158,7 @@ export function SpotlightOverlay({
     : Math.min(zBottom - calloutHeight, tBottom + 14)
   const tooltipLeft = clamp(targetRect.left, zoneRect.left + 12, Math.max(zoneRect.left + 12, zRight - 320))
 
-  function handleContinueTypingStep() {
+  const handleContinueTypingStep = () => {
     if (!step) return
     const el = document.querySelector<HTMLElement>(`[data-guia="${step.elemento}"]`)
     if (el && isValidTextInput(el)) {
