@@ -1,18 +1,22 @@
-import psycopg
+import uuid
 
-_COLUMNAS = "id, monto, plazo_meses, cuota, creado_en"
+from sqlalchemy import func, select
+from sqlalchemy.orm import Session
 
-
-def listar(conn: psycopg.Connection, usuario_id: str) -> list[dict]:
-    return conn.execute(f"SELECT {_COLUMNAS} FROM creditos WHERE usuario_id = %s ORDER BY id", (usuario_id,)).fetchall()
-
-
-def contar(conn: psycopg.Connection, usuario_id: str) -> int:
-    return conn.execute("SELECT count(*) AS n FROM creditos WHERE usuario_id = %s", (usuario_id,)).fetchone()["n"]
+from app.core.modelos import Credito
 
 
-def crear(conn: psycopg.Connection, usuario_id: str, monto: int, plazo_meses: int, cuota: int) -> dict:
-    return conn.execute(
-        f"INSERT INTO creditos (usuario_id, monto, plazo_meses, cuota) VALUES (%s, %s, %s, %s) RETURNING {_COLUMNAS}",
-        (usuario_id, monto, plazo_meses, cuota),
-    ).fetchone()
+def listar(session: Session, usuario_id: uuid.UUID) -> list[Credito]:
+    return list(session.scalars(select(Credito).where(Credito.usuario_id == usuario_id).order_by(Credito.id)))
+
+
+def contar(session: Session, usuario_id: uuid.UUID) -> int:
+    return session.scalar(select(func.count()).select_from(Credito).where(Credito.usuario_id == usuario_id)) or 0
+
+
+def crear(session: Session, usuario_id: uuid.UUID, monto: int, plazo_meses: int, cuota: int) -> Credito:
+    """Flushes so the database fills creado_en (today in Bogotá)."""
+    credito = Credito(usuario_id=usuario_id, monto=monto, plazo_meses=plazo_meses, cuota=cuota)
+    session.add(credito)
+    session.flush()
+    return credito

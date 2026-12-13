@@ -1,7 +1,7 @@
 import math
 from datetime import date
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict
 
 from app.core.errores import ErrorApp
 
@@ -12,6 +12,8 @@ PATRON_CURSOR = r"^\d{4}-\d{2}-\d{2}_\d{1,18}$"
 
 
 class MovimientoOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     fecha: date
     descripcion: str
@@ -44,8 +46,8 @@ class DatosPruebaOut(BaseModel):
     tarjetas: int
 
 
-def crear_cursor(fila: dict) -> str:
-    return f"{fila['fecha'].isoformat()}_{fila['id']}"
+def crear_cursor(fecha: date, id_: int) -> str:
+    return f"{fecha.isoformat()}_{id_}"
 
 
 def leer_cursor(cursor: str) -> tuple[date, int]:

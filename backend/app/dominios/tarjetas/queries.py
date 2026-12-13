@@ -1,29 +1,31 @@
-import psycopg
+import uuid
 
-_COLUMNAS = "id, nombre, ultimos4, cupo, usado, cupo - usado AS disponible, dia_corte"
+from sqlalchemy import delete, func, insert, select
+from sqlalchemy.orm import Session
 
-
-def listar(conn: psycopg.Connection, usuario_id: str) -> list[dict]:
-    return conn.execute(f"SELECT {_COLUMNAS} FROM tarjetas WHERE usuario_id = %s ORDER BY id", (usuario_id,)).fetchall()
-
-
-def contar(conn: psycopg.Connection, usuario_id: str) -> int:
-    return conn.execute("SELECT count(*) AS n FROM tarjetas WHERE usuario_id = %s", (usuario_id,)).fetchone()["n"]
+from app.core.modelos import Tarjeta
 
 
-def crear(conn: psycopg.Connection, usuario_id: str, nombre: str, ultimos4: str, cupo: int, usado: int, dia_corte: int) -> dict:
-    return conn.execute(
-        "INSERT INTO tarjetas (usuario_id, nombre, ultimos4, cupo, usado, dia_corte) VALUES (%s, %s, %s, %s, %s, %s)"
-        f" RETURNING {_COLUMNAS}",
-        (usuario_id, nombre, ultimos4, cupo, usado, dia_corte),
-    ).fetchone()
+def listar(session: Session, usuario_id: uuid.UUID) -> list[Tarjeta]:
+    return list(session.scalars(select(Tarjeta).where(Tarjeta.usuario_id == usuario_id).order_by(Tarjeta.id)))
 
 
-def reemplazar(conn: psycopg.Connection, usuario_id: str, tarjetas: list[tuple[str, str, int, int, int]]) -> None:
-    """Deletes the user's cards and inserts (nombre, ultimos4, cupo, usado, dia_corte) rows; call inside a transaction."""
-    conn.execute("DELETE FROM tarjetas WHERE usuario_id = %s", (usuario_id,))
-    with conn.cursor() as cur:
-        cur.executemany(
-            "INSERT INTO tarjetas (usuario_id, nombre, ultimos4, cupo, usado, dia_corte) VALUES (%s, %s, %s, %s, %s, %s)",
-            [(usuario_id, *t) for t in tarjetas],
+def contar(session: Session, usuario_id: uuid.UUID) -> int:
+    return session.scalar(select(func.count()).select_from(Tarjeta).where(Tarjeta.usuario_id == usuario_id)) or 0
+
+
+def crear(session: Session, usuario_id: uuid.UUID, nombre: str, ultimos4: str, cupo: int, usado: int, dia_corte: int) -> Tarjeta:
+    tarjeta = Tarjeta(usuario_id=usuario_id, nombre=nombre, ultimos4=ultimos4, cupo=cupo, usado=usado, dia_corte=dia_corte)
+    session.add(tarjeta)
+    session.flush()
+    return tarjeta
+
+
+def reemplazar(session: Session, usuario_id: uuid.UUID, tarjetas: list[tuple[str, str, int, int, int]]) -> None:
+    """Deletes the user's cards and bulk-inserts (nombre, ultimos4, cupo, usado, dia_corte) rows."""
+    session.execute(delete(Tarjeta).where(Tarjeta.usuario_id == usuario_id))
+    if tarjetas:
+        session.execute(
+            insert(Tarjeta),
+            [dict(usuario_id=usuario_id, nombre=n, ultimos4=u, cupo=c, usado=us, dia_corte=d) for n, u, c, us, d in tarjetas],
         )

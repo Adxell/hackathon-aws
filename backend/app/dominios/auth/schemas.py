@@ -1,7 +1,8 @@
+import uuid
 from datetime import datetime
 from typing import Annotated
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 Cedula = Annotated[str, Field(pattern=r"^\d{6,10}$")]
 Clave = Annotated[str, Field(min_length=8, max_length=128)]
@@ -24,14 +25,14 @@ class CambioClaveIn(BaseModel):
 
 
 class UsuarioOut(BaseModel):
-    id: str
+    """Built from the Usuario model (from_attributes); clave_hash is not a field, so it never leaves."""
+
+    model_config = ConfigDict(from_attributes=True)
+
+    id: uuid.UUID
     cedula: str
     nombre: str
     creado_en: datetime
-
-    @classmethod
-    def de_fila(cls, row: dict) -> "UsuarioOut":
-        return cls(id=str(row["id"]), cedula=row["cedula"], nombre=row["nombre"], creado_en=row["creado_en"])
 
 
 class TokenAsistenteOut(BaseModel):

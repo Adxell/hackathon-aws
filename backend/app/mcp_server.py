@@ -6,6 +6,7 @@ scoped to the token's user, so the assistant cannot read anyone else's data or w
 """
 
 import os
+import uuid
 from datetime import date, timedelta
 
 from mcp.server.auth.middleware.auth_context import get_access_token
@@ -13,13 +14,15 @@ from mcp.server.auth.provider import AccessToken
 from mcp.server.auth.settings import AuthSettings
 from mcp.server.mcpserver import MCPServer
 from mcp.server.transport_security import TransportSecuritySettings
+from sqlalchemy import Executable, func, select, text
+from sqlalchemy.engine import RowMapping
+from sqlalchemy.orm import Session
 
-from app.core.db import get_conn
+from app.core.db import engine
+from app.core.modelos import Credito, Movimiento, Tarjeta
 from app.core.security import MCP_SCOPE, read_mcp_token
-
-
-def _conn():
-    return next(get_conn())
+from app.dominios.auth import queries as usuarios
+from app.dominios.movimientos.queries import suma
 
 
 class VerificadorToken:
@@ -28,9 +31,10 @@ class VerificadorToken:
         if not claims or claims.get("scope") != MCP_SCOPE:
             return None
         # A password change bumps clave_version and revokes assistant tokens too.
-        row = _conn().execute("SELECT clave_version FROM usuarios WHERE id = %s", (claims["sub"],)).fetchone()
-        if not row or row["clave_version"] != claims.get("cv"):
-            return None
+        with Session(engine()) as session:
+            usuario = usuarios.por_id(session, claims["sub"])
+            if not usuario or usuario.clave_version != claims.get("cv"):
+                return None
         return AccessToken(
             token=token,
             client_id="asistente-voz",
@@ -40,13 +44,13 @@ class VerificadorToken:
         )
 
 
-def consultar_como_usuario(usuario_id: str, sql: str, params: tuple = ()) -> list[dict]:
-    """Runs a read query as mcp_lector with RLS bound to usuario_id; the role resets at commit."""
-    conn = _conn()
-    with conn.transaction():
-        conn.execute("SET LOCAL ROLE mcp_lector")
-        conn.execute("SELECT set_config('app.usuario_id', %s, true)", (usuario_id,))
-        return conn.execute(sql, params).fetchall()
+def consultar_como_usuario(usuario_id: str, stmt: Executable) -> list[RowMapping]:
+    """Runs a read as mcp_lector with RLS bound to usuario_id. SET LOCAL lasts only for this
+    transaction, and closing the session rolls it back, so the pooled connection goes back clean."""
+    with Session(engine()) as session:
+        session.execute(text("SET LOCAL ROLE mcp_lector"))
+        session.execute(select(func.set_config("app.usuario_id", usuario_id, True)))
+        return list(session.execute(stmt).mappings())
 
 
 def _usuario() -> str:
@@ -54,6 +58,11 @@ def _usuario() -> str:
     if token is None or not token.subject:  # RequireAuthMiddleware already blocks this; belt and braces.
         raise PermissionError("Sin sesión")
     return token.subject
+
+
+def _propios(modelo):
+    """Belt and braces next to RLS: every tool query also filters by the token's user."""
+    return modelo.usuario_id == uuid.UUID(_usuario())
 
 
 mcp = MCPServer(
@@ -74,8 +83,7 @@ def consultar_saldo() -> dict:
     """Saldo de prueba de la persona conectada (suma de sus movimientos) y cuántos movimientos tiene."""
     fila = consultar_como_usuario(
         _usuario(),
-        "SELECT COALESCE(SUM(monto), 0)::bigint AS saldo, COUNT(*) AS movimientos FROM movimientos"
-        " WHERE usuario_id = NULLIF(current_setting('app.usuario_id', true), '')::uuid",
+        select(suma(func.coalesce(func.sum(Movimiento.monto), 0)).label("saldo"), func.count().label("movimientos")).where(_propios(Movimiento)),
     )[0]
     return {"saldo_cop": fila["saldo"], "movimientos": fila["movimientos"]}
 
@@ -88,18 +96,13 @@ def listar_movimientos(limite: int = 5, categoria: str | None = None) -> list[di
         limite: cuántos movimientos devolver (1 a 20).
         categoria: opcional, por ejemplo Mercado, Servicios, Comida, Transporte, Ingresos.
     """
-    limite = max(1, min(limite, 20))
-    filas = consultar_como_usuario(
-        _usuario(),
-        "SELECT fecha, descripcion, categoria, monto FROM movimientos"
-        " WHERE usuario_id = NULLIF(current_setting('app.usuario_id', true), '')::uuid"
-        " AND (%s::text IS NULL OR lower(categoria) = lower(%s))"
-        " ORDER BY fecha DESC, id DESC LIMIT %s",
-        (categoria, categoria, limite),
-    )
+    stmt = select(Movimiento.fecha, Movimiento.descripcion, Movimiento.categoria, Movimiento.monto).where(_propios(Movimiento))
+    if categoria:
+        stmt = stmt.where(func.lower(Movimiento.categoria) == categoria.lower())
+    stmt = stmt.order_by(Movimiento.fecha.desc(), Movimiento.id.desc()).limit(max(1, min(limite, 20)))
     return [
         {"fecha": f["fecha"].isoformat(), "descripcion": f["descripcion"], "categoria": f["categoria"], "monto_cop": f["monto"]}
-        for f in filas
+        for f in consultar_como_usuario(_usuario(), stmt)
     ]
 
 
@@ -111,48 +114,40 @@ def resumen_por_categoria(dias: int = 30) -> list[dict]:
         dias: ventana de días hacia atrás (1 a 90).
     """
     desde = date.today() - timedelta(days=max(1, min(dias, 90)))
-    filas = consultar_como_usuario(
-        _usuario(),
-        "SELECT categoria, SUM(monto)::bigint AS total, COUNT(*) AS cantidad FROM movimientos"
-        " WHERE usuario_id = NULLIF(current_setting('app.usuario_id', true), '')::uuid AND fecha >= %s"
-        " GROUP BY categoria ORDER BY SUM(monto)",
-        (desde,),
+    total = suma(func.sum(Movimiento.monto)).label("total")
+    stmt = (
+        select(Movimiento.categoria, total, func.count().label("cantidad"))
+        .where(_propios(Movimiento), Movimiento.fecha >= desde)
+        .group_by(Movimiento.categoria)
+        .order_by(total)
     )
-    return [{"categoria": f["categoria"], "total_cop": f["total"], "cantidad": f["cantidad"]} for f in filas]
+    return [{"categoria": f["categoria"], "total_cop": f["total"], "cantidad": f["cantidad"]} for f in consultar_como_usuario(_usuario(), stmt)]
 
 
 @mcp.tool()
 def listar_tarjetas() -> list[dict]:
     """Tarjetas de crédito de la persona conectada: nombre, últimos 4 dígitos, cupo, usado, disponible y día de corte."""
-    filas = consultar_como_usuario(
-        _usuario(),
-        "SELECT nombre, ultimos4, cupo, usado, cupo - usado AS disponible, dia_corte FROM tarjetas"
-        " WHERE usuario_id = NULLIF(current_setting('app.usuario_id', true), '')::uuid ORDER BY id",
-    )
+    stmt = select(Tarjeta.nombre, Tarjeta.ultimos4, Tarjeta.cupo, Tarjeta.usado, Tarjeta.dia_corte).where(_propios(Tarjeta)).order_by(Tarjeta.id)
     return [
         {
             "nombre": f["nombre"],
             "terminada_en": f["ultimos4"],
             "cupo_cop": f["cupo"],
             "usado_cop": f["usado"],
-            "disponible_cop": f["disponible"],
+            "disponible_cop": f["cupo"] - f["usado"],
             "dia_corte": f["dia_corte"],
         }
-        for f in filas
+        for f in consultar_como_usuario(_usuario(), stmt)
     ]
 
 
 @mcp.tool()
 def listar_creditos() -> list[dict]:
     """Créditos de libre inversión de la persona conectada: monto, plazo en meses, cuota mensual y fecha de solicitud."""
-    filas = consultar_como_usuario(
-        _usuario(),
-        "SELECT monto, plazo_meses, cuota, creado_en FROM creditos"
-        " WHERE usuario_id = NULLIF(current_setting('app.usuario_id', true), '')::uuid ORDER BY id",
-    )
+    stmt = select(Credito.monto, Credito.plazo_meses, Credito.cuota, Credito.creado_en).where(_propios(Credito)).order_by(Credito.id)
     return [
         {"monto_cop": f["monto"], "plazo_meses": f["plazo_meses"], "cuota_mensual_cop": f["cuota"], "solicitado_el": f["creado_en"].isoformat()}
-        for f in filas
+        for f in consultar_como_usuario(_usuario(), stmt)
     ]
 
 

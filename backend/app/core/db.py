@@ -1,21 +1,25 @@
-"""Postgres connection: DATABASE_URL locally/tests, IAM auth token inside Lambda (no stored DB password)."""
+"""Postgres access: SQLAlchemy engine and one session per request.
+
+Locally and in tests DATABASE_URL is used; inside Lambda every new pooled connection signs a fresh
+IAM auth token (valid 15 min to connect), so no database password is stored anywhere.
+"""
 
 import os
 from collections.abc import Iterator
-from typing import Annotated
+from functools import cache
+from typing import Annotated, Any
 
 import psycopg
 from fastapi import Depends
 from psycopg.rows import dict_row
+from sqlalchemy import Engine, create_engine
+from sqlalchemy.orm import Session
 
-_conn: psycopg.Connection | None = None
 
-
-def connect(user: str | None = None, password: str | None = None) -> psycopg.Connection:
+def _parametros(user: str | None = None, password: str | None = None) -> dict[str, Any]:
     url = os.environ.get("DATABASE_URL")
     if url:
-        return psycopg.connect(url, autocommit=True, row_factory=dict_row)
-
+        return {"conninfo": url}
     host = os.environ["DB_HOST"]
     port = int(os.environ.get("DB_PORT", "5432"))
     user = user or os.environ["DB_USER"]
@@ -26,29 +30,51 @@ def connect(user: str | None = None, password: str | None = None) -> psycopg.Con
             DBHostname=host, Port=port, DBUsername=user
         )
     # shortcut: sslmode=require encrypts but skips CA verification; bundle the RDS CA for verify-full if this leaves a private VPC.
-    return psycopg.connect(
-        host=host,
-        port=port,
-        user=user,
-        password=password,
-        dbname=os.environ.get("DB_NAME", "banco"),
-        sslmode="require",
-        connect_timeout=10,
-        autocommit=True,
-        row_factory=dict_row,
+    return {
+        "host": host,
+        "port": port,
+        "user": user,
+        "password": password,
+        "dbname": os.environ.get("DB_NAME", "banco"),
+        "sslmode": "require",
+        "connect_timeout": 10,
+    }
+
+
+def connect(user: str | None = None, password: str | None = None) -> psycopg.Connection:
+    """Plain autocommit psycopg connection with dict rows, for migrations and test fixtures."""
+    return psycopg.connect(**_parametros(user, password), autocommit=True, row_factory=dict_row)
+
+
+def _nueva_conexion() -> psycopg.Connection:
+    try:
+        return psycopg.connect(**_parametros())
+    except psycopg.OperationalError:
+        # First IAM-auth logins after the DB starts can exceed the timeout; one retry covers it.
+        return psycopg.connect(**_parametros())
+
+
+@cache
+def engine() -> Engine:
+    """Created on first use, so tests and the Lambda can set the environment before importing."""
+    return create_engine(
+        "postgresql+psycopg://",
+        creator=_nueva_conexion,
+        # One Lambda instance serves one request at a time: a tiny pool is enough and keeps RDS connections low.
+        pool_size=2,
+        max_overflow=2,
+        # A frozen Lambda can come back with dead sockets; ping before reuse and recycle old connections.
+        pool_pre_ping=True,
+        pool_recycle=300,
     )
 
 
-def get_conn() -> Iterator[psycopg.Connection]:
-    """FastAPI dependency: one reused connection per Lambda instance, reopened if it dropped."""
-    global _conn
-    if _conn is None or _conn.closed or _conn.broken:
-        try:
-            _conn = connect()
-        except psycopg.OperationalError:
-            # First IAM-auth logins after the DB starts can exceed the timeout; one retry covers it.
-            _conn = connect()
-    yield _conn
+def get_session() -> Iterator[Session]:
+    """FastAPI dependency: one session per request. Routes commit explicitly; anything left
+    uncommitted (an error, a read) is rolled back when the session closes."""
+    # expire_on_commit=False: objects stay readable after commit, e.g. to build the response.
+    with Session(engine(), expire_on_commit=False) as session:
+        yield session
 
 
-Conn = Annotated[psycopg.Connection, Depends(get_conn)]
+Sesion = Annotated[Session, Depends(get_session)]

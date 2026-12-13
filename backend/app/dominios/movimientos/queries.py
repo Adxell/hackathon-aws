@@ -1,54 +1,64 @@
+import uuid
 from datetime import date
 
-import psycopg
+from sqlalchemy import BigInteger, Date, Row, cast, delete, func, insert, select, tuple_
+from sqlalchemy.orm import Session
 
-_COLUMNAS = "id, fecha, descripcion, categoria, monto"
+from app.core.modelos import Movimiento
+
 # "Today" in Colombia, the same calendar the web shows and the seed writes.
-_HOY = "(now() AT TIME ZONE 'America/Bogota')::date"
+_HOY = cast(func.timezone("America/Bogota", func.now()), Date)
 
 
-def pagina(conn: psycopg.Connection, usuario_id: str, limite: int, despues_de: tuple[date, int] | None) -> list[dict]:
+def pagina(session: Session, usuario_id: uuid.UUID, limite: int, despues_de: tuple[date, int] | None) -> list[Movimiento]:
     """Up to `limite` rows, newest first, strictly after the (fecha, id) cursor; served by movimientos_usuario_fecha."""
-    fecha, id_ = despues_de or (None, None)
-    return conn.execute(
-        f"SELECT {_COLUMNAS} FROM movimientos WHERE usuario_id = %s"
-        " AND (%s::date IS NULL OR (fecha, id) < (%s::date, %s::bigint))"
-        " ORDER BY fecha DESC, id DESC LIMIT %s",
-        (usuario_id, fecha, fecha, id_, limite),
-    ).fetchall()
+    stmt = select(Movimiento).where(Movimiento.usuario_id == usuario_id)
+    if despues_de:
+        stmt = stmt.where(tuple_(Movimiento.fecha, Movimiento.id) < tuple_(*despues_de))
+    return list(session.scalars(stmt.order_by(Movimiento.fecha.desc(), Movimiento.id.desc()).limit(limite)))
 
 
-def totales(conn: psycopg.Connection, usuario_id: str, dias: int) -> dict:
-    return conn.execute(
-        "SELECT COALESCE(SUM(monto), 0)::bigint AS saldo,"
-        f" COALESCE(SUM(monto) FILTER (WHERE monto > 0 AND fecha > {_HOY} - %s AND fecha <= {_HOY}), 0)::bigint AS ingresos,"
-        f" COALESCE(-SUM(monto) FILTER (WHERE monto < 0 AND fecha > {_HOY} - %s AND fecha <= {_HOY}), 0)::bigint AS gastos"
-        " FROM movimientos WHERE usuario_id = %s",
-        (dias, dias, usuario_id),
-    ).fetchone()
+def suma(expr):
+    """SUM over bigint is numeric (Decimal) in Postgres; back to bigint so the API returns plain integers."""
+    return cast(expr, BigInteger)
 
 
-def gastos_por_categoria(conn: psycopg.Connection, usuario_id: str, dias: int) -> list[dict]:
-    return conn.execute(
-        "SELECT categoria, -SUM(monto)::bigint AS total FROM movimientos"
-        f" WHERE usuario_id = %s AND monto < 0 AND fecha > {_HOY} - %s AND fecha <= {_HOY}"
-        " GROUP BY categoria ORDER BY total DESC, categoria",
-        (usuario_id, dias),
-    ).fetchall()
+def _en_ventana(dias: int):
+    return (Movimiento.fecha > _HOY - dias) & (Movimiento.fecha <= _HOY)
 
 
-def crear(conn: psycopg.Connection, usuario_id: str, fecha: date, descripcion: str, categoria: str, monto: int) -> None:
-    conn.execute(
-        "INSERT INTO movimientos (usuario_id, fecha, descripcion, categoria, monto) VALUES (%s, %s, %s, %s, %s)",
-        (usuario_id, fecha, descripcion, categoria, monto),
+def totales(session: Session, usuario_id: uuid.UUID, dias: int) -> Row:
+    """saldo (all rows), ingresos and gastos (positive number) within the last `dias` days."""
+    return session.execute(
+        select(
+            suma(func.coalesce(func.sum(Movimiento.monto), 0)).label("saldo"),
+            suma(func.coalesce(func.sum(Movimiento.monto).filter((Movimiento.monto > 0) & _en_ventana(dias)), 0)).label("ingresos"),
+            suma(func.coalesce(-func.sum(Movimiento.monto).filter((Movimiento.monto < 0) & _en_ventana(dias)), 0)).label("gastos"),
+        ).where(Movimiento.usuario_id == usuario_id)
+    ).one()
+
+
+def gastos_por_categoria(session: Session, usuario_id: uuid.UUID, dias: int) -> list[Row]:
+    total = suma(-func.sum(Movimiento.monto)).label("total")
+    return list(
+        session.execute(
+            select(Movimiento.categoria, total)
+            .where(Movimiento.usuario_id == usuario_id, Movimiento.monto < 0, _en_ventana(dias))
+            .group_by(Movimiento.categoria)
+            .order_by(total.desc(), Movimiento.categoria)
+        )
     )
 
 
-def reemplazar(conn: psycopg.Connection, usuario_id: str, filas: list[tuple[date, str, str, int]]) -> None:
-    """Deletes the user's movimientos and inserts (fecha, descripcion, categoria, monto) rows; call inside a transaction."""
-    conn.execute("DELETE FROM movimientos WHERE usuario_id = %s", (usuario_id,))
-    with conn.cursor() as cur:
-        cur.executemany(
-            "INSERT INTO movimientos (usuario_id, fecha, descripcion, categoria, monto) VALUES (%s, %s, %s, %s, %s)",
-            [(usuario_id, *f) for f in filas],
+def crear(session: Session, usuario_id: uuid.UUID, fecha: date, descripcion: str, categoria: str, monto: int) -> None:
+    session.add(Movimiento(usuario_id=usuario_id, fecha=fecha, descripcion=descripcion, categoria=categoria, monto=monto))
+
+
+def reemplazar(session: Session, usuario_id: uuid.UUID, filas: list[tuple[date, str, str, int]]) -> None:
+    """Deletes the user's movimientos and bulk-inserts (fecha, descripcion, categoria, monto) rows."""
+    session.execute(delete(Movimiento).where(Movimiento.usuario_id == usuario_id))
+    if filas:
+        session.execute(
+            insert(Movimiento),
+            [dict(usuario_id=usuario_id, fecha=f, descripcion=d, categoria=c, monto=m) for f, d, c, m in filas],
         )

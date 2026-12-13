@@ -2,8 +2,12 @@ import json
 
 import psycopg
 import pytest
+from sqlalchemy import text
+from sqlalchemy.exc import ProgrammingError
+from sqlalchemy.orm import Session
 from fastapi.testclient import TestClient
 
+from app.core.db import engine
 from app.main import app
 from app.mcp_server import consultar_como_usuario
 
@@ -95,18 +99,22 @@ def test_rls_aisla_aunque_la_consulta_no_filtre(client: TestClient, conn) -> Non
     assert conn.execute("SELECT count(*) AS n FROM movimientos").fetchone()["n"] == 60
 
     # No WHERE clause on purpose: row-level security alone must hide the other user's rows.
-    filas = consultar_como_usuario(str(ids[0]), "SELECT DISTINCT usuario_id FROM movimientos")
+    filas = consultar_como_usuario(str(ids[0]), text("SELECT DISTINCT usuario_id FROM movimientos"))
     assert [f["usuario_id"] for f in filas] == [ids[0]]
 
-    filas = consultar_como_usuario(str(ids[0]), "SELECT DISTINCT usuario_id FROM tarjetas")
+    filas = consultar_como_usuario(str(ids[0]), text("SELECT DISTINCT usuario_id FROM tarjetas"))
     assert [f["usuario_id"] for f in filas] == [ids[0]]
     for i in ids:
         conn.execute("INSERT INTO creditos (usuario_id, monto, plazo_meses, cuota) VALUES (%s, 2000000, 12, 183000)", (i,))
-    filas = consultar_como_usuario(str(ids[0]), "SELECT DISTINCT usuario_id FROM creditos")
+    filas = consultar_como_usuario(str(ids[0]), text("SELECT DISTINCT usuario_id FROM creditos"))
     assert [f["usuario_id"] for f in filas] == [ids[0]]
-    with pytest.raises(psycopg.errors.InsufficientPrivilege):
-        consultar_como_usuario(str(ids[0]), "DELETE FROM movimientos RETURNING id")
-    with pytest.raises(psycopg.errors.InsufficientPrivilege):
-        consultar_como_usuario(str(ids[0]), "SELECT clave_hash FROM usuarios")
+    for prohibida in ("DELETE FROM movimientos RETURNING id", "SELECT clave_hash FROM usuarios"):
+        with pytest.raises(ProgrammingError) as error:
+            consultar_como_usuario(str(ids[0]), text(prohibida))
+        assert isinstance(error.value.orig, psycopg.errors.InsufficientPrivilege)
+    # The pooled connections go back with their normal role, not mcp_lector.
+    with Session(engine()) as s:
+        assert s.scalar(text("SELECT current_user")) != "mcp_lector"
+        assert s.scalar(text("SELECT current_setting('app.usuario_id', true)")) in (None, "")
     # The role switch is transaction-local: the connection is back to its normal role afterwards.
     assert conn.execute("SELECT count(*) AS n FROM movimientos").fetchone()["n"] == 60

@@ -2,7 +2,7 @@ import math
 from datetime import date
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 MAX_CREDITOS = 3
 TASA_MENSUAL = 0.015  # same fixed demo rate the web simulator shows (estimateMonthlyPayment)
@@ -15,6 +15,8 @@ class SolicitudCreditoIn(BaseModel):
 
 
 class CreditoOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
     id: int
     monto: int
     plazo_meses: int
