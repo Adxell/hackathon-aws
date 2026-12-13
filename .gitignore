@@ -31,3 +31,6 @@ Thumbs.db
 .idea/
 .vscode/
 *.swp
+
+# LiveKit Cloud agent config (project/agent IDs); CI passes --id from vars.LIVEKIT_AGENT_ID
+livekit.toml
