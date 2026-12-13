@@ -12,7 +12,7 @@ import {
 import { respondInLocalDemo } from '@/lib/local-demo'
 import { routeTree } from '@/routeTree.gen'
 
-function renderApp(initialPath = '/') {
+const renderApp = (initialPath = '/') => {
   const router = createRouter({
     routeTree,
     history: createMemoryHistory({ initialEntries: [initialPath] }),
@@ -238,6 +238,10 @@ describe('AssistantPanel and Spotlight guided flow', () => {
   })
 
   it('shows live user speech in blue while speaking and switches to orange when assistant speaks', async () => {
+    const onOpenChange = vi.fn()
+    const setMicSpy = vi
+      .spyOn(LiveKitAssistantSession.prototype, 'setMicEnabled')
+      .mockResolvedValue(false)
     let capturedCallbacks: LiveKitSessionCallbacks | null = null
     const connectSpy = vi
       .spyOn(LiveKitAssistantSession.prototype, 'connect')
@@ -261,7 +265,7 @@ describe('AssistantPanel and Spotlight guided flow', () => {
           InnerWrap={({ children }) => (
             <>
               {children}
-              <AssistantPanel open onOpenChange={vi.fn()} tokenUrl="http://localhost:8787/token" />
+              <AssistantPanel open onOpenChange={onOpenChange} tokenUrl="http://localhost:8787/token" />
             </>
           )}
         />,
@@ -305,9 +309,31 @@ describe('AssistantPanel and Spotlight guided flow', () => {
       expect(dock).toHaveAttribute('data-voice-state', 'speaking')
       expect(screen.getByTestId('voice-live-text')).toHaveTextContent(/está hablando/i)
       expect(screen.getByTestId('voice-aura')).toHaveAttribute('data-state', 'speaking')
+
+      // Agent-driven navigation must keep the same live session (Effect Events, no reconnect)
+      act(() => {
+        capturedCallbacks!.onNavigate('/login')
+      })
+      await waitFor(() => expect(router.state.location.pathname).toBe('/login'))
+      expect(connectSpy).toHaveBeenCalledTimes(1)
+      expect(disconnectSpy).not.toHaveBeenCalled()
+
+      // Mobile aura-only controls: tapping the aura mutes the mic, X closes the assistant
+      const auraButton = screen.getByRole('button', { name: 'Silenciar micrófono del asistente' })
+      expect(auraButton).toHaveAttribute('aria-pressed', 'true')
+      await act(async () => auraButton.click())
+      expect(setMicSpy).toHaveBeenCalledWith(false)
+      expect(
+        screen.getByRole('button', { name: 'Activar micrófono del asistente' }),
+      ).toHaveAttribute('aria-pressed', 'false')
+      expect(screen.getByTestId('voice-aura')).toHaveAttribute('data-state', 'idle')
+
+      act(() => screen.getByRole('button', { name: 'Cerrar asistente' }).click())
+      expect(onOpenChange).toHaveBeenCalledWith(false)
     } finally {
       connectSpy.mockRestore()
       micSpy.mockRestore()
+      setMicSpy.mockRestore()
       disconnectSpy.mockRestore()
     }
   })

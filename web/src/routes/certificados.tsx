@@ -16,10 +16,6 @@ import {
 } from '@/lib/certificate-pdf'
 import { makeDemoReference } from '@/lib/format'
 
-export const Route = createFileRoute('/certificados')({
-  component: CertificadosPage,
-})
-
 interface CertificadosErrors {
   tipo?: string
   cedula?: string
@@ -33,7 +29,7 @@ interface DescargaInfo {
   resumen: string
 }
 
-function CertificadosPage() {
+const CertificadosPage = () => {
   const [tipo, setTipo] = useState('')
   const [cedula, setCedula] = useState('')
   const [errors, setErrors] = useState<CertificadosErrors>({})
@@ -41,8 +37,7 @@ function CertificadosPage() {
 
   const selectedOption = CERTIFICATE_OPTIONS.find((item) => item.id === tipo)
 
-  function handleDescargar(event: React.SubmitEvent<HTMLFormElement>) {
-    event.preventDefault()
+  const handleDescargar = () => {
     const nextErrors: CertificadosErrors = {}
 
     if (!selectedOption) {
@@ -124,7 +119,7 @@ function CertificadosPage() {
           </CardHeader>
 
           <CardContent className="space-y-6">
-            <form onSubmit={handleDescargar} noValidate className="grid gap-5">
+            <form action={handleDescargar} noValidate className="grid gap-5">
               <Field>
                 <Label htmlFor="certificado-tipo">Tipo de certificado</Label>
                 <Select
@@ -262,3 +257,7 @@ function CertificadosPage() {
     </div>
   )
 }
+
+export const Route = createFileRoute('/certificados')({
+  component: CertificadosPage,
+})

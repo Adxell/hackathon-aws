@@ -2,6 +2,22 @@ import { createRootRoute, HeadContent, Outlet, Scripts } from '@tanstack/react-r
 import { BankShell } from '@/components/bank/BankShell'
 import appCss from '@/styles/app.css?url'
 
+const RootDocument = () => {
+  return (
+    <html lang="es">
+      <head>
+        <HeadContent />
+      </head>
+      <body>
+        <BankShell>
+          <Outlet />
+        </BankShell>
+        <Scripts />
+      </body>
+    </html>
+  )
+}
+
 export const Route = createRootRoute({
   head: () => ({
     meta: [
@@ -18,19 +34,3 @@ export const Route = createRootRoute({
   }),
   component: RootDocument,
 })
-
-function RootDocument() {
-  return (
-    <html lang="es">
-      <head>
-        <HeadContent />
-      </head>
-      <body>
-        <BankShell>
-          <Outlet />
-        </BankShell>
-        <Scripts />
-      </body>
-    </html>
-  )
-}

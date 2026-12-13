@@ -10,10 +10,6 @@ import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
 import { estimateMonthlyPayment, formatCOP, makeDemoReference } from '@/lib/format'
 
-export const Route = createFileRoute('/creditos/solicitar')({
-  component: SolicitarCreditoPage,
-})
-
 interface CreditoErrors {
   monto?: string
   plazo?: string
@@ -28,7 +24,7 @@ const PLAZO_OPTIONS = [
   { value: '60', label: '60 meses — 5 años' },
 ] as const
 
-function SolicitarCreditoPage() {
+const SolicitarCreditoPage = () => {
   const navigate = useNavigate()
   const [monto, setMonto] = useState('')
   const [plazo, setPlazo] = useState('')
@@ -42,8 +38,7 @@ function SolicitarCreditoPage() {
       ? estimateMonthlyPayment(montoNum, plazoNum)
       : 0
 
-  function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
-    event.preventDefault()
+  const handleSubmit = () => {
     const nextErrors: CreditoErrors = {}
 
     if (!Number.isFinite(montoNum) || montoNum < 1000000 || montoNum > 50000000) {
@@ -113,7 +108,7 @@ function SolicitarCreditoPage() {
           </CardHeader>
 
           <CardContent>
-            <form onSubmit={handleSubmit} noValidate className="grid gap-5">
+            <form action={handleSubmit} noValidate className="grid gap-5">
               <Field>
                 <Label htmlFor="credito-monto">¿Cuánto dinero necesitas?</Label>
                 <CurrencyInput
@@ -237,3 +232,7 @@ function SolicitarCreditoPage() {
     </div>
   )
 }
+
+export const Route = createFileRoute('/creditos/solicitar')({
+  component: SolicitarCreditoPage,
+})

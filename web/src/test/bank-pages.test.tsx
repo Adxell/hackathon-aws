@@ -8,7 +8,7 @@ import { buildDemoCertificatePdf, CERTIFICATE_OPTIONS } from '@/lib/certificate-
 import { estimateMonthlyPayment } from '@/lib/format'
 import { routeTree } from '@/routeTree.gen'
 
-function renderAt(initialPath: string) {
+const renderAt = (initialPath: string) => {
   const router = createRouter({
     routeTree,
     history: createMemoryHistory({ initialEntries: [initialPath] }),

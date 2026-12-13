@@ -9,10 +9,6 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { makeDemoReference } from '@/lib/format'
 
-export const Route = createFileRoute('/registro')({
-  component: RegistroPage,
-})
-
 const DEMO_VERIFICATION_CODE = '123456'
 
 interface RegistroErrors {
@@ -23,7 +19,7 @@ interface RegistroErrors {
   codigo?: string
 }
 
-function RegistroPage() {
+const RegistroPage = () => {
   const navigate = useNavigate()
   const [etapa, setEtapa] = useState<'datos' | 'verificacion'>('datos')
   const [nombre, setNombre] = useState('')
@@ -33,8 +29,7 @@ function RegistroPage() {
   const [codigo, setCodigo] = useState('')
   const [errors, setErrors] = useState<RegistroErrors>({})
 
-  function handleContinuar(event: React.SubmitEvent<HTMLFormElement>) {
-    event.preventDefault()
+  const handleContinuar = () => {
     const nextErrors: RegistroErrors = {}
 
     if (nombre.trim().length < 3) {
@@ -56,8 +51,7 @@ function RegistroPage() {
     setEtapa('verificacion')
   }
 
-  function handleConfirmar(event: React.SubmitEvent<HTMLFormElement>) {
-    event.preventDefault()
+  const handleConfirmar = () => {
     if (codigo.trim() !== DEMO_VERIFICATION_CODE) {
       setErrors({
         codigo: `El código de prueba no coincide. Escribe ${DEMO_VERIFICATION_CODE}.`,
@@ -91,7 +85,7 @@ function RegistroPage() {
 
         <CardContent>
           {etapa === 'datos' ? (
-            <form onSubmit={handleContinuar} noValidate className="grid gap-5">
+            <form action={handleContinuar} noValidate className="grid gap-5">
               <Field>
                 <Label htmlFor="registro-nombre">Nombre completo</Label>
                 <Input
@@ -178,7 +172,7 @@ function RegistroPage() {
               </Button>
             </form>
           ) : (
-            <form onSubmit={handleConfirmar} noValidate className="grid gap-5">
+            <form action={handleConfirmar} noValidate className="grid gap-5">
               <div
                 role="status"
                 aria-live="polite"
@@ -244,3 +238,7 @@ function RegistroPage() {
     </div>
   )
 }
+
+export const Route = createFileRoute('/registro')({
+  component: RegistroPage,
+})

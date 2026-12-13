@@ -1,7 +1,7 @@
 import type * as React from 'react'
 import { cn } from '@/lib/utils'
 
-export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+export const Card = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => {
   return (
     <div
       data-slot="card"
@@ -14,7 +14,7 @@ export function Card({ className, ...props }: React.HTMLAttributes<HTMLDivElemen
   )
 }
 
-export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+export const CardHeader = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => {
   return (
     <div
       data-slot="card-header"
@@ -24,7 +24,7 @@ export function CardHeader({ className, ...props }: React.HTMLAttributes<HTMLDiv
   )
 }
 
-export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) {
+export const CardTitle = ({ className, ...props }: React.HTMLAttributes<HTMLHeadingElement>) => {
   return (
     <h2
       data-slot="card-title"
@@ -34,10 +34,10 @@ export function CardTitle({ className, ...props }: React.HTMLAttributes<HTMLHead
   )
 }
 
-export function CardDescription({
+export const CardDescription = ({
   className,
   ...props
-}: React.HTMLAttributes<HTMLParagraphElement>) {
+}: React.HTMLAttributes<HTMLParagraphElement>) => {
   return (
     <p
       data-slot="card-description"
@@ -47,11 +47,11 @@ export function CardDescription({
   )
 }
 
-export function CardContent({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+export const CardContent = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => {
   return <div data-slot="card-content" className={cn('px-6', className)} {...props} />
 }
 
-export function CardFooter({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) {
+export const CardFooter = ({ className, ...props }: React.HTMLAttributes<HTMLDivElement>) => {
   return (
     <div
       data-slot="card-footer"

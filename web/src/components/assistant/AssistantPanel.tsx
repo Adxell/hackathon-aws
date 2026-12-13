@@ -13,7 +13,7 @@ import {
   VolumeX,
   X,
 } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useEffectEvent, useRef, useState } from 'react'
 import { SpotlightOverlay } from '@/components/assistant/SpotlightOverlay'
 import { VoiceAura, type VoiceAuraState } from '@/components/assistant/VoiceAura'
 import { Button } from '@/components/ui/button'
@@ -42,7 +42,7 @@ interface AssistantPanelProps {
   tokenUrl?: string
 }
 
-function makeMessage(role: 'assistant' | 'user', text: string, id?: string): ChatMessage {
+const makeMessage = (role: 'assistant' | 'user', text: string, id?: string): ChatMessage => {
   return {
     id: id ?? `${role}-${Date.now()}-${Math.random().toString(36).slice(2, 7)}`,
     role,
@@ -76,7 +76,7 @@ interface BrowserSpeechRecognition {
   stop: () => void
 }
 
-function createBrowserSpeechRecognition(): BrowserSpeechRecognition | null {
+const createBrowserSpeechRecognition = (): BrowserSpeechRecognition | null => {
   if (typeof window === 'undefined') return null
   const win = window as unknown as {
     SpeechRecognition?: new () => BrowserSpeechRecognition
@@ -86,11 +86,9 @@ function createBrowserSpeechRecognition(): BrowserSpeechRecognition | null {
   return Ctor ? new Ctor() : null
 }
 
-export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelProps) {
+export const AssistantPanel = ({ open, onOpenChange, tokenUrl }: AssistantPanelProps) => {
   const navigate = useNavigate()
   const pathname = useRouterState({ select: (s) => s.location.pathname })
-  const pathnameRef = useRef(pathname)
-  pathnameRef.current = pathname
 
   const resolvedTokenUrl = (tokenUrl ?? import.meta.env.VITE_TOKEN_URL ?? '').trim()
   const isLiveMode = Boolean(resolvedTokenUrl)
@@ -110,46 +108,39 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
 
   const sessionRef = useRef<LiveKitAssistantSession | null>(null)
   const chatEndRef = useRef<HTMLDivElement>(null)
-  const onOpenChangeRef = useRef(onOpenChange)
-  onOpenChangeRef.current = onOpenChange
   const statusRef = useRef<AssistantConnectionStatus>(status)
-  const activeStepRef = useRef<GuideStepPayload | null>(activeStep)
-  activeStepRef.current = activeStep
   const finishedGuideRef = useRef(false)
   const pendingCloseRef = useRef(false)
   const closeTimerRef = useRef<number | null>(null)
 
-  const clearCloseTimer = useCallback(() => {
+  const clearCloseTimer = () => {
     if (closeTimerRef.current !== null) {
       window.clearTimeout(closeTimerRef.current)
       closeTimerRef.current = null
     }
     pendingCloseRef.current = false
-  }, [])
+  }
 
-  const schedulePanelClose = useCallback(
-    (delayMs: number) => {
-      if (closeTimerRef.current !== null) {
-        window.clearTimeout(closeTimerRef.current)
-      }
-      closeTimerRef.current = window.setTimeout(() => {
-        closeTimerRef.current = null
-        pendingCloseRef.current = false
-        finishedGuideRef.current = false
-        setActiveStep(null)
-        if (isLiveMode) setMessages([])
-        onOpenChangeRef.current(false)
-      }, delayMs)
-    },
-    [isLiveMode],
-  )
+  const schedulePanelClose = (delayMs: number) => {
+    if (closeTimerRef.current !== null) {
+      window.clearTimeout(closeTimerRef.current)
+    }
+    closeTimerRef.current = window.setTimeout(() => {
+      closeTimerRef.current = null
+      pendingCloseRef.current = false
+      finishedGuideRef.current = false
+      setActiveStep(null)
+      if (isLiveMode) setMessages([])
+      onOpenChange(false)
+    }, delayMs)
+  }
 
-  const armAutoCloseAfterGoodbye = useCallback(() => {
+  const armAutoCloseAfterGoodbye = () => {
     setActiveStep(null)
     pendingCloseRef.current = true
     setAnnouncement('Cerrando el asistente. Gracias por usar Banco Puente.')
     schedulePanelClose(5500)
-  }, [schedulePanelClose])
+  }
 
   const pushAssistantMessage = useCallback(
     (text: string) => {
@@ -160,7 +151,8 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
     [isLiveMode, voiceReadout],
   )
 
-  const upsertTranscriptMessage = useCallback(
+  // Effect Events: LiveKit callbacks always read the latest render values without reconnecting the session.
+  const onTranscript = useEffectEvent(
     (entry: { segmentId: string; role: 'assistant' | 'user'; text: string; isFinal: boolean }) => {
       if (entry.role === 'user') {
         if (!entry.isFinal) {
@@ -169,8 +161,8 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
         }
         setLiveUserSpeech('')
         // Deterministic auto-close fallback in case the voice model says goodbye without calling cerrar_asistente().
-        const allowShortNo = finishedGuideRef.current || pathnameRef.current === '/confirmacion'
-        if (!activeStepRef.current && isFarewellMessage(entry.text, allowShortNo)) {
+        const allowShortNo = finishedGuideRef.current || pathname === '/confirmacion'
+        if (!activeStep && isFarewellMessage(entry.text, allowShortNo)) {
           armAutoCloseAfterGoodbye()
         }
       } else {
@@ -193,12 +185,25 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
         setAnnouncement(entry.text)
       }
     },
-    [armAutoCloseAfterGoodbye, schedulePanelClose],
   )
+
+  const onGuideStep = useEffectEvent((step: GuideStepPayload) => {
+    finishedGuideRef.current = false
+    setActiveStep(step)
+    setAnnouncement(`Paso ${step.paso} de ${step.total_pasos}: ${step.texto}`)
+    if (pathname !== step.pagina) return 'otra_pagina' as const
+    const target = document.querySelector(`[data-guia="${step.elemento}"]`)
+    return target ? ('ok' as const) : ('no_encontrado' as const)
+  })
+
+  const onFarewellSpoken = useEffectEvent(() => schedulePanelClose(600))
+  const onCloseAssistant = useEffectEvent(() => armAutoCloseAfterGoodbye())
+  const onNavigate = useEffectEvent((ruta: string) => void navigate({ to: ruta }))
+  const resetCloseTimer = useEffectEvent(() => clearCloseTimer())
 
   // Connect to LiveKit when panel opens in live mode; disconnect cleanly on close to avoid idle rooms.
   useEffect(() => {
-    clearCloseTimer()
+    resetCloseTimer()
     if (!isLiveMode || !open) {
       if (sessionRef.current) {
         void sessionRef.current.disconnect()
@@ -243,27 +248,18 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
             }
             // Close right after the farewell finishes speaking so audio is never cut mid-sentence.
             if (pendingCloseRef.current && prevStatus === 'speaking' && nextStatus !== 'speaking') {
-              schedulePanelClose(600)
+              onFarewellSpoken()
             }
           },
           onTranscript: (entry) => {
-            if (!cancelled) upsertTranscriptMessage(entry)
+            if (!cancelled) onTranscript(entry)
           },
-          onGuideStep: (step) => {
-            if (cancelled) return 'no_encontrado'
-            finishedGuideRef.current = false
-            setActiveStep(step)
-            setAnnouncement(`Paso ${step.paso} de ${step.total_pasos}: ${step.texto}`)
-            if (pathnameRef.current !== step.pagina) return 'otra_pagina'
-            const target = document.querySelector(`[data-guia="${step.elemento}"]`)
-            return target ? 'ok' : 'no_encontrado'
-          },
+          onGuideStep: (step) => (cancelled ? 'no_encontrado' : onGuideStep(step)),
           onNavigate: (ruta) => {
-            if (!cancelled) void navigate({ to: ruta })
+            if (!cancelled) onNavigate(ruta)
           },
           onCloseAssistant: () => {
-            if (cancelled) return
-            armAutoCloseAfterGoodbye()
+            if (!cancelled) onCloseAssistant()
           },
         })
 
@@ -282,21 +278,11 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
 
     return () => {
       cancelled = true
-      clearCloseTimer()
+      resetCloseTimer()
       sessionRef.current = null
       if (activeSession) void activeSession.disconnect()
     }
-  }, [
-    isLiveMode,
-    open,
-    resolvedTokenUrl,
-    connectAttempt,
-    navigate,
-    upsertTranscriptMessage,
-    clearCloseTimer,
-    schedulePanelClose,
-    armAutoCloseAfterGoodbye,
-  ])
+  }, [isLiveMode, open, resolvedTokenUrl, connectAttempt])
 
   useEffect(() => {
     if (typeof chatEndRef.current?.scrollIntoView === 'function') {
@@ -421,8 +407,7 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
     [isLiveMode, pushAssistantMessage],
   )
 
-  function handleSendMessage(event: React.SubmitEvent<HTMLFormElement>) {
-    event.preventDefault()
+  const handleSendMessage = () => {
     const trimmed = draft.trim()
     if (!trimmed) return
 
@@ -430,7 +415,7 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
     setMessages((prev) => [...prev, makeMessage('user', trimmed)])
 
     if (isLiveMode) {
-      const allowShortNo = finishedGuideRef.current || pathnameRef.current === '/confirmacion'
+      const allowShortNo = finishedGuideRef.current || pathname === '/confirmacion'
       if (!activeStep && isFarewellMessage(trimmed, allowShortNo)) {
         armAutoCloseAfterGoodbye()
       }
@@ -448,7 +433,7 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
     }
   }
 
-  function handleRepeatStep() {
+  const handleRepeatStep = () => {
     if (!activeStep) return
     if (isLiveMode) {
       void sessionRef.current?.notifyStepHelp({
@@ -463,7 +448,7 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
     speakInBrowser(activeStep.texto)
   }
 
-  function handleSimplerStep() {
+  const handleSimplerStep = () => {
     if (!activeStep) return
     if (isLiveMode) {
       void sessionRef.current?.notifyStepHelp({
@@ -478,7 +463,7 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
     if (voiceReadout) speakInBrowser(text)
   }
 
-  async function handleSpeakButton() {
+  const handleSpeakButton = async () => {
     if (!isLiveMode) {
       pushAssistantMessage(
         'Estás en el modo simulador local (VITE_TOKEN_URL vacío). Configura web/.env.local con tu servidor de token local para hablar en vivo por voz.',
@@ -560,10 +545,18 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
           className={cn(
             'fixed right-0 bottom-0 left-0 z-40 flex h-[44svh] flex-col border-t-2 border-border bg-background shadow-2xl',
             'rounded-t-3xl lg:top-0 lg:left-auto lg:h-[100dvh] lg:w-[34vw] lg:min-w-[360px] lg:max-w-[460px] lg:rounded-none lg:border-t-0 lg:border-l',
+            // Mobile live voice: only a floating aura in the corner (header, chat and dock hidden below).
+            isLiveMode &&
+              'max-lg:right-3 max-lg:bottom-3 max-lg:left-auto max-lg:h-auto max-lg:items-end max-lg:border-0 max-lg:bg-transparent max-lg:shadow-none',
           )}
         >
           {/* Panel header */}
-          <div className="flex items-center justify-between gap-2 border-b border-border bg-secondary px-4 py-3 text-white lg:px-5 lg:py-4">
+          <div
+            className={cn(
+              'flex items-center justify-between gap-2 border-b border-border bg-secondary px-4 py-3 text-white lg:px-5 lg:py-4',
+              isLiveMode && 'max-lg:hidden',
+            )}
+          >
             <div className="flex items-center gap-2.5">
               <span className="flex h-8 w-8 items-center justify-center rounded-full bg-primary text-white">
                 <Sparkles className="h-4 w-4" aria-hidden="true" />
@@ -619,7 +612,7 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
           {statusDetail ? (
             <div
               role="alert"
-              className="flex items-center justify-between gap-2 border-b border-border bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-950 lg:px-5"
+              className="flex items-center justify-between gap-2 border-b border-border bg-amber-50 px-4 py-2.5 text-xs font-medium text-amber-950 max-lg:mb-2 max-lg:max-w-[calc(100vw-1.5rem)] max-lg:rounded-xl max-lg:border lg:px-5"
             >
               <span>{statusDetail}</span>
               {status === 'error' ? (
@@ -642,7 +635,10 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
               role="region"
               aria-label="Paso actual"
               aria-live="polite"
-              className="border-b border-border bg-card/80 px-4 py-3.5 lg:px-5"
+              className={cn(
+                'border-b border-border bg-card/80 px-4 py-3.5 lg:px-5',
+                isLiveMode && 'max-lg:hidden',
+              )}
             >
               <div className="space-y-3">
                 <div className="flex items-center justify-between gap-2">
@@ -697,10 +693,42 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
             </div>
           ) : null}
 
-          {/* Mobile: voice aura replaces the visible chat */}
-          <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-secondary py-4 lg:hidden">
-            <VoiceAura state={auraState} className="h-[min(100%,10rem)]" />
-          </div>
+          {/* Mobile: voice aura replaces the visible panel; in live mode it is the only visible control */}
+          {isLiveMode ? (
+            <div className="relative p-1 lg:hidden">
+              <p className="sr-only" role="status" aria-live="polite">
+                {STATUS_LABELS[status]}
+              </p>
+              <button
+                type="button"
+                disabled={status === 'connecting'}
+                onClick={() => void handleSpeakButton()}
+                aria-pressed={micEnabled}
+                aria-label={micEnabled ? 'Silenciar micrófono del asistente' : 'Activar micrófono del asistente'}
+                className="relative block cursor-pointer rounded-full bg-secondary/85 p-3 shadow-2xl backdrop-blur-sm disabled:cursor-wait"
+              >
+                <VoiceAura state={micEnabled ? auraState : 'idle'} className="h-28" />
+                {!micEnabled ? (
+                  <MicOff
+                    aria-hidden="true"
+                    className="absolute top-1/2 left-1/2 h-6 w-6 -translate-x-1/2 -translate-y-1/2 text-slate-200"
+                  />
+                ) : null}
+              </button>
+              <button
+                type="button"
+                onClick={() => onOpenChange(false)}
+                aria-label="Cerrar asistente"
+                className="absolute top-0 right-0 inline-flex h-10 w-10 cursor-pointer items-center justify-center rounded-full border border-white/20 bg-secondary text-white shadow-lg"
+              >
+                <X className="h-5 w-5" aria-hidden="true" />
+              </button>
+            </div>
+          ) : (
+            <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-secondary py-4 lg:hidden">
+              <VoiceAura state={auraState} className="h-[min(100%,10rem)]" />
+            </div>
+          )}
 
           {/* Live transcript chat (visually hidden on mobile, still announced by screen readers) */}
           <div
@@ -746,7 +774,10 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
           <div
             data-testid="voice-dock"
             data-voice-state={voiceGlowState}
-            className="relative isolate overflow-hidden border-t border-border bg-secondary px-4 pt-3.5 pb-4 text-white lg:px-5"
+            className={cn(
+              'relative isolate overflow-hidden border-t border-border bg-secondary px-4 pt-3.5 pb-4 text-white lg:px-5',
+              isLiveMode && 'max-lg:hidden',
+            )}
           >
             {/* Ambient bottom glow: blue while user listens/speaks, warm orange while assistant speaks */}
             <div
@@ -834,7 +865,7 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
             ) : null}
 
             <form
-              onSubmit={handleSendMessage}
+              action={handleSendMessage}
               className={cn(
                 'flex items-center gap-2 rounded-2xl border bg-[#162033] p-1.5 transition-all duration-300',
                 isAgentSpeaking

@@ -16,7 +16,7 @@ const ALL_ROUTES = [
   '/confirmacion?tramite=cuenta_ahorros&ref=DEMO-0001',
 ] as const
 
-function renderRoute(path: string) {
+const renderRoute = (path: string) => {
   const router = createRouter({
     routeTree,
     history: createMemoryHistory({ initialEntries: [path] }),

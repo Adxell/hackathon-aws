@@ -9,10 +9,10 @@ interface Tilt3DCardProps {
 }
 
 /** Pointer-reactive CSS 3D tilt container with dynamic specular highlight (respects prefers-reduced-motion). */
-export function Tilt3DCard({ children, className, maxTilt = 11 }: Tilt3DCardProps) {
+export const Tilt3DCard = ({ children, className, maxTilt = 11 }: Tilt3DCardProps) => {
   const [tilt, setTilt] = useState({ rx: 0, ry: 0, gx: 50, gy: 50, active: false })
 
-  function handlePointerMove(event: React.PointerEvent<HTMLDivElement>) {
+  const handlePointerMove = (event: React.PointerEvent<HTMLDivElement>) => {
     if (
       typeof window !== 'undefined' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -30,7 +30,7 @@ export function Tilt3DCard({ children, className, maxTilt = 11 }: Tilt3DCardProp
     setTilt({ rx, ry, gx: px * 100, gy: py * 100, active: true })
   }
 
-  function handlePointerLeave() {
+  const handlePointerLeave = () => {
     setTilt({ rx: 0, ry: 0, gx: 50, gy: 50, active: false })
   }
 

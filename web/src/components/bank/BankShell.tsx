@@ -14,7 +14,7 @@ const NAV_ITEMS = [
   { to: '/certificados', label: 'Certificados' },
 ] as const
 
-export function BankShell({ children }: { children: React.ReactNode }) {
+export const BankShell = ({ children }: { children: React.ReactNode }) => {
   const pathname = useRouterState({ select: (s) => s.location.pathname })
   const hasDarkHero = DARK_HERO_ROUTES.has(pathname)
   const [scrolled, setScrolled] = useState(false)

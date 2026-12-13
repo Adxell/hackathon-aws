@@ -3,7 +3,7 @@ import { cn } from '@/lib/utils'
 export type VoiceAuraState = 'idle' | 'listening' | 'user' | 'speaking'
 
 /** Decorative voice ring: blue while listening to the user, orange while the assistant speaks. */
-export function VoiceAura({ state, className }: { state: VoiceAuraState; className?: string }) {
+export const VoiceAura = ({ state, className }: { state: VoiceAuraState; className?: string }) => {
   return (
     <div
       aria-hidden="true"

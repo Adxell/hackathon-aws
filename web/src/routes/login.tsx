@@ -14,24 +14,19 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { makeDemoReference } from '@/lib/format'
 
-export const Route = createFileRoute('/login')({
-  component: LoginPage,
-})
-
 interface LoginErrors {
   cedula?: string
   clave?: string
 }
 
-function LoginPage() {
+const LoginPage = () => {
   const navigate = useNavigate()
   const [cedula, setCedula] = useState('')
   const [clave, setClave] = useState('')
   const [mostrarClave, setMostrarClave] = useState(false)
   const [errors, setErrors] = useState<LoginErrors>({})
 
-  function handleSubmit(event: React.SubmitEvent<HTMLFormElement>) {
-    event.preventDefault()
+  const handleSubmit = () => {
     const nextErrors: LoginErrors = {}
 
     if (!/^\d{6,10}$/.test(cedula.trim())) {
@@ -73,7 +68,7 @@ function LoginPage() {
             </p>
           </div>
 
-          <form onSubmit={handleSubmit} noValidate className="grid gap-5">
+          <form action={handleSubmit} noValidate className="grid gap-5">
             <Field>
               <Label htmlFor="login-cedula">Número de cédula</Label>
               <Input
@@ -149,3 +144,7 @@ function LoginPage() {
     </div>
   )
 }
+
+export const Route = createFileRoute('/login')({
+  component: LoginPage,
+})
