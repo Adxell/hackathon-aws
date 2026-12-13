@@ -119,6 +119,7 @@ jobs:
           LIVEKIT_URL: ${{ vars.LIVEKIT_URL }}
           LIVEKIT_API_KEY: ${{ secrets.LIVEKIT_API_KEY }}
           LIVEKIT_API_SECRET: ${{ secrets.LIVEKIT_API_SECRET }}
+          LIVEKIT_AGENT_ID: ${{ vars.LIVEKIT_AGENT_ID }}
         run: |
           base="https://github.com/livekit/livekit-cli/releases/download/v${LK_VERSION}"
           tarball="lk_${LK_VERSION}_linux_amd64.tar.gz"
@@ -126,4 +127,4 @@ jobs:
           curl -sSL "$base/checksums.txt" | grep " $tarball\$" | sha256sum -c -
           tar -xzf "$tarball" lk
           # Agent secrets (DynamoDB read-only keys) already live in LiveKit Cloud; deploy does not touch them.
-          ./lk agent deploy --legacy-auth -y
+          ./lk agent deploy --legacy-auth -y --id "$LIVEKIT_AGENT_ID"

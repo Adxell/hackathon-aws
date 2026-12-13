@@ -40,7 +40,7 @@ Aplicación web bancaria **ficticia** diseñada para el **Reto 3: Impacto Social
    ```bash
    ./scripts/deploy-web.sh banco-puente
    ```
-5. **Agente de voz en LiveKit Cloud** (despliegue usado en la demo; `agent/livekit.toml` guarda el ID). El agente lee `Guias` con un usuario IAM de solo lectura (`dynamodb:Scan`/`GetItem`) cuyas claves van como secretos de LiveKit, nunca en git:
+5. **Agente de voz en LiveKit Cloud** (despliegue usado en la demo; `agent/livekit.toml` es local e ignorado por git, CI usa `vars.LIVEKIT_AGENT_ID`). El agente lee `Guias` con un usuario IAM de solo lectura (`dynamodb:Scan`/`GetItem`) cuyas claves van como secretos de LiveKit, nunca en git:
    ```bash
    cd agent
    lk agent deploy                 # publicar cambios
@@ -54,12 +54,12 @@ Aplicación web bancaria **ficticia** diseñada para el **Reto 3: Impacto Social
 `.github/workflows/ci-cd.yml`: cada PR corre `typecheck`, `test` y `build` del frontend más las pruebas Python. Al hacer merge a `main`, si pasan, despliega SAM, sincroniza `Guias`, publica la web y el agente en LiveKit Cloud.
 
 - AWS se autentica por **OIDC** (sin claves guardadas) con el rol `banco-puente-github-deploy`, que solo confía en el environment `production` de este repo; ese environment solo acepta la rama `main`.
-- Environment `production` → *variables:* `AWS_REGION`, `AWS_ROLE_ARN`, `LIVEKIT_URL`, `ALLOWED_ORIGIN`; *secrets:* `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`.
+- Environment `production` → *variables:* `AWS_REGION`, `AWS_ROLE_ARN`, `LIVEKIT_URL`, `LIVEKIT_AGENT_ID`, `ALLOWED_ORIGIN`; *secrets:* `LIVEKIT_API_KEY`, `LIVEKIT_API_SECRET`.
 - Crear el rol (una sola vez):
   ```bash
   aws iam create-open-id-connect-provider --url https://token.actions.githubusercontent.com --client-id-list sts.amazonaws.com
   # trust: aud = sts.amazonaws.com, sub = repo:<owner>@<owner_id>/<repo>@<repo_id>:environment:production
-  # (el repo usa "immutable subject": gh api repos/Adxell/hackathon-aws/actions/oidc/customization/sub)
+  # (formato "immutable subject"; el prefijo exacto sale de: gh api repos/<owner>/<repo>/actions/oidc/customization/sub)
   aws iam create-role --role-name banco-puente-github-deploy --assume-role-policy-document file://trust.json
   aws iam attach-role-policy --role-name banco-puente-github-deploy --policy-arn arn:aws:iam::aws:policy/AdministratorAccess
   ```
