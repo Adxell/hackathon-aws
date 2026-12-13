@@ -27,7 +27,7 @@ class GuidesRepository:
         self,
         *,
         table_name: str = "Guias",
-        region: str = "us-east-1",
+        region: str = "us-east-2",
         local_path: Path | None = None,
         dynamodb_resource: Any | None = None,
         cache_ttl_seconds: float = 60.0,
@@ -46,7 +46,7 @@ class GuidesRepository:
         local_path = Path(local_env) if local_env else None
         return cls(
             table_name=os.environ.get("GUIDES_TABLE", "Guias"),
-            region=os.environ.get("AWS_REGION", "us-east-1"),
+            region=os.environ.get("AWS_REGION", "us-east-2"),
             local_path=local_path,
         )
 
