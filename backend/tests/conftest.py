@@ -21,7 +21,7 @@ def _schema() -> None:
 @pytest.fixture
 def conn():
     with db.connect() as c:
-        c.execute("TRUNCATE usuarios")
+        c.execute("TRUNCATE usuarios CASCADE")
         yield c
 
 

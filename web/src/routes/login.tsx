@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { Eye, EyeOff, Lock } from 'lucide-react'
 import { useState } from 'react'
 import { Field, FieldDescription, FieldError } from '@/components/bank/FieldError'
+import { SubmitButton } from '@/components/bank/SubmitButton'
 import { Button } from '@/components/ui/button'
 import {
   Card,
@@ -12,7 +13,7 @@ import {
 } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { makeDemoReference } from '@/lib/format'
+import { ApiError, api } from '@/lib/api'
 
 interface LoginErrors {
   cedula?: string
@@ -26,24 +27,28 @@ const LoginPage = () => {
   const [mostrarClave, setMostrarClave] = useState(false)
   const [errors, setErrors] = useState<LoginErrors>({})
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     const nextErrors: LoginErrors = {}
 
     if (!/^\d{6,10}$/.test(cedula.trim())) {
       nextErrors.cedula =
         'Escribe tu número de cédula (entre 6 y 10 números, sin puntos ni espacios).'
     }
-    if (clave.length < 4) {
-      nextErrors.clave = 'Escribe una contraseña de al menos 4 caracteres.'
+    if (clave.length < 8) {
+      nextErrors.clave = 'Escribe tu contraseña (mínimo 8 caracteres).'
     }
 
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) return
 
-    void navigate({
-      to: '/confirmacion',
-      search: { tramite: 'iniciar_sesion', ref: makeDemoReference('SES') },
-    })
+    try {
+      await api('/auth/ingresar', { cedula: cedula.trim(), clave })
+    } catch (error) {
+      setErrors({ clave: error instanceof ApiError ? error.message : String(error) })
+      return
+    }
+    setClave('')
+    void navigate({ to: '/cuenta' })
   }
 
   return (
@@ -100,7 +105,7 @@ const LoginPage = () => {
                   type={mostrarClave ? 'text' : 'password'}
                   data-guia="login-clave"
                   autoComplete="current-password"
-                  minLength={4}
+                  minLength={8}
                   required
                   value={clave}
                   onChange={(e) => setClave(e.target.value)}
@@ -125,9 +130,9 @@ const LoginPage = () => {
               <FieldError id="login-clave-error" message={errors.clave} />
             </Field>
 
-            <Button type="submit" size="lg" data-guia="login-ingresar" className="w-full">
+            <SubmitButton pendingLabel="Ingresando…" data-guia="login-ingresar" className="w-full">
               Ingresar
-            </Button>
+            </SubmitButton>
           </form>
         </CardContent>
 

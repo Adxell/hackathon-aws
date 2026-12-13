@@ -8,6 +8,10 @@ export default defineConfig({
   resolve: {
     tsconfigPaths: true,
   },
+  server: {
+    // Local backend: uv run uvicorn app.main:app (see README › Ejecutar en local).
+    proxy: { '/api': 'http://127.0.0.1:8000' },
+  },
   plugins: [
     tailwindcss(),
     tanstackStart({

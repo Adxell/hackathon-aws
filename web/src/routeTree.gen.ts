@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as CertificadosRouteImport } from './routes/certificados'
 import { Route as ConfirmacionRouteImport } from './routes/confirmacion'
+import { Route as CuentaRouteImport } from './routes/cuenta'
 import { Route as LoginRouteImport } from './routes/login'
 import { Route as RegistroRouteImport } from './routes/registro'
 import { Route as CreditosSolicitarRouteImport } from './routes/creditos.solicitar'
@@ -30,6 +31,11 @@ const CertificadosRoute = CertificadosRouteImport.update({
 const ConfirmacionRoute = ConfirmacionRouteImport.update({
   id: '/confirmacion',
   path: '/confirmacion',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CuentaRoute = CuentaRouteImport.update({
+  id: '/cuenta',
+  path: '/cuenta',
   getParentRoute: () => rootRouteImport,
 } as any)
 const LoginRoute = LoginRouteImport.update({
@@ -57,6 +63,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/certificados': typeof CertificadosRoute
   '/confirmacion': typeof ConfirmacionRoute
+  '/cuenta': typeof CuentaRoute
   '/login': typeof LoginRoute
   '/registro': typeof RegistroRoute
   '/creditos/solicitar': typeof CreditosSolicitarRoute
@@ -66,6 +73,7 @@ export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/certificados': typeof CertificadosRoute
   '/confirmacion': typeof ConfirmacionRoute
+  '/cuenta': typeof CuentaRoute
   '/login': typeof LoginRoute
   '/registro': typeof RegistroRoute
   '/creditos/solicitar': typeof CreditosSolicitarRoute
@@ -76,6 +84,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/certificados': typeof CertificadosRoute
   '/confirmacion': typeof ConfirmacionRoute
+  '/cuenta': typeof CuentaRoute
   '/login': typeof LoginRoute
   '/registro': typeof RegistroRoute
   '/creditos/solicitar': typeof CreditosSolicitarRoute
@@ -87,6 +96,7 @@ export interface FileRouteTypes {
     | '/'
     | '/certificados'
     | '/confirmacion'
+    | '/cuenta'
     | '/login'
     | '/registro'
     | '/creditos/solicitar'
@@ -96,6 +106,7 @@ export interface FileRouteTypes {
     | '/'
     | '/certificados'
     | '/confirmacion'
+    | '/cuenta'
     | '/login'
     | '/registro'
     | '/creditos/solicitar'
@@ -105,6 +116,7 @@ export interface FileRouteTypes {
     | '/'
     | '/certificados'
     | '/confirmacion'
+    | '/cuenta'
     | '/login'
     | '/registro'
     | '/creditos/solicitar'
@@ -115,6 +127,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   CertificadosRoute: typeof CertificadosRoute
   ConfirmacionRoute: typeof ConfirmacionRoute
+  CuentaRoute: typeof CuentaRoute
   LoginRoute: typeof LoginRoute
   RegistroRoute: typeof RegistroRoute
   CreditosSolicitarRoute: typeof CreditosSolicitarRoute
@@ -142,6 +155,13 @@ declare module '@tanstack/react-router' {
       path: '/confirmacion'
       fullPath: '/confirmacion'
       preLoaderRoute: typeof ConfirmacionRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cuenta': {
+      id: '/cuenta'
+      path: '/cuenta'
+      fullPath: '/cuenta'
+      preLoaderRoute: typeof CuentaRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/login': {
@@ -179,6 +199,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   CertificadosRoute: CertificadosRoute,
   ConfirmacionRoute: ConfirmacionRoute,
+  CuentaRoute: CuentaRoute,
   LoginRoute: LoginRoute,
   RegistroRoute: RegistroRoute,
   CreditosSolicitarRoute: CreditosSolicitarRoute,

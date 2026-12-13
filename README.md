@@ -29,6 +29,7 @@ Aplicación web bancaria **ficticia** diseñada para el **Reto 3: Impacto Social
    uv run uvicorn app.main:app --reload  # http://127.0.0.1:8000/api/salud
    uv run pytest                         # pruebas contra ese Postgres
    ```
+   Con el backend corriendo, `pnpm dev` en `web/` redirige `/api` a `127.0.0.1:8000`: `/registro` y `/login` crean la sesión y `/cuenta` muestra los movimientos, el botón *Generar movimientos de prueba* y el cambio de contraseña.
 
 ## Despliegue (AWS SAM + S3/CloudFront, agente en LiveKit Cloud)
 

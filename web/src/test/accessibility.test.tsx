@@ -14,6 +14,7 @@ const ALL_ROUTES = [
   '/creditos/solicitar',
   '/certificados',
   '/confirmacion?tramite=cuenta_ahorros&ref=DEMO-0001',
+  '/cuenta',
 ] as const
 
 const renderRoute = (path: string) => {
@@ -26,6 +27,17 @@ const renderRoute = (path: string) => {
 
 describe('WCAG 2.2 AA accessibility invariants across Banco Puente', () => {
   it('renders semantic landmarks, skip link, single h1, demo disclaimer, and labeled fields on every route', async () => {
+    // /cuenta needs a session: answer its loader like a signed-in backend with one movimiento.
+    vi.stubGlobal(
+      'fetch',
+      vi.fn(async (path: string) =>
+        Response.json(
+          path === '/api/yo'
+            ? { id: 'u1', cedula: '10234567', nombre: 'Ana Prueba' }
+            : [{ id: 1, fecha: '2026-12-01', descripcion: 'Pago de nómina', categoria: 'Ingresos', monto: 1 }],
+        ),
+      ),
+    )
     for (const route of ALL_ROUTES) {
       renderRoute(route)
 
@@ -66,6 +78,7 @@ describe('WCAG 2.2 AA accessibility invariants across Banco Puente', () => {
 
       cleanup()
     }
+    vi.unstubAllGlobals()
   })
 
   it('keeps spotlight interactive controls outside aria-hidden containers and provides polite live regions', async () => {
