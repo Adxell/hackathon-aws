@@ -271,3 +271,52 @@
     border-radius: 57% 43% 46% 54% / 44% 59% 41% 56%;
   }
 }
+
+/* Wallet: cards rest in the pocket and fan upward on hover/keyboard focus (TarjetasWallet.tsx). */
+.wallet-back {
+  background: linear-gradient(160deg, #1e1b4b, #0f172a);
+  box-shadow: 0 18px 40px -18px rgb(15 23 42 / 0.6);
+}
+
+.wallet-pocket {
+  z-index: 10;
+  pointer-events: none;
+  background: linear-gradient(170deg, #312e81 0%, #1e1b4b 55%, #0f172a 100%);
+  box-shadow: 0 -6px 16px -8px rgb(0 0 0 / 0.55);
+}
+
+/* Stitching inside the pocket. */
+.wallet-pocket::before {
+  content: '';
+  position: absolute;
+  inset: 8px;
+  border: 1.5px dashed rgb(255 255 255 / 0.22);
+  border-radius: 0.75rem;
+}
+
+.wallet-card {
+  transform: translateY(calc(var(--i) * 12px));
+  transition: transform 450ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  transition-delay: calc(var(--i) * 40ms);
+}
+
+.wallet:hover .wallet-card,
+.wallet:focus-within .wallet-card {
+  transform: translateY(calc(-60px - (var(--n) - 1 - var(--i)) * 44px))
+    rotate(calc((var(--i) - (var(--n) - 1) / 2) * -2deg));
+  transition-delay: calc((var(--n) - 1 - var(--i)) * 40ms);
+}
+
+/* Touch screens have no hover: keep the fan open so every card can be tapped. */
+@media (hover: none) {
+  .wallet .wallet-card {
+    transform: translateY(calc(-60px - (var(--n) - 1 - var(--i)) * 44px))
+      rotate(calc((var(--i) - (var(--n) - 1) / 2) * -2deg));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wallet-card {
+    transition: none;
+  }
+}

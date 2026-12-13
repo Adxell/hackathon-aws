@@ -3,6 +3,7 @@ import { CreditCard, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import { FieldDescription, FieldError } from '@/components/bank/FieldError'
 import { SubmitButton } from '@/components/bank/SubmitButton'
+import { TarjetasWallet } from '@/components/bank/TarjetasWallet'
 import { Card, CardContent, CardDescription, CardHeader } from '@/components/ui/card'
 import { ApiError, api, type Movimiento, type Tarjeta, type Usuario } from '@/lib/api'
 import { formatCOP } from '@/lib/format'
@@ -19,36 +20,6 @@ const StatTile = ({ label, value, detail }: { label: string; value: string; deta
     <p className="mt-1 text-sm text-muted-foreground">{detail}</p>
   </div>
 )
-
-const TarjetaItem = ({ tarjeta }: { tarjeta: Tarjeta }) => {
-  const usoPct = Math.round((tarjeta.usado / tarjeta.cupo) * 100)
-  return (
-    <li className="grid gap-3 rounded-2xl border border-border bg-white p-4">
-      {/* Decorative face of a fictional product: only the last 4 digits, never a full number. */}
-      <div
-        className="flex aspect-[1.6] w-full max-w-56 flex-col justify-between rounded-xl bg-gradient-to-br from-secondary to-[#312e81] p-4 text-white"
-        aria-hidden="true"
-      >
-        <p className="font-semibold">{tarjeta.nombre}</p>
-        <p className="font-mono text-lg tracking-widest">•••• {tarjeta.ultimos4}</p>
-      </div>
-      <div>
-        <h3 className="font-semibold text-foreground">
-          {tarjeta.nombre} <span className="font-normal text-muted-foreground">terminada en {tarjeta.ultimos4}</span>
-        </h3>
-        <p className="mt-2 text-sm text-muted-foreground">Disponible</p>
-        <p className="text-2xl font-bold text-foreground">{formatCOP(tarjeta.disponible)}</p>
-        {/* Meter on a same-hue track; the sentence below carries the values for screen readers. */}
-        <div className="mt-2 h-2.5 rounded-full bg-[#e0e7ff]" aria-hidden="true">
-          <div className="h-full rounded-full bg-primary" style={{ width: `${usoPct}%` }} />
-        </div>
-        <p className="mt-2 text-sm text-muted-foreground">
-          Usado {formatCOP(tarjeta.usado)} de {formatCOP(tarjeta.cupo)} ({usoPct}%) · Corte el día {tarjeta.dia_corte}
-        </p>
-      </div>
-    </li>
-  )
-}
 
 const CuentaPage = () => {
   const { usuario, movimientos, tarjetas } = Route.useLoaderData()
@@ -171,17 +142,18 @@ const CuentaPage = () => {
                   <CreditCard className="h-5 w-5 text-primary" aria-hidden="true" />
                   Mis tarjetas de crédito
                 </h2>
-                <CardDescription>Tarjetas ficticias de demostración.</CardDescription>
+                <CardDescription>
+                  Tarjetas ficticias de demostración.{' '}
+                  <Link to="/tarjetas/solicitar" className="font-medium text-primary underline underline-offset-4">
+                    Solicitar una tarjeta
+                  </Link>
+                </CardDescription>
               </CardHeader>
               <CardContent>
                 {tarjetas.length === 0 ? (
                   <p className="text-muted-foreground">Aún no tienes tarjetas.</p>
                 ) : (
-                  <ul className="grid gap-4">
-                    {tarjetas.map((t) => (
-                      <TarjetaItem key={t.id} tarjeta={t} />
-                    ))}
-                  </ul>
+                  <TarjetasWallet tarjetas={tarjetas} />
                 )}
               </CardContent>
             </Card>
