@@ -24,7 +24,7 @@ import type {
   OutsideActionPayload,
   StepCompletedPayload,
 } from '@/lib/guide-protocol'
-import { LiveKitAssistantSession } from '@/lib/livekit-session'
+import type { LiveKitAssistantSession } from '@/lib/livekit-session'
 import {
   buildGuideStep,
   buildSimplerExplanation,
@@ -214,66 +214,76 @@ export function AssistantPanel({ open, onOpenChange, tokenUrl }: AssistantPanelP
     }
 
     let cancelled = false
-    const session = new LiveKitAssistantSession(resolvedTokenUrl, {
-      onStatusChange: (nextStatus, detail) => {
-        if (cancelled) return
-        const prevStatus = statusRef.current
-        statusRef.current = nextStatus
-        setStatus(nextStatus)
-        if (detail !== undefined) setStatusDetail(detail)
-        if (
-          nextStatus === 'listening' ||
-          nextStatus === 'user_speaking' ||
-          nextStatus === 'thinking' ||
-          nextStatus === 'speaking'
-        ) {
-          setMicEnabled(session.isMicEnabled())
-        }
-        if (nextStatus === 'speaking' || nextStatus === 'thinking') {
-          setLiveUserSpeech('')
-        }
-        // Close right after the farewell finishes speaking so audio is never cut mid-sentence.
-        if (pendingCloseRef.current && prevStatus === 'speaking' && nextStatus !== 'speaking') {
-          schedulePanelClose(600)
-        }
-      },
-      onTranscript: (entry) => {
-        if (!cancelled) upsertTranscriptMessage(entry)
-      },
-      onGuideStep: (step) => {
-        if (cancelled) return 'no_encontrado'
-        finishedGuideRef.current = false
-        setActiveStep(step)
-        setAnnouncement(`Paso ${step.paso} de ${step.total_pasos}: ${step.texto}`)
-        if (pathnameRef.current !== step.pagina) return 'otra_pagina'
-        const target = document.querySelector(`[data-guia="${step.elemento}"]`)
-        return target ? 'ok' : 'no_encontrado'
-      },
-      onNavigate: (ruta) => {
-        if (!cancelled) void navigate({ to: ruta })
-      },
-      onCloseAssistant: () => {
-        if (cancelled) return
-        armAutoCloseAfterGoodbye()
-      },
-    })
-
-    sessionRef.current = session
+    let activeSession: LiveKitAssistantSession | null = null
     setStatusDetail(null)
+    statusRef.current = 'connecting'
+    setStatus('connecting')
 
-    session.connect().catch((err: unknown) => {
-      if (cancelled) return
-      const msg = err instanceof Error ? err.message : 'Error al conectar con el asistente de voz.'
-      statusRef.current = 'error'
-      setStatus('error')
-      setStatusDetail(msg)
-    })
+    void import('@/lib/livekit-session')
+      .then(({ LiveKitAssistantSession }) => {
+        if (cancelled) return
+        const session = new LiveKitAssistantSession(resolvedTokenUrl, {
+          onStatusChange: (nextStatus, detail) => {
+            if (cancelled) return
+            const prevStatus = statusRef.current
+            statusRef.current = nextStatus
+            setStatus(nextStatus)
+            if (detail !== undefined) setStatusDetail(detail)
+            if (
+              nextStatus === 'listening' ||
+              nextStatus === 'user_speaking' ||
+              nextStatus === 'thinking' ||
+              nextStatus === 'speaking'
+            ) {
+              setMicEnabled(session.isMicEnabled())
+            }
+            if (nextStatus === 'speaking' || nextStatus === 'thinking') {
+              setLiveUserSpeech('')
+            }
+            // Close right after the farewell finishes speaking so audio is never cut mid-sentence.
+            if (pendingCloseRef.current && prevStatus === 'speaking' && nextStatus !== 'speaking') {
+              schedulePanelClose(600)
+            }
+          },
+          onTranscript: (entry) => {
+            if (!cancelled) upsertTranscriptMessage(entry)
+          },
+          onGuideStep: (step) => {
+            if (cancelled) return 'no_encontrado'
+            finishedGuideRef.current = false
+            setActiveStep(step)
+            setAnnouncement(`Paso ${step.paso} de ${step.total_pasos}: ${step.texto}`)
+            if (pathnameRef.current !== step.pagina) return 'otra_pagina'
+            const target = document.querySelector(`[data-guia="${step.elemento}"]`)
+            return target ? 'ok' : 'no_encontrado'
+          },
+          onNavigate: (ruta) => {
+            if (!cancelled) void navigate({ to: ruta })
+          },
+          onCloseAssistant: () => {
+            if (cancelled) return
+            armAutoCloseAfterGoodbye()
+          },
+        })
+
+        activeSession = session
+        sessionRef.current = session
+        return session.connect()
+      })
+      .catch((err: unknown) => {
+        if (cancelled) return
+        const msg =
+          err instanceof Error ? err.message : 'Error al conectar con el asistente de voz.'
+        statusRef.current = 'error'
+        setStatus('error')
+        setStatusDetail(msg)
+      })
 
     return () => {
       cancelled = true
       clearCloseTimer()
       sessionRef.current = null
-      void session.disconnect()
+      if (activeSession) void activeSession.disconnect()
     }
   }, [
     isLiveMode,
