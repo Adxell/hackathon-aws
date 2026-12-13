@@ -3,7 +3,7 @@ set -euo pipefail
 
 STACK_NAME="${1:-banco-puente}"
 IMAGE_TAG="${2:-latest}"
-REGION="${AWS_REGION:-us-east-1}"
+REGION="${AWS_REGION:-us-east-2}"
 
 get_output() {
   aws cloudformation describe-stacks \

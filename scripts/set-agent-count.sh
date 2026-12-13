@@ -3,7 +3,7 @@ set -euo pipefail
 
 DESIRED="${1:-}"
 STACK_NAME="${2:-banco-puente}"
-REGION="${AWS_REGION:-us-east-1}"
+REGION="${AWS_REGION:-us-east-2}"
 
 if [[ "$DESIRED" != "0" && "$DESIRED" != "1" && "$DESIRED" != "2" ]]; then
   echo "Usage: $0 <0|1|2> [stack-name]" >&2

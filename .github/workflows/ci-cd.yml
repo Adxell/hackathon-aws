@@ -1,0 +1,129 @@
+name: CI/CD
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  test-web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      # actions/checkout cannot clone SHA-256 repos (actions/checkout#1843).
+      - &checkout
+        name: Checkout (SHA-256 repo)
+        working-directory: .
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          git init -q --object-format=sha256 .
+          git remote add origin "https://github.com/${GITHUB_REPOSITORY}.git"
+          auth="AUTHORIZATION: basic $(printf 'x-access-token:%s' "$TOKEN" | base64 -w0)"
+          git -c http.extraheader="$auth" fetch -q --depth=1 origin "$GITHUB_SHA"
+          git checkout -q FETCH_HEAD
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+
+  test-python:
+    runs-on: ubuntu-latest
+    steps:
+      - *checkout
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: python data/validate_guias.py
+      - run: python -m unittest discover -s infra/tests -v
+      - run: python -m unittest discover -s agent/tests -v
+
+  deploy:
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [test-web, test-python]
+    runs-on: ubuntu-latest
+    # The AWS role only trusts this environment (OIDC sub claim), so PRs can never deploy.
+    environment: production
+    concurrency:
+      group: deploy-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write
+    env:
+      AWS_REGION: ${{ vars.AWS_REGION }}
+      STACK_NAME: banco-puente
+    steps:
+      - *checkout
+
+      - uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - uses: aws-actions/setup-sam@v2
+        with:
+          use-installer: true
+
+      - name: Deploy infrastructure (SAM)
+        working-directory: infra
+        run: |
+          sam build
+          sam deploy \
+            --stack-name "$STACK_NAME" --region "$AWS_REGION" \
+            --resolve-s3 --capabilities CAPABILITY_IAM \
+            --no-confirm-changeset --no-fail-on-empty-changeset \
+            --parameter-overrides \
+              "LiveKitUrl=${{ vars.LIVEKIT_URL }}" \
+              "AllowedOrigin=${{ vars.ALLOWED_ORIGIN }}" \
+              "AgentDesiredCount=0"
+
+      - name: Sync guides to DynamoDB
+        run: |
+          pip install boto3
+          python data/seed_dynamodb.py --table Guias --region "$AWS_REGION"
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 12
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: pnpm
+          cache-dependency-path: web/pnpm-lock.yaml
+      - name: Deploy web (S3 + CloudFront)
+        run: |
+          (cd web && pnpm install --frozen-lockfile)
+          ./scripts/deploy-web.sh "$STACK_NAME"
+
+      - name: Deploy voice agent (LiveKit Cloud)
+        working-directory: agent
+        env:
+          LK_VERSION: 3.0.1
+          LIVEKIT_URL: ${{ vars.LIVEKIT_URL }}
+          LIVEKIT_API_KEY: ${{ secrets.LIVEKIT_API_KEY }}
+          LIVEKIT_API_SECRET: ${{ secrets.LIVEKIT_API_SECRET }}
+        run: |
+          base="https://github.com/livekit/livekit-cli/releases/download/v${LK_VERSION}"
+          tarball="lk_${LK_VERSION}_linux_amd64.tar.gz"
+          curl -sSLO "$base/$tarball"
+          curl -sSL "$base/checksums.txt" | grep " $tarball\$" | sha256sum -c -
+          tar -xzf "$tarball" lk
+          # Agent secrets (DynamoDB read-only keys) already live in LiveKit Cloud; deploy does not touch them.
+          ./lk agent deploy --legacy-auth -y

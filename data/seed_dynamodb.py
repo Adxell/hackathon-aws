@@ -52,8 +52,8 @@ def main(argv: list[str] | None = None) -> int:
     )
     parser.add_argument(
         "--region",
-        default=os.environ.get("AWS_REGION", "us-east-1"),
-        help="AWS region (default: AWS_REGION or us-east-1)",
+        default=os.environ.get("AWS_REGION", "us-east-2"),
+        help="AWS region (default: AWS_REGION or us-east-2)",
     )
     parser.add_argument(
         "--dry-run",
