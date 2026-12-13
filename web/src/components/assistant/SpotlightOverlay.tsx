@@ -1,9 +1,11 @@
+import { ArrowRight } from 'lucide-react'
 import { useEffect, useState } from 'react'
-import { attachStepWatchers } from '@/lib/guide-controller'
-import type {
-  GuideStepPayload,
-  OutsideActionPayload,
-  StepCompletedPayload,
+import { attachStepWatchers, isValidTextInput } from '@/lib/guide-controller'
+import {
+  type GuideStepPayload,
+  type OutsideActionPayload,
+  type StepCompletedPayload,
+  toStepCompletedPayload,
 } from '@/lib/guide-protocol'
 
 interface Rect {
@@ -38,10 +40,12 @@ export function SpotlightOverlay({
 }: SpotlightOverlayProps) {
   const [targetRect, setTargetRect] = useState<Rect | null>(null)
   const [zoneRect, setZoneRect] = useState<Rect | null>(null)
+  const [inputHint, setInputHint] = useState<string | null>(null)
 
   const onMatchingRoute = Boolean(step && currentPathname === step.pagina)
 
   useEffect(() => {
+    setInputHint(null)
     if (!step || !onMatchingRoute) {
       setTargetRect(null)
       setZoneRect(null)
@@ -147,16 +151,30 @@ export function SpotlightOverlay({
   const tRight = Math.min(zRight, targetRect.left + targetRect.width)
   const tBottom = Math.min(zBottom, targetRect.top + targetRect.height)
 
-  const placeAbove = zBottom - tBottom < 140 && targetRect.top - zoneRect.top > 120
+  const calloutHeight = step.accion === 'escribir' ? 168 : 110
+  const placeAbove = zBottom - tBottom < calloutHeight + 24 && targetRect.top - zoneRect.top > calloutHeight + 16
   const tooltipTop = placeAbove
-    ? Math.max(zoneRect.top + 12, targetRect.top - 110)
-    : Math.min(zBottom - 110, tBottom + 14)
+    ? Math.max(zoneRect.top + 12, targetRect.top - calloutHeight)
+    : Math.min(zBottom - calloutHeight, tBottom + 14)
   const tooltipLeft = clamp(targetRect.left, zoneRect.left + 12, Math.max(zoneRect.left + 12, zRight - 320))
 
+  function handleContinueTypingStep() {
+    if (!step) return
+    const el = document.querySelector<HTMLElement>(`[data-guia="${step.elemento}"]`)
+    if (el && isValidTextInput(el)) {
+      setInputHint(null)
+      onStepCompleted(toStepCompletedPayload(step))
+      return
+    }
+    setInputHint('Primero escribe un dato en el cuadro resaltado.')
+    el?.focus()
+  }
+
   return (
-    <div data-testid="spotlight-overlay" aria-hidden="true" className="pointer-events-none fixed inset-0 z-[35]">
+    <div data-testid="spotlight-overlay" className="pointer-events-none fixed inset-0 z-[35]">
       {/* Four dim panels around the cutout keep the highlighted control natively clickable. */}
       <div
+        aria-hidden="true"
         className="fixed bg-[#0F172A]/55 transition-all duration-150"
         style={{
           left: zoneRect.left,
@@ -166,6 +184,7 @@ export function SpotlightOverlay({
         }}
       />
       <div
+        aria-hidden="true"
         className="fixed bg-[#0F172A]/55 transition-all duration-150"
         style={{
           left: zoneRect.left,
@@ -175,6 +194,7 @@ export function SpotlightOverlay({
         }}
       />
       <div
+        aria-hidden="true"
         className="fixed bg-[#0F172A]/55 transition-all duration-150"
         style={{
           left: zoneRect.left,
@@ -184,6 +204,7 @@ export function SpotlightOverlay({
         }}
       />
       <div
+        aria-hidden="true"
         className="fixed bg-[#0F172A]/55 transition-all duration-150"
         style={{
           left: tRight,
@@ -195,6 +216,7 @@ export function SpotlightOverlay({
 
       {/* High-contrast amber highlight ring */}
       <div
+        aria-hidden="true"
         data-testid="spotlight-ring"
         className="spotlight-ring fixed rounded-xl transition-all duration-150"
         style={{
@@ -208,13 +230,35 @@ export function SpotlightOverlay({
       {/* Callout bubble repeating the instruction next to the element */}
       <div
         data-testid="spotlight-callout"
-        className="fixed max-w-[300px] rounded-2xl border-2 border-[#F59E0B] bg-secondary px-4 py-3 text-sm font-medium text-white shadow-2xl"
+        className="pointer-events-auto fixed max-w-[310px] rounded-2xl border-2 border-[#F59E0B] bg-secondary px-4 py-3 text-sm font-medium text-white shadow-2xl"
         style={{ left: tooltipLeft, top: tooltipTop }}
       >
         <p className="text-[11px] font-bold uppercase tracking-wider text-cyan-accent">
           Paso {step.paso} de {step.total_pasos}
         </p>
         <p className="mt-1 leading-snug text-white">{step.texto}</p>
+        {step.accion === 'escribir' ? (
+          <div className="mt-2.5 flex flex-wrap items-center gap-2">
+            <button
+              type="button"
+              onMouseDown={(event) => {
+                // Prevent input blur from racing with the explicit continue click.
+                event.preventDefault()
+              }}
+              onClick={handleContinueTypingStep}
+              className="inline-flex min-h-9 cursor-pointer items-center gap-1.5 rounded-full bg-[#06B6D4] px-3.5 py-1.5 text-xs font-bold text-[#0F172A] shadow-sm transition-colors hover:bg-[#22d3ee] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+            >
+              {step.paso < step.total_pasos ? 'Listo, siguiente' : 'Listo, terminar'}
+              <ArrowRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </button>
+            <span className="text-[11px] text-slate-300">o presiona Enter</span>
+          </div>
+        ) : null}
+        {inputHint ? (
+          <p role="alert" className="mt-2 text-xs font-semibold text-amber-300">
+            {inputHint}
+          </p>
+        ) : null}
       </div>
     </div>
   )
