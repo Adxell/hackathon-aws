@@ -48,7 +48,7 @@ const ConfirmacionPage = () => {
     <div className="mx-auto max-w-xl">
       <Card>
         <CardHeader className="items-center text-center">
-          <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-cyan-accent/25 text-secondary">
+          <div className="mb-3 flex h-16 w-16 items-center justify-center rounded-full bg-primary/10 text-primary">
             <CheckCircle2 className="h-10 w-10 text-primary" aria-hidden="true" />
           </div>
           <Badge variant="cyan">Trámite completado</Badge>
@@ -61,7 +61,7 @@ const ConfirmacionPage = () => {
             <div
               role="status"
               aria-live="polite"
-              className="rounded-xl border border-border bg-muted/60 p-4"
+              className="rounded-lg border border-border bg-muted/60 p-4"
             >
               <p className="text-sm text-muted-foreground">Número de referencia (demo)</p>
               <p className="mt-1 text-xl font-bold tracking-wider text-foreground">{ref}</p>

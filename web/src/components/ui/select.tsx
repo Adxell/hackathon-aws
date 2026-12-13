@@ -134,7 +134,7 @@ export const Select = ({
         onClick={() => (open ? setOpen(false) : openMenu())}
         onKeyDown={handleKeyDown}
         className={cn(
-          'flex h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-input bg-background px-3.5 py-2 text-left text-base shadow-xs transition-[color,box-shadow] outline-none hover:border-slate-400 focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/35 aria-invalid:border-destructive aria-invalid:ring-[3px] aria-invalid:ring-destructive/20 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50',
+          'flex h-11 w-full cursor-pointer items-center justify-between gap-2 rounded-lg border border-input bg-background px-3.5 py-2 text-left text-base transition-[color,box-shadow] outline-none hover:border-input focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/35 aria-invalid:border-destructive aria-invalid:ring-[3px] aria-invalid:ring-destructive/20 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50',
           selectedOption ? 'font-medium text-foreground' : 'text-text-secondary',
         )}
       >
@@ -156,7 +156,7 @@ export const Select = ({
           aria-activedescendant={
             activeIndex >= 0 ? `${listboxId}-option-${activeIndex}` : undefined
           }
-          className="absolute right-0 left-0 z-40 mt-1.5 max-h-72 overflow-y-auto rounded-2xl border border-border bg-background p-1.5 shadow-xl ring-1 ring-secondary/5"
+          className="absolute right-0 left-0 z-40 mt-1.5 max-h-72 overflow-y-auto rounded-lg border border-border bg-background p-1.5 ring-1 ring-secondary/5"
         >
           {options.map((option, index) => {
             const isSelected = option.value === value
@@ -174,7 +174,7 @@ export const Select = ({
                   selectOption(option)
                 }}
                 className={cn(
-                  'flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-xl px-3.5 py-2.5 text-base transition-colors select-none',
+                  'flex min-h-11 cursor-pointer items-center justify-between gap-3 rounded-lg px-3.5 py-2.5 text-base transition-colors select-none',
                   isActive ? 'bg-card text-secondary' : 'text-foreground hover:bg-card',
                   isSelected && 'font-semibold text-secondary',
                 )}

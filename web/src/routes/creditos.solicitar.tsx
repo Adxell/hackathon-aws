@@ -2,7 +2,6 @@ import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { Banknote, CheckCircle2, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { Field, FieldDescription, FieldError } from '@/components/bank/FieldError'
-import { Tilt3DCard } from '@/components/bank/Tilt3DCard'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { CurrencyInput } from '@/components/ui/currency-input'
@@ -80,43 +79,17 @@ const SolicitarCreditoPage = () => {
   }
 
   return (
-    <div className="bg-background">
-      <section
-        aria-labelledby="creditos-hero-titulo"
-        className="relative isolate overflow-hidden bg-secondary pt-28 pb-14 text-white lg:pt-28 lg:pb-16"
-      >
-        <img
-          src="/images/hero-editorial.jpg"
-          alt=""
-          aria-hidden="true"
-          width={1600}
-          height={900}
-          className="absolute inset-0 -z-20 h-full w-full object-cover object-[50%_22%] opacity-30"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-gradient-to-r from-[#0F172A]/95 via-[#0F172A]/85 to-[#0F172A]/75"
-        />
+    <div>
+      {/* Page head on the ground: a label, the h1 and one line (no photograph under words, no scrim). */}
+      <div className="mb-10 max-w-3xl">
+        <p className="text-sm font-medium text-muted-foreground">Cuota fija mensual</p>
+        <h1 id="creditos-hero-titulo" className="mt-3 text-[clamp(34px,2.4vw+24px,56px)] leading-[1.05] tracking-[-0.03em]">
+          Crédito de libre inversión
+        </h1>
+        <p className="mt-4 text-xl text-muted-foreground">Elige cuánto necesitas y en cuántos meses prefieres pagarlo. Sin estudio de crédito (simulación ficticia).</p>
+      </div>
 
-        <div className="mx-auto max-w-[1280px] px-5 sm:px-8">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-cyan-accent/15 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-cyan-accent">
-            <Banknote className="h-3.5 w-3.5" aria-hidden="true" />
-            Cuota fija mensual
-          </span>
-          <h1
-            id="creditos-hero-titulo"
-            className="mt-4 max-w-2xl text-3xl font-extrabold leading-[1.08] tracking-[-0.03em] text-white sm:text-5xl"
-          >
-            Crédito de libre inversión
-          </h1>
-          <p className="mt-3 max-w-xl text-base text-slate-200 sm:text-lg">
-            Elige cuánto necesitas y en cuántos meses prefieres pagarlo. Sin estudio de crédito
-            (simulación ficticia).
-          </p>
-        </div>
-      </section>
-
-      <div className="mx-auto grid max-w-[1280px] grid-cols-1 gap-6 px-5 py-10 sm:px-8 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <Card className="lg:col-span-7">
           <CardHeader>
             <CardTitle>Simula y solicita tu crédito</CardTitle>
@@ -214,26 +187,17 @@ const SolicitarCreditoPage = () => {
           </CardContent>
         </Card>
 
-        <aside className="flex flex-col justify-between gap-6 rounded-2xl bg-secondary p-7 text-white sm:p-8 lg:col-span-5">
+        <aside className="flex flex-col justify-between gap-6 rounded-lg bg-foreground p-7 text-background sm:p-8 lg:col-span-5">
           <div className="space-y-6">
-            <div className="flex items-center gap-4 rounded-xl border border-white/15 bg-white/5 p-5">
-              <Tilt3DCard maxTilt={14} className="shrink-0">
-                <img
-                  src="/images/object-3d-vault.jpg"
-                  alt="Ilustración 3D de monedas y escudo financiero"
-                  width={200}
-                  height={200}
-                  className="animate-float-3d h-24 w-24 rounded-xl border border-white/20 object-cover shadow-lg"
-                />
-              </Tilt3DCard>
+            <div className="flex items-center gap-4 rounded-lg border border-background/20 bg-background/5 p-5">
               <div role="status" aria-live="polite" className="min-w-0">
-                <p className="text-xs font-bold uppercase tracking-wider text-cyan-accent">
+                <p className="text-sm font-medium text-background">
                   Cuota mensual estimada
                 </p>
-                <p className="mt-1 text-2xl font-extrabold tracking-tight tabular-nums text-white sm:text-3xl">
+                <p className="mt-1 text-2xl font-medium tracking-tight tabular-nums text-background sm:text-3xl">
                   {cuotaEstimada > 0 ? `${formatCOP(cuotaEstimada)} / mes` : '$ 0 / mes'}
                 </p>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
+                <p className="mt-1.5 text-sm leading-relaxed text-background/85">
                   {cuotaEstimada > 0
                     ? `Para ${formatCOP(montoNum)} a ${plazoNum} meses (tasa referencial 1,5 % mensual).`
                     : 'Escribe el monto y elige un plazo para ver tu cuota aproximada.'}
@@ -242,26 +206,26 @@ const SolicitarCreditoPage = () => {
             </div>
 
             <div className="space-y-3">
-              <h2 className="text-xl font-semibold text-white">Condiciones claras</h2>
-              <ul className="space-y-2.5 text-sm text-slate-100 sm:text-base">
+              <h2 className="text-xl font-medium text-background">Condiciones claras</h2>
+              <ul className="space-y-2.5 text-sm text-background/85 sm:text-base">
                 <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-cyan-accent" aria-hidden="true" />
+                  <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-background" aria-hidden="true" />
                   Ser mayor de 18 años con cédula vigente
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-cyan-accent" aria-hidden="true" />
+                  <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-background" aria-hidden="true" />
                   Sin costo de estudio de crédito
                 </li>
                 <li className="flex items-start gap-2.5">
-                  <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-cyan-accent" aria-hidden="true" />
+                  <CheckCircle2 className="mt-1 h-4 w-4 shrink-0 text-background" aria-hidden="true" />
                   Cuota fija mensual durante todo el plazo
                 </li>
               </ul>
             </div>
           </div>
 
-          <p className="flex items-center gap-2 border-t border-white/15 pt-5 text-xs text-slate-300">
-            <ShieldCheck className="h-4 w-4 shrink-0 text-cyan-accent" aria-hidden="true" />
+          <p className="flex items-center gap-2 border-t border-background/20 pt-5 text-sm text-background/85">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-background" aria-hidden="true" />
             Simulación de Banco Puente (entidad ficticia para demostración).
           </p>
         </aside>

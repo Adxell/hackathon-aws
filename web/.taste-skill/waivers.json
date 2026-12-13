@@ -1,0 +1,17 @@
+[
+  {
+    "check": "nav-covers",
+    "target": "button.fixed.right-5 \"¿Te ayudo?\"",
+    "reason": "The floating ¿Te ayudo? button opens the voice assistant, the product's core feature required by the project rules (AGENTS.md); it cannot scroll away or join the nav."
+  },
+  {
+    "check": "container-edges",
+    "target": "div.relative.min-h-screen \"Saltar al contenido principal",
+    "reason": "React shell: one wrapper div holds header.nav, main and the footer so the assistant's side panel can push the page; it carries no content of its own."
+  },
+  {
+    "check": "cta",
+    "target": "li.card.rounded-lg",
+    "reason": "The figure in the card is a sample balance inside a UI fragment of the account summary, not a price; nothing there can be bought."
+  }
+]

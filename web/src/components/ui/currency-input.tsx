@@ -43,7 +43,7 @@ export const CurrencyInput = ({
         placeholder={placeholder}
         onChange={(event) => onValueChange(parseCurrencyDigits(event.target.value))}
         className={cn(
-          'flex h-11 w-full min-w-0 rounded-full border border-input bg-card/70 py-2 pr-14 pl-4 text-base font-medium tabular-nums text-foreground shadow-xs transition-[color,background-color,border-color,box-shadow] outline-none placeholder:font-normal placeholder:text-text-secondary hover:border-slate-400 focus-visible:border-ring focus-visible:bg-background focus-visible:ring-[3px] focus-visible:ring-ring/35 aria-invalid:border-destructive aria-invalid:ring-[3px] aria-invalid:ring-destructive/20 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50',
+          'flex h-11 w-full min-w-0 rounded-full border border-input bg-card/70 py-2 pr-14 pl-4 text-base font-medium tabular-nums text-foreground transition-[color,background-color,border-color,box-shadow] outline-none placeholder:font-normal placeholder:text-text-secondary hover:border-input focus-visible:border-ring focus-visible:bg-background focus-visible:ring-[3px] focus-visible:ring-ring/35 aria-invalid:border-destructive aria-invalid:ring-[3px] aria-invalid:ring-destructive/20 disabled:pointer-events-none disabled:cursor-not-allowed disabled:opacity-50',
           className,
         )}
         {...props}

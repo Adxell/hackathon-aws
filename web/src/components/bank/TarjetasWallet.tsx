@@ -13,10 +13,10 @@ const esOro = (t: Tarjeta) => t.nombre.toLowerCase().includes('oro')
 const CaraTarjeta = ({ tarjeta }: { tarjeta: Tarjeta }) => (
   <span
     className={cn(
-      'flex h-full w-full flex-col justify-between overflow-hidden rounded-xl px-4 py-3 text-left shadow-lg',
+      'flex h-full w-full flex-col justify-between overflow-hidden rounded-lg px-4 py-3 text-left',
       esOro(tarjeta)
         ? 'bg-gradient-to-br from-[#fde68a] via-[#fbbf24] to-[#d97706] text-secondary'
-        : 'bg-gradient-to-br from-[#4338ca] via-[#312e81] to-secondary text-white',
+        : 'bg-gradient-to-br from-primary via-[#1823b8] to-foreground text-white',
     )}
   >
     {/* Name and digits share the top line: it is the only strip visible while the fan is open. */}
@@ -46,7 +46,7 @@ export const TarjetasWallet = ({ tarjetas }: { tarjetas: Tarjeta[] }) => {
           aria-label="Tu billetera: elige una tarjeta para ver sus detalles"
           className="wallet relative h-[196px] w-[256px]"
         >
-          <div className="wallet-back absolute inset-x-0 bottom-0 h-[178px] rounded-2xl" aria-hidden="true" />
+          <div className="wallet-back absolute inset-x-0 bottom-0 h-[178px] rounded-lg" aria-hidden="true" />
           {tarjetas.map((t, i) => (
             <button
               key={t.id}
@@ -56,14 +56,14 @@ export const TarjetasWallet = ({ tarjetas }: { tarjetas: Tarjeta[] }) => {
               onClick={() => setSeleccionadaId(t.id)}
               style={{ '--i': i, '--n': n } as React.CSSProperties}
               className={cn(
-                'wallet-card absolute top-5 left-4 h-[140px] w-[224px] cursor-pointer rounded-xl outline-none focus-visible:ring-4 focus-visible:ring-cyan-accent',
+                'wallet-card absolute top-5 left-4 h-[140px] w-[224px] cursor-pointer rounded-lg outline-none focus-visible:ring-4 focus-visible:ring-cyan-accent',
                 t.id === seleccionada.id && 'ring-4 ring-cyan-accent',
               )}
             >
               <CaraTarjeta tarjeta={t} />
             </button>
           ))}
-          <div className="wallet-pocket absolute inset-x-0 bottom-0 h-[128px] rounded-2xl" aria-hidden="true">
+          <div className="wallet-pocket absolute inset-x-0 bottom-0 h-[128px] rounded-lg" aria-hidden="true">
             <span className="absolute right-5 bottom-4 text-sm font-semibold tracking-wide text-white/70">Puente</span>
           </div>
         </div>
@@ -72,14 +72,14 @@ export const TarjetasWallet = ({ tarjetas }: { tarjetas: Tarjeta[] }) => {
         Pasa el cursor sobre la billetera (o tócala) y elige una tarjeta.
       </p>
 
-      <div aria-live="polite" className="w-full rounded-2xl border border-border bg-white p-4">
+      <div aria-live="polite" className="w-full rounded-lg border border-border bg-white p-4">
         <h3 className="font-semibold text-foreground">
           {seleccionada.nombre} <span className="font-normal text-muted-foreground">terminada en {seleccionada.ultimos4}</span>
         </h3>
         <p className="mt-2 text-sm text-muted-foreground">Disponible</p>
         <p className="text-2xl font-bold text-foreground">{formatCOP(seleccionada.disponible)}</p>
         {/* Meter on a same-hue track; the sentence below carries the values for screen readers. */}
-        <div className="mt-2 h-2.5 rounded-full bg-[#e0e7ff]" aria-hidden="true">
+        <div className="mt-2 h-2.5 rounded-full bg-primary/15" aria-hidden="true">
           <div className="h-full rounded-full bg-primary" style={{ width: `${usoPct}%` }} />
         </div>
         <p className="mt-2 text-sm text-muted-foreground">

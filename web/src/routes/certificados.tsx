@@ -2,7 +2,6 @@ import { createFileRoute } from '@tanstack/react-router'
 import { CheckCircle2, Download, FileDown, FileText, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { Field, FieldDescription, FieldError } from '@/components/bank/FieldError'
-import { Tilt3DCard } from '@/components/bank/Tilt3DCard'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
 import { Input } from '@/components/ui/input'
@@ -73,43 +72,17 @@ const CertificadosPage = () => {
   }
 
   return (
-    <div className="bg-background">
-      <section
-        aria-labelledby="certificados-hero-titulo"
-        className="relative isolate overflow-hidden bg-secondary pt-28 pb-14 text-white lg:pt-28 lg:pb-16"
-      >
-        <img
-          src="/images/bento-certificates.jpg"
-          alt=""
-          aria-hidden="true"
-          width={1200}
-          height={900}
-          className="absolute inset-0 -z-20 h-full w-full object-cover object-center opacity-35"
-        />
-        <div
-          aria-hidden="true"
-          className="absolute inset-0 -z-10 bg-gradient-to-r from-[#0F172A]/95 via-[#0F172A]/80 to-[#0F172A]/70"
-        />
+    <div>
+      {/* Page head on the ground: a label, the h1 and one line (no photograph under words, no scrim). */}
+      <div className="mb-10 max-w-3xl">
+        <p className="text-sm font-medium text-muted-foreground">Documentos en PDF al instante</p>
+        <h1 id="certificados-hero-titulo" className="mt-3 text-[clamp(34px,2.4vw+24px,56px)] leading-[1.05] tracking-[-0.03em]">
+          Descargar certificados bancarios
+        </h1>
+        <p className="mt-4 text-xl text-muted-foreground">Elige tu documento y guárdalo en PDF directo desde tu navegador, sin filas ni trámites presenciales.</p>
+      </div>
 
-        <div className="mx-auto max-w-[1280px] px-5 sm:px-8">
-          <span className="inline-flex items-center gap-1.5 rounded-full bg-cyan-accent/15 px-3.5 py-1 text-xs font-bold uppercase tracking-wider text-cyan-accent">
-            <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
-            Documentos en PDF al instante
-          </span>
-          <h1
-            id="certificados-hero-titulo"
-            className="mt-4 max-w-2xl text-3xl font-extrabold leading-[1.08] tracking-[-0.03em] text-white sm:text-5xl"
-          >
-            Descargar certificados bancarios
-          </h1>
-          <p className="mt-3 max-w-xl text-base text-slate-200 sm:text-lg">
-            Elige tu documento y guárdalo en PDF directo desde tu navegador, sin filas ni trámites
-            presenciales.
-          </p>
-        </div>
-      </section>
-
-      <div className="mx-auto grid max-w-[1280px] grid-cols-1 gap-6 px-5 py-10 sm:px-8 lg:grid-cols-12">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-12">
         <Card className="lg:col-span-7">
           <CardHeader>
             <CardTitle>Genera tu certificado en PDF</CardTitle>
@@ -186,33 +159,24 @@ const CertificadosPage = () => {
                 <p className="text-sm text-foreground">
                   <strong>Documento:</strong> {descarga.nombre}
                 </p>
-                <p className="text-xs text-muted-foreground">
+                <p className="text-sm text-muted-foreground">
                   <strong>Archivo:</strong> {descarga.archivo} · <strong>Referencia:</strong>{' '}
                   {descarga.referencia} · <strong>Cédula:</strong> {descarga.cedulaEnmascarada}
                 </p>
-                <p className="text-xs text-muted-foreground">{descarga.resumen}</p>
+                <p className="text-sm text-muted-foreground">{descarga.resumen}</p>
               </div>
             ) : null}
           </CardContent>
         </Card>
 
-        <aside className="flex flex-col justify-between gap-5 rounded-2xl bg-secondary p-7 text-white sm:p-8 lg:col-span-5">
+        <aside className="flex flex-col justify-between gap-5 rounded-lg bg-foreground p-7 text-background sm:p-8 lg:col-span-5">
           <div className="space-y-4">
-            <div className="flex items-center gap-4 rounded-xl border border-white/15 bg-white/5 p-4">
-              <Tilt3DCard maxTilt={14} className="shrink-0">
-                <img
-                  src="/images/object-3d-certificate.jpg"
-                  alt="Ilustración 3D de documento digital verificado"
-                  width={200}
-                  height={200}
-                  className="animate-float-3d h-20 w-20 rounded-xl border border-white/20 object-cover shadow-lg"
-                />
-              </Tilt3DCard>
+            <div className="flex items-center gap-4 rounded-lg border border-background/20 bg-background/5 p-4">
               <div>
-                <h2 className="text-xl font-semibold tracking-tight text-white">
+                <h2 className="text-xl font-medium text-background">
                   Certificados disponibles
                 </h2>
-                <p className="mt-1 text-xs leading-relaxed text-slate-300">
+                <p className="mt-1 text-sm leading-relaxed text-background/85">
                   Toca cualquiera para seleccionarlo directamente en el formulario.
                 </p>
               </div>
@@ -229,17 +193,17 @@ const CertificadosPage = () => {
                       setErrors((prev) => ({ ...prev, tipo: undefined }))
                     }}
                     aria-pressed={active}
-                    className={`flex w-full cursor-pointer flex-col items-start gap-1 rounded-xl border p-4 text-left transition-colors ${
+                    className={`flex w-full cursor-pointer flex-col items-start gap-1 rounded-lg border p-4 text-left transition-colors ${
                       active
-                        ? 'border-cyan-accent bg-white/15 text-white'
-                        : 'border-white/15 bg-white/5 text-slate-100 hover:border-white/35 hover:bg-white/10'
+                        ? 'border-background bg-background/15 text-background'
+                        : 'border-background/20 bg-background/5 text-background/85 hover:border-background/35 hover:bg-background/10'
                     }`}
                   >
-                    <span className="flex items-center gap-2 text-sm font-semibold text-white">
-                      <FileText className="h-4 w-4 shrink-0 text-cyan-accent" aria-hidden="true" />
+                    <span className="flex items-center gap-2 text-sm font-semibold text-background">
+                      <FileText className="h-4 w-4 shrink-0 text-background" aria-hidden="true" />
                       {item.nombre}
                     </span>
-                    <span className="text-xs leading-relaxed text-slate-300">
+                    <span className="text-sm leading-relaxed text-background/85">
                       {item.descripcion}
                     </span>
                   </button>
@@ -248,8 +212,8 @@ const CertificadosPage = () => {
             </div>
           </div>
 
-          <p className="flex items-center gap-2 border-t border-white/15 pt-5 text-xs text-slate-300">
-            <ShieldCheck className="h-4 w-4 shrink-0 text-cyan-accent" aria-hidden="true" />
+          <p className="flex items-center gap-2 border-t border-background/20 pt-5 text-sm text-background/85">
+            <ShieldCheck className="h-4 w-4 shrink-0 text-background" aria-hidden="true" />
             Certificado simulado de Banco Puente (entidad ficticia para demostración).
           </p>
         </aside>
