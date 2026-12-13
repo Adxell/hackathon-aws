@@ -21,6 +21,10 @@ const TRAMITE_COPY: Record<string, { titulo: string; mensaje: string }> = {
     titulo: '¡Listo! Tu tarjeta quedó guardada',
     mensaje: 'Aprobamos tu Tarjeta de crédito Puente de prueba. Ya la puedes ver en tu billetera, en Mi resumen.',
   },
+  credito_guardado: {
+    titulo: '¡Listo! Tu crédito quedó registrado',
+    mensaje: 'Aprobamos tu crédito de libre inversión de prueba y el dinero ya está en tu cuenta. Lo ves en Mi resumen.',
+  },
   credito_libre_inversion: {
     titulo: '¡Listo! Tu solicitud de crédito fue enviada',
     mensaje: 'Recibimos tu solicitud de crédito de libre inversión. Esta es una confirmación de prueba.',
@@ -34,6 +38,7 @@ interface ConfirmacionSearch {
 
 const ConfirmacionPage = () => {
   const { tramite, ref } = Route.useSearch()
+  const verEnCuenta = tramite === 'tarjeta_guardada' ? 'Ver mis tarjetas' : tramite === 'credito_guardado' ? 'Ver mis créditos' : null
   const copy = (tramite && TRAMITE_COPY[tramite]) || {
     titulo: '¡Listo! Tu solicitud fue enviada',
     mensaje: 'Completaste tu trámite de demostración en Banco Puente.',
@@ -65,15 +70,15 @@ const ConfirmacionPage = () => {
         </CardContent>
 
         <CardFooter className="flex-wrap justify-center gap-3 pt-2">
-          {tramite === 'tarjeta_guardada' ? (
+          {verEnCuenta ? (
             <Link to="/cuenta" className={buttonVariants({ variant: 'default', size: 'lg' })}>
               <Wallet className="h-5 w-5" aria-hidden="true" />
-              Ver mis tarjetas
+              {verEnCuenta}
             </Link>
           ) : null}
           <Link
             to="/"
-            className={buttonVariants({ variant: tramite === 'tarjeta_guardada' ? 'outline' : 'default', size: 'lg' })}
+            className={buttonVariants({ variant: verEnCuenta ? 'outline' : 'default', size: 'lg' })}
           >
             <Home className="h-5 w-5" aria-hidden="true" />
             Volver al inicio

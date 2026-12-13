@@ -1,4 +1,4 @@
-import { createFileRoute, useNavigate } from '@tanstack/react-router'
+import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { Banknote, CheckCircle2, ShieldCheck } from 'lucide-react'
 import { useState } from 'react'
 import { Field, FieldDescription, FieldError } from '@/components/bank/FieldError'
@@ -8,12 +8,15 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/com
 import { CurrencyInput } from '@/components/ui/currency-input'
 import { Label } from '@/components/ui/label'
 import { Select } from '@/components/ui/select'
+import { ApiError, api, type Credito } from '@/lib/api'
 import { estimateMonthlyPayment, formatCOP, makeDemoReference } from '@/lib/format'
+import { useSesion } from '@/lib/sesion'
 
 interface CreditoErrors {
   monto?: string
   plazo?: string
   ingresos?: string
+  envio?: string
 }
 
 const PLAZO_OPTIONS = [
@@ -30,6 +33,8 @@ const SolicitarCreditoPage = () => {
   const [plazo, setPlazo] = useState('')
   const [ingresos, setIngresos] = useState('')
   const [errors, setErrors] = useState<CreditoErrors>({})
+  const [enviando, setEnviando] = useState(false)
+  const usuario = useSesion()
 
   const montoNum = Number(monto)
   const plazoNum = Number(plazo)
@@ -38,7 +43,7 @@ const SolicitarCreditoPage = () => {
       ? estimateMonthlyPayment(montoNum, plazoNum)
       : 0
 
-  const handleSubmit = () => {
+  const handleSubmit = async () => {
     const nextErrors: CreditoErrors = {}
 
     if (!Number.isFinite(montoNum) || montoNum < 1000000 || montoNum > 50000000) {
@@ -55,10 +60,23 @@ const SolicitarCreditoPage = () => {
     setErrors(nextErrors)
     if (Object.keys(nextErrors).length > 0) return
 
-    void navigate({
-      to: '/confirmacion',
-      search: { tramite: 'credito_libre_inversion', ref: makeDemoReference('CRD') },
-    })
+    if (!usuario) {
+      void navigate({
+        to: '/confirmacion',
+        search: { tramite: 'credito_libre_inversion', ref: makeDemoReference('CRD') },
+      })
+      return
+    }
+    // Only monto and plazo travel: ingresos were checked above and stay in the browser.
+    setEnviando(true)
+    try {
+      const credito = await api<Credito>('/creditos/solicitar', { monto: montoNum, plazo_meses: plazoNum })
+      void navigate({ to: '/confirmacion', search: { tramite: 'credito_guardado', ref: `CRD-${credito.id}` } })
+    } catch (error) {
+      setErrors({ envio: error instanceof ApiError ? error.message : String(error) })
+    } finally {
+      setEnviando(false)
+    }
   }
 
   return (
@@ -104,7 +122,18 @@ const SolicitarCreditoPage = () => {
             <CardTitle>Simula y solicita tu crédito</CardTitle>
             <CardDescription>
               Calculamos tu cuota aproximada al instante mientras llenas los campos.
+              {usuario
+                ? ' Solo el monto y el plazo se envían a Banco Puente; tus ingresos no salen de tu navegador.'
+                : ''}
             </CardDescription>
+            {usuario === null ? (
+              <p className="mt-2 text-sm text-muted-foreground">
+                <Link to="/login" className="font-medium text-primary underline underline-offset-4">
+                  Inicia sesión
+                </Link>{' '}
+                para que tu crédito quede guardado en tu cuenta.
+              </p>
+            ) : null}
           </CardHeader>
 
           <CardContent>
@@ -170,8 +199,16 @@ const SolicitarCreditoPage = () => {
                 <FieldError id="credito-ingresos-error" message={errors.ingresos} />
               </Field>
 
-              <Button type="submit" size="lg" data-guia="credito-enviar" className="w-full">
-                Enviar solicitud de crédito
+              <FieldError id="credito-envio-error" message={errors.envio} />
+              <Button
+                type="submit"
+                size="lg"
+                data-guia="credito-enviar"
+                className="w-full"
+                disabled={enviando}
+                aria-disabled={enviando}
+              >
+                {enviando ? 'Enviando…' : 'Enviar solicitud de crédito'}
               </Button>
             </form>
           </CardContent>

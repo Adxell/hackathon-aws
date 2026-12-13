@@ -16,6 +16,14 @@ export interface Usuario {
   creado_en: string
 }
 
+export interface Credito {
+  id: number
+  monto: number
+  plazo_meses: number
+  cuota: number
+  creado_en: string
+}
+
 export interface Tarjeta {
   id: number
   nombre: string

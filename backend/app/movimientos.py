@@ -1,5 +1,6 @@
-"""Movimientos y tarjetas del usuario actual, y generación de datos de prueba."""
+"""Movimientos, tarjetas y créditos del usuario actual, y generación de datos de prueba."""
 
+import math
 import random
 from datetime import date, timedelta
 from typing import Annotated, Literal
@@ -55,6 +56,30 @@ class TarjetaOut(BaseModel):
     usado: int
     disponible: int
     dia_corte: int
+
+
+MAX_CREDITOS = 3
+TASA_MENSUAL = 0.015  # same fixed demo rate the web simulator shows (estimateMonthlyPayment)
+
+
+class SolicitudCreditoIn(BaseModel):
+    # Same limits as the web form; ingresos stay in the browser (only checked there).
+    monto: Annotated[int, Field(ge=1_000_000, le=50_000_000)]
+    plazo_meses: Literal[12, 24, 36, 48, 60]
+
+
+def calcular_cuota(monto: int, meses: int, tasa: float = TASA_MENSUAL) -> int:
+    """Fixed monthly payment (French amortization), rounded to the peso like the web simulator."""
+    factor = (1 + tasa) ** meses
+    return math.floor(monto * tasa * factor / (factor - 1) + 0.5)  # JS Math.round, not banker's rounding
+
+
+class CreditoOut(BaseModel):
+    id: int
+    monto: int
+    plazo_meses: int
+    cuota: int
+    creado_en: date
 
 
 class MovimientoOut(BaseModel):
@@ -123,6 +148,35 @@ def solicitar_tarjeta(body: SolicitudTarjetaIn, user: CurrentUser, conn: Conn) -
             (user["id"], nombre, f"{random.randint(0, 9999):04d}", cupo, random.choice((5, 15, 25))),
         ).fetchone()
     return TarjetaOut(**row)
+
+
+@router.get("/creditos")
+def listar_creditos(user: CurrentUser, conn: Conn) -> list[CreditoOut]:
+    rows = conn.execute(
+        "SELECT id, monto, plazo_meses, cuota, creado_en FROM creditos WHERE usuario_id = %s ORDER BY id", (user["id"],)
+    ).fetchall()
+    return [CreditoOut(**r) for r in rows]
+
+
+@router.post("/creditos/solicitar", status_code=status.HTTP_201_CREATED)
+def solicitar_credito(body: SolicitudCreditoIn, user: CurrentUser, conn: Conn) -> CreditoOut:
+    cuota = calcular_cuota(body.monto, body.plazo_meses)
+    with conn.transaction():
+        conn.execute("SELECT 1 FROM usuarios WHERE id = %s FOR UPDATE", (user["id"],))
+        total = conn.execute("SELECT count(*) AS n FROM creditos WHERE usuario_id = %s", (user["id"],)).fetchone()["n"]
+        if total >= MAX_CREDITOS:
+            raise HTTPException(status.HTTP_409_CONFLICT, f"Ya tienes el máximo de {MAX_CREDITOS} créditos de prueba.")
+        row = conn.execute(
+            "INSERT INTO creditos (usuario_id, monto, plazo_meses, cuota) VALUES (%s, %s, %s, %s)"
+            " RETURNING id, monto, plazo_meses, cuota, creado_en",
+            (user["id"], body.monto, body.plazo_meses, cuota),
+        ).fetchone()
+        # The money lands in the account, so the balance and movements reflect the loan.
+        conn.execute(
+            "INSERT INTO movimientos (usuario_id, fecha, descripcion, categoria, monto) VALUES (%s, %s, %s, %s, %s)",
+            (user["id"], row["creado_en"], "Desembolso crédito de libre inversión", "Créditos", body.monto),
+        )
+    return CreditoOut(**row)
 
 
 @router.post("/movimientos/seed")
