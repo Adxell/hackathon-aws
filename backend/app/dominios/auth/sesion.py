@@ -5,17 +5,18 @@ from typing import Annotated
 
 from fastapi import Cookie, Depends, Response
 
-from app.core.db import Conn
+from app.core.db import Sesion
 from app.core.errores import ErrorApp
 from app.core.limites import limitar
+from app.core.modelos import Usuario
 from app.core.security import COOKIE_NAME, SESSION_SECONDS, create_session_token, read_session_token
 from app.dominios.auth import queries
 
 
-def poner_sesion(response: Response, row: dict) -> None:
+def poner_sesion(response: Response, usuario: Usuario) -> None:
     response.set_cookie(
         COOKIE_NAME,
-        create_session_token(str(row["id"]), row["clave_version"]),
+        create_session_token(str(usuario.id), usuario.clave_version),
         max_age=SESSION_SECONDS,
         httponly=True,
         secure=os.environ.get("COOKIE_SECURE", "1") != "0",
@@ -24,23 +25,23 @@ def poner_sesion(response: Response, row: dict) -> None:
     )
 
 
-def usuario_actual(conn: Conn, bp_sesion: Annotated[str | None, Cookie()] = None) -> dict:
+def usuario_actual(session: Sesion, bp_sesion: Annotated[str | None, Cookie()] = None) -> Usuario:
     claims = read_session_token(bp_sesion) if bp_sesion else None
     if claims:
-        row = queries.por_id(conn, claims["sub"])
-        if row and row["clave_version"] == claims.get("cv"):
-            return row
+        usuario = queries.por_id(session, claims["sub"])
+        if usuario and usuario.clave_version == claims.get("cv"):
+            return usuario
     raise ErrorApp(401, "Inicia sesión para continuar.", "sin_sesion")
 
 
-UsuarioActual = Annotated[dict, Depends(usuario_actual)]
+UsuarioActual = Annotated[Usuario, Depends(usuario_actual)]
 
 
 def limite_por_usuario(cubo: str, maximo: int, segundos: int = 60):
     """Dependency: at most `maximo` requests per window for the signed-in user in this bucket."""
 
-    def _dep(user: UsuarioActual, conn: Conn) -> None:
-        limitar(conn, cubo, str(user["id"]), maximo, segundos)
+    def _dep(user: UsuarioActual, session: Sesion) -> None:
+        limitar(session, cubo, str(user.id), maximo, segundos)
 
     return Depends(_dep)
 

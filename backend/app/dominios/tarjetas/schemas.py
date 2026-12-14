@@ -1,6 +1,6 @@
 from typing import Annotated, Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 
 MAX_TARJETAS = 4
 UMBRAL_ORO = 4_000_000
@@ -13,6 +13,8 @@ class SolicitudTarjetaIn(BaseModel):
 
 
 class TarjetaOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)  # disponible comes from Tarjeta.disponible
+
     id: int
     nombre: str
     ultimos4: str

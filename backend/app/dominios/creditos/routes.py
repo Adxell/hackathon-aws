@@ -1,6 +1,6 @@
 from fastapi import APIRouter, status
 
-from app.core.db import Conn
+from app.core.db import Sesion
 from app.core.errores import ErrorApp
 from app.dominios.auth import queries as usuarios
 from app.dominios.auth.sesion import ESCRITURA, LECTURA, UsuarioActual
@@ -12,18 +12,18 @@ router = APIRouter(prefix="/api/creditos", tags=["creditos"], dependencies=[LECT
 
 
 @router.get("")
-def listar(user: UsuarioActual, conn: Conn) -> list[CreditoOut]:
-    return [CreditoOut(**r) for r in queries.listar(conn, user["id"])]
+def listar(user: UsuarioActual, session: Sesion) -> list[CreditoOut]:
+    return [CreditoOut.model_validate(c) for c in queries.listar(session, user.id)]
 
 
 @router.post("/solicitar", status_code=status.HTTP_201_CREATED, dependencies=[ESCRITURA])
-def solicitar(body: SolicitudCreditoIn, user: UsuarioActual, conn: Conn) -> CreditoOut:
+def solicitar(body: SolicitudCreditoIn, user: UsuarioActual, session: Sesion) -> CreditoOut:
     cuota = calcular_cuota(body.monto, body.plazo_meses)
-    with conn.transaction():
-        usuarios.bloquear(conn, user["id"])
-        if queries.contar(conn, user["id"]) >= MAX_CREDITOS:
-            raise ErrorApp(409, f"Ya tienes el máximo de {MAX_CREDITOS} créditos de prueba.", "maximo_creditos")
-        row = queries.crear(conn, user["id"], body.monto, body.plazo_meses, cuota)
-        # The money lands in the account, so the balance and movements reflect the loan.
-        movimientos.crear(conn, user["id"], row["creado_en"], "Desembolso crédito de libre inversión", "Créditos", body.monto)
-    return CreditoOut(**row)
+    usuarios.bloquear(session, user.id)
+    if queries.contar(session, user.id) >= MAX_CREDITOS:
+        raise ErrorApp(409, f"Ya tienes el máximo de {MAX_CREDITOS} créditos de prueba.", "maximo_creditos")
+    credito = queries.crear(session, user.id, body.monto, body.plazo_meses, cuota)
+    # The money lands in the account, so the balance and movements reflect the loan (same transaction).
+    movimientos.crear(session, user.id, credito.creado_en, "Desembolso crédito de libre inversión", "Créditos", body.monto)
+    session.commit()
+    return CreditoOut.model_validate(credito)

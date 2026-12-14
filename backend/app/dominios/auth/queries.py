@@ -1,33 +1,40 @@
-import psycopg
+import uuid
 
-_COLUMNAS = "id, cedula, nombre, creado_en, clave_hash, clave_version"
-_PUBLICAS = "id, cedula, nombre, creado_en, clave_version"
+from sqlalchemy import select
+from sqlalchemy.orm import Session
 
-
-def por_id(conn: psycopg.Connection, usuario_id: str) -> dict | None:
-    return conn.execute(f"SELECT {_COLUMNAS} FROM usuarios WHERE id = %s", (usuario_id,)).fetchone()
+from app.core.modelos import Usuario
 
 
-def por_cedula(conn: psycopg.Connection, cedula: str) -> dict | None:
-    return conn.execute(f"SELECT {_COLUMNAS} FROM usuarios WHERE cedula = %s", (cedula,)).fetchone()
+def por_id(session: Session, usuario_id: str | uuid.UUID) -> Usuario | None:
+    try:
+        clave = usuario_id if isinstance(usuario_id, uuid.UUID) else uuid.UUID(usuario_id)
+    except ValueError:  # a signed token always carries a UUID; anything else is simply "no user"
+        return None
+    return session.get(Usuario, clave)
 
 
-def crear(conn: psycopg.Connection, cedula: str, nombre: str, clave_hash: str) -> dict:
-    """Raises psycopg.errors.UniqueViolation when the cédula already has an account."""
-    return conn.execute(
-        f"INSERT INTO usuarios (cedula, nombre, clave_hash) VALUES (%s, %s, %s) RETURNING {_PUBLICAS}",
-        (cedula, nombre, clave_hash),
-    ).fetchone()
+def por_cedula(session: Session, cedula: str) -> Usuario | None:
+    return session.scalars(select(Usuario).where(Usuario.cedula == cedula)).one_or_none()
 
 
-def cambiar_clave(conn: psycopg.Connection, usuario_id: str, clave_hash: str) -> dict:
+def crear(session: Session, cedula: str, nombre: str, clave_hash: str) -> Usuario:
+    """Flushes so the database assigns id, clave_version and creado_en.
+    Raises sqlalchemy.exc.IntegrityError when the cédula already has an account."""
+    usuario = Usuario(cedula=cedula, nombre=nombre, clave_hash=clave_hash)
+    session.add(usuario)
+    session.flush()
+    return usuario
+
+
+def cambiar_clave(session: Session, usuario: Usuario, clave_hash: str) -> None:
     # Bumping clave_version invalidates every older session and assistant token.
-    return conn.execute(
-        f"UPDATE usuarios SET clave_hash = %s, clave_version = clave_version + 1 WHERE id = %s RETURNING {_PUBLICAS}",
-        (clave_hash, usuario_id),
-    ).fetchone()
+    usuario.clave_hash = clave_hash
+    usuario.clave_version = Usuario.clave_version + 1  # SQL-side increment, safe against a concurrent change
+    session.flush()
+    session.refresh(usuario, ["clave_version"])
 
 
-def bloquear(conn: psycopg.Connection, usuario_id: str) -> None:
-    """Row lock inside a transaction: serializes one user's concurrent requests (e.g. product limits)."""
-    conn.execute("SELECT 1 FROM usuarios WHERE id = %s FOR UPDATE", (usuario_id,))
+def bloquear(session: Session, usuario_id: uuid.UUID) -> None:
+    """Row lock inside the current transaction: serializes one user's concurrent requests (e.g. product limits)."""
+    session.execute(select(Usuario.id).where(Usuario.id == usuario_id).with_for_update())
